@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Quick Jira Log" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Quick Jira Log · V1.42.0</title>
+  <title>Quick Jira Log · V1.42.1</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64-v1152.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v1152.png" />
@@ -56,7 +56,7 @@
       <div id="seasonalBootScene" class="seasonal-scene" aria-hidden="true"></div>
       <img class="boot-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" />
       <div class="boot-title">Quick Jira Log</div>
-      <div class="boot-version">V1.42.0</div>
+      <div class="boot-version">V1.42.1</div>
       <div class="boot-spinner" aria-hidden="true"></div>
       <div id="bootMessage" class="boot-message">Đang kiểm tra phiên Jira...</div>
     </div>
@@ -66,7 +66,7 @@
       <div id="seasonalHomeScene" class="seasonal-scene" aria-hidden="true"></div>
       <button id="brandRefreshBtn" class="logo-refresh-btn" type="button" aria-label="Làm mới dữ liệu, giữ phiên hiện tại" title="Làm mới dữ liệu"><img class="brand-icon brand-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" /></button>
       <div class="brand-copy">
-        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.42.0</span></div>
+        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.42.1</span></div>
       </div>
       <div class="brand-actions" aria-label="Thao tác ứng dụng">
         <button id="themeBtn" class="header-icon-btn theme-toggle" type="button" aria-label="Chuyển giao diện tối" title="Dark mode">
@@ -82,7 +82,7 @@
           <span class="header-tool-icon history" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M8 15h2M14 15h2M8 18h2"/></svg></span><span>Lịch</span>
         </button>
         <button id="settingsBtn" class="header-icon-btn hidden" type="button" aria-label="Cài đặt" title="Cài đặt">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.42.06.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.16-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.42.16.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
         </button>
       </div>
     </section>
@@ -285,6 +285,15 @@
       </section>
     </div>
 
+    <dialog id="pushIntroDialog" class="push-intro-dialog" aria-labelledby="pushIntroTitle" aria-describedby="pushIntroDescription">
+      <div class="push-intro-content">
+        <h2 id="pushIntroTitle">Bật nhắc nhở logwork</h2>
+        <p id="pushIntroDescription">Quick Jira Log đã có thông báo nhắc nhở logwork lúc <strong>17:30 ngày cuối cùng mỗi tháng, theo giờ Việt Nam</strong>.</p>
+        <p>Nhắc chung dù đã log đủ hay chưa. Bật trên thiết bị này để nhận thông báo khi không mở app.</p>
+        <div class="push-intro-actions"><button id="pushIntroCancel" class="secondary" type="button" autofocus>Hủy bỏ</button><button id="pushIntroEnable" class="primary" type="button">Bật thông báo ngay</button></div>
+      </div>
+    </dialog>
+
     <div id="settingsOverlay" class="settings-overlay hidden" aria-hidden="true">
       <div class="settings-backdrop" data-close-settings></div>
       <section class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -293,11 +302,12 @@
           <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Đóng">×</button>
         </div>
 
-        <div class="settings-section push-settings">
+        <div id="pushSettingsSection" class="settings-section push-settings">
           <div class="settings-section-title"><h3>Nhắc logwork cuối tháng</h3><span id="pushStatus" class="settings-status-pill">Chưa đăng nhập</span></div>
           <p class="push-schedule">17:30 ngày cuối cùng mỗi tháng · Giờ Việt Nam</p>
           <p id="pushHint" class="push-hint" role="status" aria-live="polite">Bật trên từng thiết bị để nhận thông báo khi không mở app. Nhắc chung, không kiểm tra đã log đủ hay chưa.</p>
-          <div class="push-controls"><button id="disablePushBtn" class="text-btn" type="button" disabled>Tắt trên thiết bị này</button><button id="testPushBtn" class="secondary" type="button" disabled>Gửi thử</button><button id="enablePushBtn" class="primary" type="button" disabled>Bật nhận thông báo</button></div>
+          <div class="push-toggle-row"><span id="pushToggleLabel">Nhận thông báo trên thiết bị này</span><button id="pushToggle" class="push-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="pushToggleLabel" aria-describedby="pushHint" disabled><span class="push-toggle-thumb" aria-hidden="true"></span></button></div>
+          <div class="push-controls"><button id="testPushBtn" class="secondary" type="button" disabled>Gửi thử</button></div>
         </div>
 
         <div class="settings-section pwa-settings">
@@ -475,7 +485,7 @@
     </nav>
 
     <section id="resultCard" class="result hidden" aria-live="polite"></section>
-    <footer class="app-footer"><div>Quick Jira Log · Version 1.42.0 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
+    <footer class="app-footer"><div>Quick Jira Log · Version 1.42.1 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
     <dialog id="appUpdateBanner" class="app-update-modal hidden" aria-labelledby="appUpdateTitle" aria-describedby="appUpdateDescription">
       <div class="app-update-copy"><h2 id="appUpdateTitle">Có phiên bản Quick Jira Log mới</h2><p id="appUpdateDescription">Cập nhật để dùng phiên bản mới nhất. Ứng dụng sẽ tải lại sau khi cập nhật.</p></div>
       <p id="appUpdateStatus" class="app-update-status" role="status" aria-live="polite"></p>

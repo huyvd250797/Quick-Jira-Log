@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.42.0';
+const APP_VERSION = '1.42.1';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -3413,6 +3413,13 @@ $('mobileHistoryBtn')?.addEventListener('click', openHistory);
 $('lightThemeBtn')?.addEventListener('click', () => applyTheme('light'));
 $('darkThemeBtn')?.addEventListener('click', () => applyTheme('dark'));
 $('settingsBtn').addEventListener('click', openSettings);
+document.addEventListener('qjl:open-push-settings', () => {
+  openSettings();
+  requestAnimationFrame(() => {
+    $('pushSettingsSection')?.scrollIntoView({block:'start',behavior:'instant'});
+    $('pushToggle')?.focus({preventScroll:true});
+  });
+});
 $('closeSettingsBtn').addEventListener('click', closeSettings);
 document.querySelectorAll('[data-close-settings]').forEach(el => el.addEventListener('click', closeSettings));
 $('closePlannerBtn')?.addEventListener('click', closePlanner);

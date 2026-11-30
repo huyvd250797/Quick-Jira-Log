@@ -1,3 +1,13 @@
+# Nâng cấp giao diện V1.42.1
+
+Không cần chạy migration mới nếu đã cài V1.42.0. Giữ nguyên môi trường, VAPID, Vault và Cron; deploy source mới và cập nhật PWA.
+
+Trong Cài đặt dùng một công tắc **Nhận thông báo trên thiết bị này** để bật/tắt, nút **Gửi thử** giữ riêng. Thiết bị chưa bật thấy modal giới thiệu khi đăng nhập vào app; lịch gửi vẫn là 17:30 ngày cuối tháng. Bấm **Bật thông báo ngay** mở Cài đặt và bắt đầu xin quyền/đăng ký; **Hủy bỏ** hoặc Escape bỏ nhắc lại trong phiên tab. Nếu quyền bị chặn hoặc iPhone chưa cài Màn hình chính, vào Cài đặt để xem hướng dẫn; app không tự mở hộp xin quyền ngoài thao tác người dùng.
+
+Hướng dẫn bên dưới dành cho lần cài đặt đầu V1.42.0; không chạy lại migration cũ khi chỉ nâng giao diện lên V1.42.1.
+
+---
+
 # Cấu hình nhắc logwork cuối tháng — V1.42.0
 
 Lịch cố định: **17:30 ngày cuối cùng mỗi tháng, Asia/Ho_Chi_Minh (UTC+7)**. Đây là nhắc chung, kể cả đã log đủ. Không dời sang ngày làm việc; thứ Bảy/Chủ nhật/ngày lễ vẫn gửi. Tác vụ bắt đầu ở phút đến hạn; thời điểm thiết bị hiện thông báo còn phụ thuộc mạng và hệ điều hành.

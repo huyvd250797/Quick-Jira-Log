@@ -1,3 +1,31 @@
+# Quick Jira Log V1.42.1 — Push Toggle & Opt-in Introduction
+
+## Nội dung nâng cấp
+
+- Một công tắc kiểu iPhone trong Cài đặt thay hai nút Bật/Tắt. Màu xanh khi đã đăng ký thành công trên thiết bị, xám khi tắt; khóa trong lúc xử lý. Giữ Gửi thử.
+- Sau đăng nhập/khôi phục phiên khi vào app, thiết bị hỗ trợ push nhưng chưa bật sẽ thấy modal giới thiệu lịch nhắc **17:30 ngày cuối cùng mỗi tháng, giờ Việt Nam**. Modal giới thiệu hiện khi vào app, không đợi đến 17:30 mới hiện.
+- Hủy bỏ ở trái, Bật thông báo ngay ở phải. Hủy/Escape không hỏi lại tài khoản đó trong phiên tab (kể cả tải lại); đóng tab rồi mở phiên mới có thể được nhắc lại. Chủ động thao tác công tắc cũng bỏ nhắc lại trong phiên.
+- Bật thông báo ngay mở Cài đặt, cuộn tới mục nhắc logwork và yêu cầu quyền trực tiếp từ thao tác bấm. Công tắc chỉ chuyển bật sau đăng ký backend thành công. Nếu bị từ chối/lỗi, giữ trạng thái tắt và hướng dẫn trong Cài đặt.
+- Không hiện giới thiệu khi đã bật, chưa đăng nhập, server chưa cấu hình/đang tắt lịch, quyền bị chặn hoặc nền tảng không hỗ trợ. iPhone chưa cài app lên Màn hình chính xem hướng dẫn trong Cài đặt. Chờ popup khác/tác vụ ghi kết thúc rồi mới giới thiệu.
+- Công tắc hỗ trợ bàn phím Space/Enter và role switch/aria-checked; modal có nền đen xuyên, focus native, dùng màu sáng/tối hiện tại. Không xin quyền khi chỉ mở app hoặc bấm Hủy.
+
+## Nâng cấp từ V1.42.0
+
+**Không cần chạy migration mới.** Giữ Supabase, Cron/Vault, các biến môi trường và cặp VAPID hiện có; không tạo lại khóa và không yêu cầu đăng ký lại thiết bị đã bật. Thay đầy đủ source, deploy lên Vercel rồi cập nhật PWA khi app báo bản mới. Lịch gửi, payload và dữ liệu backend giữ nguyên.
+
+## Kiểm tra và giới hạn
+
+- `npm ci` và `npm test`: bộ hồi quy và test UI/intro mới. `npm run test:push` chạy phần push riêng.
+- Test luồng đăng ký/thử/tắt, quyền từ thao tác bấm, hủy/Escape, không hỏi lại trong phiên, đã bật/thiếu cấu hình/bị chặn, popup/tác vụ đang mở, đổi tài khoản, đăng xuất, lỗi đăng ký giữ công tắc tắt.
+- Browser fixture tùy chọn: `npm run test:push-browser` (cần Playwright và Chromium, có thể đặt QJL_CHROMIUM_PATH). Môi trường bàn giao thiếu executable Chromium nên chưa chạy được kiểm thử trình duyệt/visual cho bản này. Không khẳng định đã nghiệm thu trên iPhone thật.
+- Boss đã xác nhận Gửi thử thành công trên V1.42.0. V1.42.1 được kiểm tra cục bộ, chưa push GitHub/deploy hoặc gửi push thật từ môi trường phát triển.
+
+## Phiên bản tiếp theo (đề xuất)
+
+V1.42.2 — Notification Diagnostics & Device Management: hiển thị trạng thái kết nối và quản lý danh sách thiết bị. Chưa triển khai.
+
+---
+
 # Quick Jira Log V1.42.0 — Month-End Logwork Push Reminders
 
 ## Kết quả

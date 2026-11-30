@@ -1,3 +1,15 @@
+# Quick Jira Log V1.42.1 — Push Toggle & Opt-in Introduction
+
+| Phiên bản | Chức năng | Trạng thái |
+| --- | --- | --- |
+| V1.42.0 | Nhắc logwork 17:30 cuối tháng, Web Push/Supabase/Cron | Boss xác nhận gửi thử thành công; lịch tháng cần theo dõi thực tế |
+| V1.42.1 | Công tắc bật/tắt và modal giới thiệu sau đăng nhập | Source + kiểm thử tự động hoàn tất; chờ deploy/nghiệm thu giao diện thật |
+| V1.42.2 | Notification Diagnostics & Device Management | Đề xuất, chưa triển khai |
+
+Không cần migration mới từ V1.42.0. Phần dưới là lịch sử roadmap.
+
+---
+
 # Quick Jira Log V1.42.0 — Month-End Logwork Push Reminders
 
 | Phiên bản | Mục tiêu | Trạng thái |
