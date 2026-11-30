@@ -3,7 +3,7 @@ window.QuickJiraPush=(()=>{
  const $=id=>document.getElementById(id),ownerKey='qjl:push-owner:v1';let user=null,cfg=null,epoch=0,busy=false,deviceActive=false,pendingTarget=null,revision=0,schedule='daily';
  const status=$('pushStatus'),hint=$('pushHint'),toggle=$('pushToggle'),test=$('testPushBtn'),intro=$('pushIntroDialog');
  const radios=Array.from(document.querySelectorAll?.('input[name="pushSchedule"]')||[]);
- const scheduleLabels={daily:'17:30 hằng ngày',weekly:'17:30 Thứ Sáu hằng tuần',monthly:'17:30 ngày cuối cùng mỗi tháng'};
+ const scheduleLabels={daily:'17:30 hằng ngày',weekly:'17:30 Thứ Sáu hằng tuần',monthly:'17:30 ngày chốt tháng (cuối tuần dời về Thứ Sáu)'};
  let introTimer=null;const introSeen=new Set();
  if(!status)return {setAccount(){},async beforeLogout(){}};
  function text(message){hint.textContent=message;}
@@ -11,7 +11,7 @@ window.QuickJiraPush=(()=>{
  function localOwner(value){try{if(value===undefined)return localStorage.getItem(ownerKey)||'';if(value)localStorage.setItem(ownerKey,value);else localStorage.removeItem(ownerKey);}catch{}return '';}
  function savedSchedule(value){const key='qjl:push-schedule:v1:'+owner();try{if(value)localStorage.setItem(key,value);else return localStorage.getItem(key);}catch{}return null;}
  function renderSchedule(){for(const radio of radios){radio.checked=radio.value===schedule;radio.disabled=busy||!user||!cfg?.configured;}const label=$('pushScheduleText');if(label)label.textContent=scheduleLabels[schedule]+' · Giờ Việt Nam';}
- function scheduleHint(){return 'Nhắc chung lúc '+scheduleLabels[schedule]+'; gửi dù đã log đủ hay chưa. Chỉ dùng lịch đang chọn.';}
+ function scheduleHint(){return 'Nhắc chung lúc '+scheduleLabels[schedule]+'; gửi dù đã log đủ hay chưa. Lịch 17:30 chỉ dùng lựa chọn đang chọn. Thêm nhắc chốt tháng lúc 21:00 cho mọi thiết bị đã bật; nếu cuối tháng là T7/CN, dời nhắc chốt tháng về Thứ Sáu liền trước.';}
  function capable(){return window.isSecureContext&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;}
  function controls(active=deviceActive){
   toggle.setAttribute('aria-checked',String(pendingTarget??active));toggle.setAttribute('aria-busy',String(busy));

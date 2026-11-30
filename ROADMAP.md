@@ -1,3 +1,28 @@
+# Quick Jira Log V1.44.1 — Final Month-End Closing Reminders
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.43.2 | Cài đặt cuộn về đầu và lịch tháng nhanh | Nguồn ZIP Boss cung cấp |
+| V1.44.0 | Nhắc chốt tháng 21:00, cuối tuần dời về Thứ Sáu | Đã bàn giao trước đó |
+| V1.44.1 | Đầy đủ cơ chế chốt tháng và nội dung cuối cùng Boss chốt, nâng trực tiếp từ V1.43.2 | Hoàn tất source/kiểm thử tự động; chờ migration/deploy/nghiệm thu thật |
+| V1.44.2 | Notification Diagnostics & Device Management | Đề xuất, chưa triển khai |
+
+Phần dưới là lịch sử roadmap.
+
+---
+
+# Quick Jira Log V1.44.0 — Month-End Closing Reminders
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.43.2 | Reset cuộn Cài đặt, tối ưu đọc lịch tháng | Đã bàn giao |
+| V1.44.0 | Dời chốt cuối tuần về Thứ Sáu, thêm nhắc 21:00 và dedup theo slot | Hoàn tất source/kiểm thử tự động; chờ migration/deploy/nghiệm thu thật |
+| V1.44.1 | Notification Diagnostics & Device Management | Đề xuất, chưa triển khai |
+
+Ý tưởng tạo subtask cá nhân chưa triển khai. Phần dưới là lịch sử roadmap.
+
+---
+
 # Quick Jira Log V1.43.2 — Settings Scroll Reset & Faster Month Calendar
 
 | Phiên bản | Nội dung | Trạng thái |

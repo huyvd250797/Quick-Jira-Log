@@ -1,3 +1,126 @@
+# Quick Jira Log V1.44.1 — Final Month-End Closing Reminders
+
+## Nâng cấp từ ZIP V1.43.2 Boss cung cấp
+
+- Thêm nhắc chốt tháng 21:00 và dời ngày chốt về Thứ Sáu liền trước nếu cuối tháng là T7/CN. Dùng đúng nội dung cuối cùng Boss chốt, không có số giờ còn lại trong tiêu đề.
+- Nếu đã cài V1.44.0, bản này giữ lịch hiện có và thay nội dung thông báo 21:00. Các lượt pending được cập nhật nội dung; không tạo lại/gửi lại lượt accepted.
+
+## Nội dung thông báo 21:00
+
+Tiêu đề: **⚠️ Hoàn tất logwork tháng 11/2026**
+
+Nội dung: **Hôm nay chốt công cuối tháng. Vui lòng kiểm tra và hoàn tất logwork trước 00:00‼️**
+
+Tháng/năm tự lấy theo kỳ chốt công, giờ Việt Nam. Không có dấu chấm sau ‼️.
+
+## Ngày và giờ gửi
+
+Ngày chốt = cuối tháng; T7 lùi 1 ngày, CN lùi 2 ngày về Thứ Sáu trong chính tháng đó. Không tự dời vì ngày lễ khác.
+
+| Loại nhắc | Giờ Việt Nam | Đối tượng |
+| --- | --- | --- |
+| Hằng ngày | 17:30 mỗi ngày | Thiết bị chọn Hằng ngày |
+| Hằng tuần | 17:30 Thứ Sáu | Thiết bị chọn Hằng tuần |
+| Hằng tháng | 17:30 ngày chốt (cuối tuần dời về Thứ Sáu) | Thiết bị chọn Hằng tháng |
+| Bổ sung chốt tháng | 21:00 ngày chốt | Mọi thiết bị đã bật, cả ba lựa chọn |
+
+Ví dụ: 31/05/2026 là CN → nhắc chốt 17:30/21:00 vào 29/05/2026. 28/02/2026 là T7 → chuyển về 27/02/2026. 30/11/2026 là T2 → giữ ngày 30/11/2026. Khi chuyển về Thứ Sáu, hạn 00:00 trong nội dung là hết ngày Thứ Sáu chốt công đó.
+
+Ngày chốt có thể nhận 17:30 và 21:00 có chủ đích; mỗi slot chỉ tạo một lượt cho mỗi thiết bị. Nếu chọn Hằng tuần và ngày chốt là T2–T5 thì ngày chốt chỉ có lượt 21:00. Nhắc chung kể cả đã log đủ, không đọc mật khẩu Jira để gửi.
+
+Hằng ngày dùng nội dung tháng vào ngày chốt mới, còn T7/CN sau đó nhắc ngày bình thường. Hằng tuần giữ nội dung tuần ở 17:30. Lượt 21:00 có tag/topic riêng, không ghi đè thông báo chiều.
+
+## Migration cần chạy — chỉ 006
+
+Bản này cần **migrations/006_month_end_closing_final_copy.sql**. File TXT đính kèm giống hoàn toàn SQL, là một migration đầy đủ chạy được trực tiếp từ V1.43.2 hoặc V1.44.0; đã bao gồm cấu trúc idempotent cần thiết của 005.
+
+1. Tạm đặt PUSH_REMINDERS_ENABLED=false và redeploy để dừng gửi khi nâng cấp.
+2. Supabase → SQL Editor: chạy **006** từ TXT. Không cần chạy 005 trước đó; không chạy lại 001/002/003/004 và không chạy 005 sau 006. Giữ dữ liệu và lựa chọn lịch hiện tại.
+3. Deploy toàn bộ source V1.44.1, giữ Supabase/VAPID/APP_PUBLIC_URL/PUSH_CRON_SECRET/Vault. Bật lại PUSH_REMINDERS_ENABLED=true và redeploy.
+4. Mở/cập nhật app/PWA để worker dùng tag riêng cho 21:00. Thiết bị đã đăng ký không cần đăng ký lại. Cron hiện có qjl-month-end-logwork-reminders vẫn chạy mỗi phút; không tạo thêm cron.
+
+006 chạy lại được, đặt schemaVersion=4 để API kiểm tra đúng bản mới. 005 vẫn nằm trong ZIP để giữ lịch sử migration; không sửa nội dung migration đã bàn giao. Cài mới chạy 001 → 003 → 004 → 006 rồi cấu hình/Vault và chạy 002. Muốn tạm dừng/rollback thì tắt PUSH_REMINDERS_ENABLED; rollback source không tự hoàn nguyên schema.
+
+## Chống trùng, thời hạn và dữ liệu
+
+- Unique theo thiết bị/ngày/slot 1730–2100 và campaign 21:00 theo tháng. Đổi radio không tạo thêm một lượt 21:00, không hủy lượt tối độc lập. Tắt nhận hoặc đăng xuất hủy cả hai.
+- 17:30 ngày chốt hết hạn lúc 21:00 để không gửi dồn hai lượt nếu cron chạy lại muộn; 21:00 hết hạn lúc 00:00 ngày kế tiếp. Bật thiết bị sau mốc đến hạn không gửi bù kỳ đó; Gửi thử vẫn dùng riêng và không tiêu thụ lượt nhắc định kỳ.
+- Giữ lease/retry, kiểm tra active/owner, TTL và giới hạn batch. Không gửi lại các lượt accepted. Không thể thu hồi thông báo đã chuyển cho provider; đúng giờ hiển thị còn phụ thuộc queue/mạng/hệ điều hành và không cam kết exactly-once khi có retry mất phản hồi.
+- Giữ toàn bộ tối ưu lịch tháng và reset cuộn Cài đặt từ V1.43.2, không bổ sung chức năng tạo subtask trong bản này.
+
+## Kiểm thử và giới hạn
+
+- npm ci và npm test đạt bộ hồi quy, push/API/UI/worker, SQL PGlite và kiểm thử tối ưu tháng.
+- SQL kiểm tra 36 tháng 2026–2028, năm nhuận, ngày chốt cuối tuần, chính xác 17:30/21:00 VN, Unicode title/body khớp mẫu, dedup từng slot, đổi radio/opt-in/off, claim/verify/finish.
+- Kiểm tra cả nâng trực tiếp từ cấu trúc V1.43.2 (bỏ qua 005), nâng từ 005 với job pending còn nội dung cũ, chạy lại 006 giữ ID/lịch và không gửi lại job accepted. API kiểm tra schemaVersion=4.
+- Chưa chạy SQL production, chưa push GitHub/deploy hoặc gửi Web Push thật cho bản này. Chưa nghiệm thu trình duyệt/iPhone thật; môi trường thiếu executable Chromium. Không có build frontend riêng.
+
+## Phiên bản tiếp theo (đề xuất)
+
+V1.44.2 — Notification Diagnostics & Device Management: quản lý thiết bị và xem trạng thái từng lượt nhắc. Chưa triển khai.
+
+Phần dưới là lịch sử hướng dẫn bản cũ; ưu tiên quy tắc/nội dung và migration 006 ở đầu tài liệu này.
+
+---
+
+# Quick Jira Log V1.44.0 — Month-End Closing Reminders
+
+## Lịch nhắc mới
+
+Ngày chốt tháng = ngày cuối cùng của tháng; nếu là Thứ Bảy thì lùi 1 ngày, nếu là Chủ Nhật thì lùi 2 ngày về Thứ Sáu liền trước, vẫn trong tháng đó. Không tự dời theo ngày lễ khác.
+
+| Loại nhắc | Giờ Việt Nam | Thiết bị nhận |
+| --- | --- | --- |
+| Hằng ngày | 17:30 mỗi ngày | Thiết bị chọn Hằng ngày |
+| Hằng tuần | 17:30 Thứ Sáu | Thiết bị chọn Hằng tuần |
+| Hằng tháng | 17:30 ngày chốt tháng mới | Thiết bị chọn Hằng tháng |
+| Chốt tháng bổ sung | 21:00 ngày chốt tháng mới | Mọi thiết bị đã bật, dù chọn ngày/tuần/tháng |
+
+- Ví dụ tháng 05/2026 kết thúc Chủ Nhật 31/05: nhắc chốt tháng 17:30 và 21:00 chuyển về Thứ Sáu 29/05. Tháng 02/2026 kết thúc Thứ Bảy 28/02: chuyển về Thứ Sáu 27/02. Tháng 11/2026 kết thúc Thứ Hai 30/11: giữ 30/11.
+- Với Hằng ngày, nội dung ưu tiên chốt tháng ở ngày mới → Thứ Sáu → ngày thường. T7/CN cuối tháng sau khi đã chốt Thứ Sáu vẫn có nhắc hằng ngày thông thường, không nhắc lại chốt tháng. Hằng tuần giữ nội dung tuần cho lượt 17:30.
+- Ngày chốt tháng có thể nhận hai lượt có chủ đích: 17:30 theo radio đã chọn và 21:00 bổ sung. Nếu chọn Hằng tuần mà ngày chốt rơi vào T2–T5, ngày chốt chỉ nhận lượt bổ sung 21:00.
+
+## Nội dung 21:00
+
+Tiêu đề: **⚠️ Còn 3 giờ để hoàn tất logwork tháng 11/2026**
+
+Nội dung: **Hôm nay chốt công cuối tháng. Vui lòng kiểm tra và hoàn tất logwork trước 00:00‼️.**
+
+MM/YYYY tự lấy theo tháng được chốt, giờ Việt Nam. Khi dời về Thứ Sáu, 00:00 là hết ngày Thứ Sáu chốt công đó. Lượt 21:00 là nhắc chung, không kiểm tra đã log đủ hay chưa. Nút Gửi thử vẫn là lượt riêng; bản thử được cập nhật để nhắc cả tính năng 21:00.
+
+## Chống trùng và thời hạn
+
+- Unique theo thiết bị + ngày + slot 1730/2100; campaign 21:00 còn unique theo thiết bị + tháng. Tick lặp hoặc ngày cuối tháng trùng Thứ Sáu không tạo thêm lượt cùng slot.
+- Tag/topic 21:00 tách khỏi 17:30, để nhắc tối không ghi đè thông báo chiều. Cập nhật app/PWA để service worker nhận cơ chế tag mới.
+- Lượt 17:30 của ngày chốt hết hạn lúc 21:00. Nếu cron chỉ chạy lại từ 21:00, chỉ tạo lượt tối; không gửi hai lượt dồn cùng lúc. Lượt tối hết hạn lúc 00:00 ngày kế tiếp, không gửi bù sang cuối tuần/tháng sau.
+- Thiết bị bật trước hoặc đúng 21:00 đủ điều kiện nhận lượt tối, kể cả bật sau 17:30. Bật sau 21:00 bắt đầu từ kỳ chốt tiếp theo; có thể Gửi thử ngay.
+- Đổi radio chỉ hủy lượt 17:30 chờ của lịch cũ, không hủy lượt chốt 21:00 độc lập. Tắt công tắc/đăng xuất hủy cả hai như trước. Verify vẫn kiểm tra thiết bị active và đúng owner.
+- Giữ lease, retry tối đa 5 lần, giới hạn batch và TTL hiện có. Đúng 21:00 là mốc đến hạn; độ trễ thực tế phụ thuộc cron, queue, mạng, provider và hệ điều hành. Copy “Còn 3 giờ” là nội dung cố định theo mốc 21:00 Boss yêu cầu, không phải đồng hồ đếm ngược khi thiết bị nhận muộn. Không cam kết exactly-once hiển thị khi provider mất phản hồi và phải retry.
+
+## Nâng cấp từ V1.43.2 — cần migration 005
+
+1. Tạm đặt PUSH_REMINDERS_ENABLED=false trên hosting và redeploy để dừng gửi trong lúc nâng cấp.
+2. Supabase → SQL Editor: chạy **migrations/005_month_end_closing_reminders.sql** (file TXT migration 05 đính kèm giống SQL từng byte). Không chạy lại 001/002/003/004; không reset thiết bị hoặc lựa chọn radio.
+3. Deploy đầy đủ source V1.44.0. Giữ các khóa Supabase/VAPID, APP_PUBLIC_URL, PUSH_CRON_SECRET và Vault. Đặt PUSH_REMINDERS_ENABLED=true rồi redeploy.
+4. Mở/cập nhật app/PWA, kiểm tra lịch nhắc có giải thích thêm 21:00 và dời về Thứ Sáu. Thiết bị đang bật không cần đăng ký lại.
+
+Giữ cron `qjl-month-end-logwork-reminders` đang gọi mỗi phút; tên lịch sử không ảnh hưởng giờ mới. Không tạo thêm cron để tránh chạy chồng. Backend kiểm tra schemaVersion=3: thiếu migration 005 sẽ báo cần cấu hình. Migration chạy lại được và giữ lịch đã chọn/lượt accepted; chỉ xử lý các lượt cũ chưa gửi phù hợp với quy tắc mới.
+
+Nếu đã qua Thứ Sáu chốt của tháng mới triển khai thì không gửi bù vào T7/CN; bắt đầu ở kỳ tiếp theo. Cài mới chạy 001 → 003 → 004 → 005, cấu hình hosting/Vault rồi chạy 002. Muốn tạm dừng/rollback, tắt PUSH_REMINDERS_ENABLED; rollback source không tự hoàn nguyên schema/lịch.
+
+## Kiểm thử và trạng thái
+
+- npm ci, npm test đạt toàn bộ hồi quy, push/API/UI/worker, SQL và tối ưu tháng V1.43.2.
+- SQL thực trong PGlite: ngày chốt của 36 tháng 2026–2028, năm nhuận, các mốc 17:30/21:00 VN, đúng nội dung Unicode, chống trùng từng slot, áp dụng cả ba lịch, cuối tuần không chốt lần hai, late opt-in/off, đổi radio, claim/verify/finish và migration chạy lại.
+- Worker kiểm tra tag 21:00 khác 17:30; API kiểm tra lịch tiếp theo dời đúng Thứ Sáu và schema mới. Bộ đọc tháng/cài đặt cuộn từ bản trước được giữ nguyên.
+- Chưa chạy migration production, chưa push GitHub/deploy hoặc gửi push thật cho bản này. Chưa nghiệm thu trình duyệt/iPhone thật; môi trường hiện tại thiếu executable Chromium. Stack không có build frontend riêng.
+
+## Phiên bản tiếp theo (đề xuất)
+
+V1.44.1 — Notification Diagnostics & Device Management: xem thiết bị và trạng thái từng lượt nhắc. Chưa triển khai. Tính năng tạo subtask cá nhân đang ở bước ý tưởng, không nằm trong bản này.
+
+---
+
 # Quick Jira Log V1.43.2 — Settings Scroll Reset & Faster Month Calendar
 
 ## Thay đổi

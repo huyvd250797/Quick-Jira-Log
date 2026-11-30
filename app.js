@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.43.2';
+const APP_VERSION = '1.44.1';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',

@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),webpush=require('web-push'),ece=require('http_ece');
-const {config,subscription,hashEndpoint,nextReminder,validCron}=require('../lib/push/config');const {transport,dispatch}=require('../lib/push/dispatch');const {createHandler}=require('../handlers/push');
+const {config,subscription,hashEndpoint,nextReminder,nextClosingReminder,validCron}=require('../lib/push/config');const {transport,dispatch}=require('../lib/push/dispatch');const {createHandler}=require('../handlers/push');
 (async()=>{
  const keys=webpush.generateVAPIDKeys(),receiver=crypto.createECDH('prime256v1');receiver.generateKeys();const auth=crypto.randomBytes(16);
  const sub={endpoint:'https://fcm.googleapis.com/fcm/send/test',keys:{p256dh:receiver.getPublicKey().toString('base64url'),auth:auth.toString('base64url')}};
@@ -11,7 +11,11 @@ const {config,subscription,hashEndpoint,nextReminder,validCron}=require('../lib/
  assert.throws(()=>subscription({...sub,keys:{...sub.keys,auth:'invalid'}}));
  assert.equal(nextReminder(Date.parse('2028-02-01T00:00:00Z'),'monthly'),'2028-02-29T10:30:00.000Z');
  assert.equal(nextReminder(Date.parse('2026-11-30T10:29:59Z'),'monthly'),'2026-11-30T10:30:00.000Z');assert.equal(nextReminder(Date.parse('2026-11-30T10:30:00Z'),'monthly'),'2026-12-31T10:30:00.000Z');
- assert.equal(nextReminder(Date.parse('2026-12-31T10:30:00Z'),'monthly'),'2027-01-31T10:30:00.000Z');
+ assert.equal(nextReminder(Date.parse('2026-12-31T10:30:00Z'),'monthly'),'2027-01-29T10:30:00.000Z');
+ assert.equal(nextReminder(Date.parse('2026-05-01T00:00Z'),'monthly'),'2026-05-29T10:30:00.000Z');
+ assert.equal(nextClosingReminder(Date.parse('2026-05-29T10:30Z')),'2026-05-29T14:00:00.000Z');
+ assert.equal(nextClosingReminder(Date.parse('2026-05-29T14:00Z')),'2026-06-30T14:00:00.000Z');
+ assert.equal(nextReminder(Date.parse('2026-05-30T00:00Z'),'daily'),'2026-05-30T10:30:00.000Z');
  assert(validCron('Bearer '+env.PUSH_CRON_SECRET,env.PUSH_CRON_SECRET));assert(!validCron('Bearer wrong',env.PUSH_CRON_SECRET));
  let network=0;
  const payload={title:'Nhắc logwork',body:'Kiểm tra logwork',month:'2026-11',tag:'qjl-logwork-2026-11'};
@@ -26,7 +30,7 @@ const {config,subscription,hashEndpoint,nextReminder,validCron}=require('../lib/
  for(const key of ['sb_secret_new-key','legacy-jwt-key']){
   const repo=require('../lib/push/repository').repository({...cfg,dbKey:key},async(_url,req)=>{assert.equal(req.headers.apikey,key);assert.equal(req.headers.Authorization,key.startsWith('sb_secret_')?undefined:'Bearer '+key);assert.equal(req.redirect,'error');return {ok:true,json:async()=>true};});assert(await repo.rpc('qjl_push_verify',{}));
  }
- const calls=[];const deps={config:()=>cfg,getSession:req=>req.headers.cookie?{username:'Boss'}:null,hit:async()=>({allowed:true}),repository:()=>({rpc:async(name,args)=>{calls.push({name,args});if(name==='qjl_push_state')return {active:false,schedule:'daily',scheduleVersion:2};if(name==='qjl_push_prepare')return 0;if(name==='qjl_push_claim')return [];return {active:true};}}),transport:()=>async()=>201};
+ const calls=[];const deps={config:()=>cfg,getSession:req=>req.headers.cookie?{username:'Boss'}:null,hit:async()=>({allowed:true}),repository:()=>({rpc:async(name,args)=>{calls.push({name,args});if(name==='qjl_push_state')return {active:false,schedule:'daily',scheduleVersion:4};if(name==='qjl_push_prepare')return 0;if(name==='qjl_push_claim')return [];return {active:true};}}),transport:()=>async()=>201};
  const handler=createHandler(deps);
  async function request(action,{method=action==='push-config'?'GET':'POST',origin=cfg.origin,cookie='signed',authorization,body={subscription:sub,endpoint:sub.endpoint}}={}){
   const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(s){this.data=JSON.parse(s);}};await handler({method,query:{action},headers:{origin,cookie,authorization},body},res);return res;

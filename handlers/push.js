@@ -2,7 +2,7 @@
 const {sendJson,readJson,methodNotAllowed}=require('../lib/http');
 const {getSession}=require('../lib/session');
 const {hit}=require('../lib/rate-limit');
-const {config,subscription,hashEndpoint,nextReminder,validCron}=require('../lib/push/config');
+const {config,subscription,hashEndpoint,nextReminder,nextClosingReminder,validCron}=require('../lib/push/config');
 const {repository}=require('../lib/push/repository');
 const {dispatch,transport}=require('../lib/push/dispatch');
 async function body(req){
@@ -26,8 +26,8 @@ function createHandler(deps={}){return async(req,res)=>{
  if(req.method==='POST'&&req.headers.origin!==cfg.origin)return sendJson(res,403,{ok:false,error:'INVALID_ORIGIN'});
  try{
   if(action==='push-config'){
-   let storageReady=false;if(cfg.ready)try{const state=await (deps.repository||repository)(cfg).rpc('qjl_push_state',{p_owner:owner,p_hash:'0'.repeat(64)});storageReady=state?.scheduleVersion===2;}catch{}
-   return sendJson(res,200,{ok:true,configured:cfg.ready&&storageReady,enabled:cfg.enabled,publicKey:cfg.ready?cfg.publicKey:null,schedule:{time:'17:30',timezone:'Asia/Ho_Chi_Minh',default:'daily',options:['daily','weekly','monthly'],nextAt:nextReminder()},reason:!cfg.ready?'Server chưa cấu hình dịch vụ Web Push.':!storageReady?'Chưa kết nối được dữ liệu thiết bị. Cần kiểm tra Supabase và chạy migration 003 cho lịch nhắc.':!cfg.enabled?'Lịch nhắc đang được quản trị tắt.':''});
+   let storageReady=false;if(cfg.ready)try{const state=await (deps.repository||repository)(cfg).rpc('qjl_push_state',{p_owner:owner,p_hash:'0'.repeat(64)});storageReady=state?.scheduleVersion===4;}catch{}
+   return sendJson(res,200,{ok:true,configured:cfg.ready&&storageReady,enabled:cfg.enabled,publicKey:cfg.ready?cfg.publicKey:null,schedule:{time:'17:30',timezone:'Asia/Ho_Chi_Minh',default:'daily',options:['daily','weekly','monthly'],nextAt:nextReminder(),monthEnd:{time:'21:00',weekend:'previous-friday',appliesTo:'all-enabled-devices',nextAt:nextClosingReminder()}},reason:!cfg.ready?'Server chưa cấu hình dịch vụ Web Push.':!storageReady?'Chưa kết nối được dữ liệu thiết bị. Cần kiểm tra Supabase và chạy migration 006 cho lịch chốt tháng.':!cfg.enabled?'Lịch nhắc đang được quản trị tắt.':''});
   }
   if(!cfg.ready)return sendJson(res,503,{ok:false,error:'Server chưa cấu hình dịch vụ thông báo.'});
   if(!cfg.enabled&&action!=='push-unsubscribe'&&action!=='push-device-status')return sendJson(res,503,{ok:false,error:'Lịch nhắc đang được quản trị tắt.'});
