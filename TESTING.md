@@ -1,3 +1,15 @@
+
+
+- Bộ `npm test` hiện có đạt; test phân loại/scope riêng cũng đạt và đã thêm vào script test.
+- `node tests/dashboard-seasonal-tests.js`: 20 chủ đề, 30 trường hợp renderer theo scope, tải texture chậm và đổi light–dark–light. Splash/xem trước không tải texture light mới.
+- `python3 tests/dashboard-seasonal-gpu.py`: 80 frame GPU thực trên 10 chủ đề có shader; nhóm đêm tại dashboard light trùng pixel với bản dark; đường dark không đổi.
+- `python3 tests/seasonal-gpu-render.py`: 27 frame baseline; so sánh cả 27 frame ngoài dashboard trùng với V1.41.1.
+- 80 file ảnh/video/vector gốc trùng byte với ZIP baseline; chỉ bổ sung 12 ảnh light, không thay ảnh dark.
+- Đã rà trực quan ảnh và phân loại. Chưa chạy nghiệm thu layout trên trình duyệt/PC/iPhone thật: môi trường thiếu Chromium; lần thử tải và kết nối browser trước đó không thành công. Kiểm tra GPU/scope không thay cho kiểm tra layout thực.
+
+
+---
+
 # Quick Jira Log V1.41.1 — FIFO Auto Logwork & Holiday Calendar
 
 Sửa phân bổ tự động để Subtask tạo trước trên Jira nằm trước trên dòng thời gian; cân đối giờ còn trống cho đủ 8h/ngày được sử dụng. Tô đỏ ngày nghỉ và hiện tên ngày lễ trong ô lịch tuần/tháng.

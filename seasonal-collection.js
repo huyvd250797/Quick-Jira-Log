@@ -115,6 +115,7 @@ window.QuickJiraSeasonalCollection = (() => {
     if (effect && ['womensday','vietwomen','family','hungking'].includes(id)) foreground += '<canvas class="collection-scene-canvas" aria-hidden="true"></canvas>';
     return '<span class="seasonal-composed collection-' + id + ' collection-scenic" data-collection-theme="' + id + '" data-effect="' + (effect === 1 ? 1 : 0) + '">'
       + '<span class="collection-plane">' + backdrop(id, 'dark') + backdrop(id, 'light')
+      + (window.QuickJiraDashboardSeasonal?.hasLight(id) ? '<img class="collection-backdrop dashboard-daylight" src="/dashboard-light/' + id + '.webp" alt="" decoding="async" draggable="false">' : '')
       + ambient + subject + foreground + '</span></span>';
   }
   function allowed(entry) {

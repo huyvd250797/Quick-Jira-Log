@@ -34,7 +34,7 @@ window.QuickJiraSeasonalThemes = (() => {
 
   function syncThemeColor() {
     const color = root.dataset.seasonal
-      ? getComputedStyle(root).getPropertyValue('--season-bg').trim()
+      ? getComputedStyle(root).getPropertyValue(root.hasAttribute?.('data-dashboard-night') ? '--season-dark' : '--season-bg').trim()
       : root.dataset.theme === 'dark' ? '#07111f' : '#0f63e6';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
   }
@@ -50,6 +50,7 @@ window.QuickJiraSeasonalThemes = (() => {
       if (id) {
         root.dataset.seasonal = id;
       } else delete root.dataset.seasonal;
+      root.toggleAttribute('data-dashboard-night', !!window.QuickJiraDashboardSeasonal?.isNight(id));
       window.dispatchEvent(new Event('qjl-seasonal-change'));
       art.mount(byId('seasonalHomeScene'), id, rule?.effect);
       art.mount(byId('seasonalBootScene'), id, rule?.effect);

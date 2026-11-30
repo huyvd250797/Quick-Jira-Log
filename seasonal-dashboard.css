@@ -1,0 +1,80 @@
+/* V1.41.4: dashboard-only artwork and palette. Never change the saved app theme. */
+.seasonal-dashboard-light, .dashboard-daylight { display:none; }
+html[data-theme="light"] #seasonalHomeScene .seasonal-dashboard-original:has(~ .seasonal-dashboard-light) { display:none; }
+html[data-theme="light"] #seasonalHomeScene .seasonal-dashboard-light { display:block; }
+html[data-theme="light"] #seasonalHomeScene:has(.seasonal-dashboard-light) video.seasonal-surface { visibility:hidden !important; }
+html[data-theme="light"] #seasonalHomeScene:has(.dashboard-daylight) .collection-backdrop-light { display:none; }
+html[data-theme="light"] #seasonalHomeScene .dashboard-daylight { display:block; object-fit:fill; }
+/* Night collection scenes must use the original top dark panel, including paused scenes. */
+html[data-theme="light"][data-dashboard-night] #seasonalHomeScene .collection-backdrop-light { display:none; }
+html[data-theme="light"][data-dashboard-night] #seasonalHomeScene .collection-backdrop-dark { display:block; }
+html[data-theme="light"][data-dashboard-night],
+html[data-theme="light"][data-dashboard-night] body { background:var(--season-dark); }
+html[data-theme="light"][data-dashboard-night] :is(.brand,#statusCard,#dashboardCard,#filterCard,#mobileTaskbar,.app-footer,#seasonalPreviewBar) {
+  --season-bg:var(--season-dark);
+  --season-card:var(--season-deep);
+  --season-text:#f4f5fb;
+  --season-muted:#b4c3d8;
+  --season-row:color-mix(in srgb,var(--season-deep) 86%,var(--season-bright));
+  --season-hover:color-mix(in srgb,var(--season-deep) 76%,var(--season-bright));
+  --season-scheme:dark;
+  --season-accent:var(--season-bright);
+  --season-line:color-mix(in srgb,var(--season-bright) 23%,var(--season-card));
+  --season-tint:color-mix(in srgb,var(--season-bright) 16%,var(--season-card));
+  color-scheme:dark;
+  color:var(--season-text);
+  --text:var(--season-text); --muted:var(--season-muted);
+  --primary:var(--season-accent); --primary-soft:var(--season-tint);
+  --line:var(--season-line); --card:var(--season-card);
+  --qjl-surface:var(--season-bg); --qjl-accent:var(--season-accent);
+  --qjl-action-tint:var(--season-tint); --qjl-home-border:var(--season-line);
+  --qjl-home-track:var(--season-tint); --qjl-home-fill:var(--season-accent); --qjl-home-hours:var(--season-text);
+}
+
+html[data-theme="light"][data-dashboard-night] :is(.brand,#statusCard,#dashboardCard,#filterCard,#mobileTaskbar) {
+  --bg: #0c1421; --card: #142033; --text: #e0e9f6;
+  --muted: #a4b5ce; --line: #2d3d55; --primary: #8ab9ff;
+  --primary2: #2864bc; --primary-soft: #1a3152;
+  --shadow: 0 4px 18px rgba(0,0,0,.15);
+  --shadow-soft: none;
+}
+
+html[data-theme="light"][data-dashboard-night] :is(.brand,#statusCard,#dashboardCard,#filterCard,#mobileTaskbar) {
+  --bg: #0c1422;
+  --card: #142034;
+  --text: #ebf1fb;
+  --muted: #aabbd2;
+  --line: #34465f;
+  --primary: #b0ceff;
+  --primary2: #91bbfa;
+  --primary-soft: #21395b;
+  --action-primary: #2c63be;
+  --action-primary-hover: #2357aa;
+  --ok: #98dfbe;
+  --danger: #ffadc0;
+  --shadow: 0 2px 8px rgb(0 0 0 / 18%);
+  --shadow-soft: 0 1px 4px rgb(0 0 0 / 16%);
+  --qjl-surface: #101b2c;
+  --qjl-focus: #9ac5ff;
+  --qjl-action-pressed: #2b4870;
+  --qjl-primary-pressed: #19488f;
+  --qjl-disabled-text: #a3b5ce;
+  --qjl-disabled-fill: #243449;
+  --qjl-ok-bg: #17362d;
+  --qjl-ok-line: #335b4e;
+  --qjl-warn: #f6d28c;
+  --qjl-warn-bg: #392d1d;
+  --qjl-warn-line: #6f5730;
+  --qjl-error-bg: #3a2331;
+  --qjl-error-line: #694156;
+  --qjl-dialog-shadow: 0 14px 36px rgb(0 0 0 / 34%);
+}
+
+html[data-theme="light"][data-dashboard-night] :is(.brand,#statusCard,#dashboardCard,#filterCard,#mobileTaskbar) {
+ --text:var(--season-text); --muted:var(--season-muted); --card:var(--season-card); --line:var(--season-line);
+ --primary:var(--season-accent); --primary-soft:var(--season-tint); --qjl-surface:var(--season-bg); --qjl-accent:var(--season-accent);
+}
+html[data-theme="light"][data-dashboard-night] :is(.brand,#statusCard,#dashboardCard,#filterCard,#mobileTaskbar) {
+ --qjl-home-shadow:0 1px 3px rgb(0 0 0 / 14%);
+ --qjl-toolbar-shadow:0 5px 16px rgb(0 0 0 / 28%);
+}

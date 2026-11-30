@@ -92,7 +92,11 @@ window.QuickJiraSeasonalScenes = (() => {
       try { entry.renderer = shader.create(entry.canvas, entry.image, entry.id, entry.effect); }
       catch { entry.renderer = null; }
     }
-    if (!entry.renderer) { playFallback(entry); return false; }
+    if (!entry.renderer) {
+      if (!window.QuickJiraDashboardSeasonal?.usesLight(entry.canvas, entry.id, document.documentElement.dataset?.theme)) playFallback(entry);
+      else if (entry.video) { entry.video.pause(); entry.video.classList.remove('is-ready'); }
+      return false;
+    }
     if (entry.resize) {
       const { clientWidth, clientHeight } = entry.canvas;
       if (!clientWidth || !clientHeight) return false;
@@ -102,7 +106,7 @@ window.QuickJiraSeasonalScenes = (() => {
     entry.elapsed = (entry.elapsed + (entry.last ? Math.min((now - entry.last) / 1000, .05) : 0)) % 6;
     entry.last = now;
     const drew = entry.renderer.draw(entry.elapsed);
-    if (drew && !entry.ready) {
+    if (drew) {
       entry.ready = true;
       entry.canvas.classList.add('is-ready');
       if (entry.video) { entry.video.pause(); entry.video.classList.remove('is-ready'); }
@@ -181,6 +185,7 @@ window.QuickJiraSeasonalScenes = (() => {
     if (typeof MutationObserver !== 'undefined' && !watching) {
       watching = true;
       const watcher = new MutationObserver(refresh);
+      watcher.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme','data-seasonal-motion'] });
       document.querySelectorAll('dialog, .settings-overlay, #bootSplash').forEach(node => {
         watcher.observe(node, { attributes: true, attributeFilter: ['open', 'aria-hidden', 'class'] });
       });
@@ -196,12 +201,14 @@ window.QuickJiraSeasonalScenes = (() => {
     const base = id === 'teachers'
       ? '<img class="seasonal-photo seasonal-scene-base seasonal-photo-dark" src="/seasonal-art/teachers.webp" alt="" decoding="async" draggable="false">'
         + '<img class="seasonal-photo seasonal-scene-base seasonal-photo-light" src="/seasonal-art/teachers-light.webp" alt="" decoding="async" draggable="false">'
-      : `<img class="seasonal-photo seasonal-scene-base" src="/seasonal-art/${id}.webp" alt="" decoding="async" draggable="false">`;
+      : `<img class="seasonal-photo seasonal-scene-base seasonal-dashboard-original" src="/seasonal-art/${id}.webp" alt="" decoding="async" draggable="false">`;
+    const daylight = window.QuickJiraDashboardSeasonal?.hasLight(id)
+      ? `<img class="seasonal-photo seasonal-scene-base seasonal-dashboard-light" src="/dashboard-light/${id}.webp" alt="" decoding="async" draggable="false">` : '';
     const surface = shader?.kinds[id]
       ? '<canvas class="seasonal-surface" data-seasonal-surface aria-hidden="true"></canvas>'
       : '';
     const overlay = themes[id][effect];
-    return base + surface + (overlay ? particles(overlay) : '');
+    return base + daylight + surface + (overlay ? particles(overlay) : '');
   }
 
   function corner(id) {
