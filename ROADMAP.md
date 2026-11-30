@@ -1,9 +1,18 @@
+# Quick Jira Log V1.41.6 — Status Bar Countdown & Plain Footer
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.41.6 | Countdown trong thanh trạng thái, responsive; copyright footer bỏ nền/viền | Source hoàn thiện; kiểm tra DOM/logic đạt, chờ nghiệm thu browser |
+| V1.41.7 — Work Holiday Settings | Đề xuất cấu hình ngày nghỉ riêng | Chưa triển khai |
+
+---
+
 # Quick Jira Log V1.41.5 — Update Modal & Event Countdown
 
 | Phiên bản | Mục tiêu | Trạng thái |
 | --- | --- | --- |
 | V1.41.5 | Popup cập nhật giữa màn hình/backdrop, copyright đồng bộ footer, đếm ngược sự kiện realtime theo giờ Việt Nam và đồng bộ giờ server | Source hoàn thiện; kiểm thử logic đạt; chờ nghiệm thu browser/thiết bị |
-| V1.41.6 — Work Holiday Settings | Đề xuất cấu hình ngày nghỉ riêng | Chưa triển khai |
+| V1.41.7 — Work Holiday Settings | Đề xuất cấu hình ngày nghỉ riêng | Chưa triển khai |
 
 ---
 
@@ -12,7 +21,7 @@
 | Phiên bản | Mục tiêu | Trạng thái |
 | --- | --- | --- |
 | V1.41.4 | 7 chủ đề đêm dùng palette/banner dark trên dashboard; 12 chủ đề có ảnh light riêng; giữ 20/11 | Source hoàn thiện; unit/scope/GPU đạt; chờ nghiệm thu layout thiết bị |
-| V1.41.6 — Work Holiday Settings | Đề xuất cấu hình ngày nghỉ riêng | Chưa triển khai |
+| V1.41.7 — Work Holiday Settings | Đề xuất cấu hình ngày nghỉ riêng | Chưa triển khai |
 
 ---
 
@@ -21,10 +30,10 @@
 | Phiên bản | Mục tiêu | Kỹ thuật/dữ liệu | Điều kiện hoàn thành | Trạng thái |
 | --- | --- | --- | --- | --- |
 | V1.41.1 | Tạo trước log trước, cân đủ 8h và ngày nghỉ dễ thấy | Giữ created/ID; cân số task rồi gán nhóm liên tiếp; quỹ giờ tới từng phút; tên lễ và nền đỏ; không đổi DB | Kiểm thử thứ tự/quỹ giờ/lịch và API đạt | Đã xây dựng source; chờ nghiệm thu thiết bị |
-| V1.41.6 — Work Holiday Settings | Cấu hình ngày nghỉ riêng | Ngày đơn/khoảng nghỉ Tết; cần Boss chốt đồng bộ | Boss duyệt yêu cầu trước khi xây dựng | Đề xuất |
+| V1.41.7 — Work Holiday Settings | Cấu hình ngày nghỉ riêng | Ngày đơn/khoảng nghỉ Tết; cần Boss chốt đồng bộ | Boss duyệt yêu cầu trước khi xây dựng | Đề xuất |
 | Theme Device QA | Nghiệm thu chủ đề PC/iPhone | FPS, bộ nhớ và chuyển chế độ | Kiểm tra thiết bị thật | Giữ đề xuất cũ |
 
-V1.41.1 được thực hiện theo yêu cầu ưu tiên FIFO và lịch ngày nghỉ hiện tại. Work Holiday Settings chuyển thành đề xuất V1.41.6, chưa triển khai.
+V1.41.1 được thực hiện theo yêu cầu ưu tiên FIFO và lịch ngày nghỉ hiện tại. Work Holiday Settings chuyển thành đề xuất V1.41.7, chưa triển khai.
 
 ---
 

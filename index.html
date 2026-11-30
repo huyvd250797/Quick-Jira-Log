@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Quick Jira Log" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Quick Jira Log · V1.41.5</title>
+  <title>Quick Jira Log · V1.41.6</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64-v1152.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v1152.png" />
@@ -55,7 +55,7 @@
       <div id="seasonalBootScene" class="seasonal-scene" aria-hidden="true"></div>
       <img class="boot-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" />
       <div class="boot-title">Quick Jira Log</div>
-      <div class="boot-version">V1.41.5</div>
+      <div class="boot-version">V1.41.6</div>
       <div class="boot-spinner" aria-hidden="true"></div>
       <div id="bootMessage" class="boot-message">Đang kiểm tra phiên Jira...</div>
     </div>
@@ -65,7 +65,7 @@
       <div id="seasonalHomeScene" class="seasonal-scene" aria-hidden="true"></div>
       <button id="brandRefreshBtn" class="logo-refresh-btn" type="button" aria-label="Làm mới dữ liệu, giữ phiên hiện tại" title="Làm mới dữ liệu"><img class="brand-icon brand-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" /></button>
       <div class="brand-copy">
-        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.41.5</span></div>
+        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.41.6</span></div>
       </div>
       <div class="brand-actions" aria-label="Thao tác ứng dụng">
         <button id="themeBtn" class="header-icon-btn theme-toggle" type="button" aria-label="Chuyển giao diện tối" title="Dark mode">
@@ -93,6 +93,7 @@
         <span class="dot"></span>
         <div><strong>Jira đã đăng nhập</strong><small id="userLabel"></small><span id="connectionState" class="connection-state">Online</span></div>
       </div>
+      <p id="dashboardEventCountdown" class="dashboard-event-countdown" role="timer" aria-live="off" hidden><span id="dashboardEventName"></span><span id="dashboardEventTime"></span></p>
       <div class="status-actions">
         <button id="logoutBtn" class="logout-icon-btn" type="button" aria-label="Đăng xuất Jira" title="Đăng xuất Jira">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>
@@ -102,7 +103,6 @@
 
     <section id="dashboardCard" class="dashboard hidden" aria-label="Tổng giờ đã log">
       <div class="dashboard-heading"><div><h2>Tiến độ giờ thường</h2><p id="dashboardRange">Hôm nay và tuần hiện tại · Giờ Việt Nam</p></div><button id="refreshDashboardBtn" class="icon-btn" type="button" aria-label="Cập nhật tổng giờ" title="Cập nhật tổng giờ">↻</button></div>
-      <p id="dashboardEventCountdown" class="dashboard-event-countdown" role="timer" aria-live="off" hidden><span id="dashboardEventName"></span><span id="dashboardEventTime"></span></p>
       <div class="dashboard-cards">
         <article class="hours-card"><span>Giờ thường hôm nay</span><div><strong id="dashboardToday">—</strong><small id="dashboardTodayTarget">/ 8h</small></div><div class="hours-meter" aria-hidden="true"><span id="dashboardTodayBar"></span></div><p id="dashboardTodayRemaining">Đang tải worklog…</p></article>
         <article class="hours-card"><span>Giờ thường tuần này · T2–T6</span><div><strong id="dashboardWeek">—</strong><small>/ 40h</small></div><div class="hours-meter" aria-hidden="true"><span id="dashboardWeekBar"></span></div><p id="dashboardWeekRemaining">Đang tải worklog…</p><small id="dashboardWeekend"></small></article>
@@ -467,7 +467,7 @@
     </nav>
 
     <section id="resultCard" class="result hidden" aria-live="polite"></section>
-    <footer class="app-footer"><div>Quick Jira Log · Version 1.41.5 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
+    <footer class="app-footer"><div>Quick Jira Log · Version 1.41.6 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
     <dialog id="appUpdateBanner" class="app-update-modal hidden" aria-labelledby="appUpdateTitle" aria-describedby="appUpdateDescription">
       <div class="app-update-copy"><h2 id="appUpdateTitle">Có phiên bản Quick Jira Log mới</h2><p id="appUpdateDescription">Cập nhật để dùng phiên bản mới nhất. Ứng dụng sẽ tải lại sau khi cập nhật.</p></div>
       <p id="appUpdateStatus" class="app-update-status" role="status" aria-live="polite"></p>

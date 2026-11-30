@@ -1,5 +1,16 @@
 
 
+- Kiểm tra DOM bằng parser: countdown chỉ xuất hiện một lần, là con của statusCard, không còn trong dashboardCard; bản quyền footer dùng class riêng không còn khớp CSS khung của Cài đặt.
+- release-experience-tests và countdown-controller-tests: PASS, giữ đồng hồ/server/timezone/timer bị trì hoãn và lifecycle popup.
+- dashboard-seasonal-tests: PASS, giữ phân loại day/night và scope.
+- tests/run-tests.js: PASS, gồm kiểm tra version và hồi quy nghiệp vụ chính. Syntax check app/controller/service worker đạt.
+- Chưa nghiệm thu layout trên browser/PC/iPhone thật. Môi trường không có Chromium thực thi; giới hạn browser của các lần trước vẫn còn. Kiểm tra DOM không thay cho đo tọa độ/va chạm thực trên browser.
+
+
+---
+
+
+
 - Bộ npm test hiện có đạt sau khi thêm chức năng. Các test mới được chạy riêng và đưa vào script npm test.
 - release-experience-tests: ngày lễ chính, ranh giới nửa đêm Việt Nam/cuối năm/năm nhuận, ngày âm, ngày cá nhân, API clock, mốc monotonic và lifecycle popup (chặn khi đang ghi, bảo vệ draft, Để sau, worker mới, SKIP_WAITING, lỗi kích hoạt/thử lại, Escape).
 - countdown-controller-tests: controller realtime dùng giờ server dù thiết bị lệch 2h, timer chậm 5 phút vẫn bắt kịp, tạm ngưng khi ẩn, tiếp tục sau 2h, đổi cấu hình/tài khoản và ẩn/hiện dashboard.
