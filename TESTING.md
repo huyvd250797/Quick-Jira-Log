@@ -1,9 +1,11 @@
 
 
-- release-experience-tests: PASS, gồm text 30/04 đúng nguyên văn yêu cầu, tên đầy đủ 20/11, ngày âm, định dạng toàn bộ sự kiện, hồi quy mốc giờ/ngày và popup.
-- countdown-controller-tests: PASS, dùng nhãn mới trong controller realtime, server sync, timer trễ, background/resume và cấu hình sự kiện.
-- tests/run-tests.js: PASS, gồm version và hồi quy chính. Syntax check JS thay đổi đạt.
-- Đã xuất bảng text từ formatter thực để rà nội dung. Chưa kiểm tra layout trên trình duyệt/thiết bị thật. CSS hiện cho phép tên dài xuống dòng; không dùng dấu ba chấm để cắt tên.
+- npm test: đạt bộ hồi quy hiện có cùng các test mới.
+- push-tests: config/endpoint/key validation, encrypted payload + giải mã thật trong test, HTTP result, múi giờ/cuối tháng, API auth/CSRF, owner, cron secret và secret key Supabase mới/cũ.
+- push-sql-tests: chạy migration thật hai lần trên PostgreSQL WASM; tháng 28/29/30/31 ngày đúng 17:30, enqueue trùng, kích hoạt muộn, owner, cooldown, lease/recovery/retry/ack và quyền anon/service_role.
+- push-worker-tests: thông báo hiển thị, URL same-origin, tag tháng, handshake, focus tab, tiếp tục sau login, bảo vệ draft/in-flight.
+- push-ui-tests: permission từ thao tác người dùng, bật/thử/tắt, đổi tài khoản không tự opt-in, unsubscribe local khi server lỗi, logout, trạng thái bị chặn.
+- Chưa gửi Web Push tới thiết bị thật, chưa chạy migration/cron trên Supabase production, chưa push GitHub hoặc deploy. Cấu hình thiếu thì UI báo Chưa cấu hình; lịch nhắc chưa hoạt động thật cho đến khi hoàn tất các bước trên.
 
 
 ---

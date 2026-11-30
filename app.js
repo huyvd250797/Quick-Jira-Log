@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.41.7';
+const APP_VERSION = '1.42.0';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -821,6 +821,7 @@ function setLoggedIn(user) {
   clearLoginCooldown();
   if (state.user !== user) resetHistoryNavigation();
   state.user = user;
+  void window.QuickJiraPush?.setAccount(user);
   window.QuickJiraSeasonalThemes?.setAccount(user);
   window.QuickJiraSearch?.login(user);
   window.QuickJiraProjectReport?.login(user);
@@ -843,6 +844,7 @@ function setLoggedIn(user) {
   if (!state.filterLoaded && !state.filterLoading) loadFilterIssues();
   updateConnectionState();
   handleQuickLaunch();
+  if(pendingPushReminderMonth)queueMicrotask(()=>openPushReminder(pendingPushReminderMonth));
 }
 
 function setLoggedOut({preserveResume=false}={}) {
@@ -863,6 +865,7 @@ function setLoggedOut({preserveResume=false}={}) {
   $('bulkAllocationHelpDialog').close();bulkHelpOwner='';
   resetHistoryNavigation();
   state.user = null;
+  void window.QuickJiraPush?.setAccount(null);
   window.QuickJiraSeasonalThemes?.setAccount(null);
   window.QuickJiraSearch?.logout();
   window.QuickJiraProjectReport?.logout({preserve:preserveResume});
@@ -1566,6 +1569,22 @@ function rememberHistoryNavigation() {
     x: results.scrollLeft, y: results.scrollTop, weekX: week?.scrollLeft || 0, weekY: week?.scrollTop || 0
   };
 }
+
+let pendingPushReminderMonth = new URLSearchParams(location.search).get('qjlReminderMonth');
+function openPushReminder(month) {
+ if(!/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/.test(month||''))return;
+ pendingPushReminderMonth=month;
+ if(!state.user)return;
+ if(state.submitInFlight||state.bulkSubmitInFlight||state.calendarMovePending||window.QuickJiraBatch?.running){showToast('Có nhắc logwork tháng '+month+'. Hoàn tất lượt xử lý hiện tại rồi bấm lại thông báo.');return;}
+ if(state.calendarDrafts.size){if(!confirm('Mở lịch tháng được nhắc sẽ bỏ lịch nháp đang sửa. Tiếp tục?'))return;clearCalendarDrafts();}
+ pendingPushReminderMonth=null;
+ const url=new URL(location.href);url.searchParams.delete('qjlReminderMonth');history.replaceState(null,'',url.href);
+ historyNavigation={view:'calendar',mode:'month',date:month+'-01',x:0,y:0,weekX:0,weekY:0};
+ state.historyView='calendar';state.calendarMode='month';$('historyDate').value=month+'-01';
+ if($('historyOverlay').getAttribute('aria-hidden')==='false'){resetCalendarViewer();renderWorklogHistory();void loadWorklogHistory({quiet:true});}
+ else openHistory();
+}
+navigator.serviceWorker?.addEventListener('message',event=>{if(event.data?.type==='QJL_OPEN_LOGWORK_REMINDER')openPushReminder(event.data.month);});
 
 function openHistory() {
   if ($('historyOverlay').getAttribute('aria-hidden') === 'false') return;
@@ -3273,6 +3292,7 @@ $('logoutBtn').addEventListener('click', async () => {
   if (state.calendarMovePending) return;
   if (!confirm(state.calendarDrafts.size ? 'Đang có lịch chưa lưu. Đăng xuất sẽ bỏ các thay đổi này. Tiếp tục?' : 'Đăng xuất khỏi Jira?')) return;
   $('logoutBtn').disabled = true;
+  await window.QuickJiraPush?.beforeLogout();
   try { await api('/api?action=logout', { method: 'POST', body: '{}' }); } catch {}
   finally { $('logoutBtn').disabled = false; }
   setLoggedOut();

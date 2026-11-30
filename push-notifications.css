@@ -1,0 +1,4 @@
+.push-settings .push-schedule { margin:6px 0; font-size:13px; font-weight:600; color:var(--text); }
+.push-settings .push-hint { margin:8px 0; font-size:12px; line-height:1.6; color:var(--muted); overflow-wrap:anywhere; }
+.push-controls { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.push-controls button { min-height:42px; }

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Quick Jira Log" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Quick Jira Log · V1.41.7</title>
+  <title>Quick Jira Log · V1.42.0</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64-v1152.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v1152.png" />
@@ -48,6 +48,7 @@
   <link rel="stylesheet" href="/seasonal-collection.css" />
   <link rel="stylesheet" href="/seasonal-dashboard.css" />
   <link rel="stylesheet" href="/release-experience.css" />
+  <link rel="stylesheet" href="/push-notifications.css" />
 </head>
 <body class="booting">
   <div id="bootSplash" class="boot-splash" role="status" aria-live="polite">
@@ -55,7 +56,7 @@
       <div id="seasonalBootScene" class="seasonal-scene" aria-hidden="true"></div>
       <img class="boot-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" />
       <div class="boot-title">Quick Jira Log</div>
-      <div class="boot-version">V1.41.7</div>
+      <div class="boot-version">V1.42.0</div>
       <div class="boot-spinner" aria-hidden="true"></div>
       <div id="bootMessage" class="boot-message">Đang kiểm tra phiên Jira...</div>
     </div>
@@ -65,7 +66,7 @@
       <div id="seasonalHomeScene" class="seasonal-scene" aria-hidden="true"></div>
       <button id="brandRefreshBtn" class="logo-refresh-btn" type="button" aria-label="Làm mới dữ liệu, giữ phiên hiện tại" title="Làm mới dữ liệu"><img class="brand-icon brand-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" /></button>
       <div class="brand-copy">
-        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.41.7</span></div>
+        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.42.0</span></div>
       </div>
       <div class="brand-actions" aria-label="Thao tác ứng dụng">
         <button id="themeBtn" class="header-icon-btn theme-toggle" type="button" aria-label="Chuyển giao diện tối" title="Dark mode">
@@ -292,6 +293,13 @@
           <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Đóng">×</button>
         </div>
 
+        <div class="settings-section push-settings">
+          <div class="settings-section-title"><h3>Nhắc logwork cuối tháng</h3><span id="pushStatus" class="settings-status-pill">Chưa đăng nhập</span></div>
+          <p class="push-schedule">17:30 ngày cuối cùng mỗi tháng · Giờ Việt Nam</p>
+          <p id="pushHint" class="push-hint" role="status" aria-live="polite">Bật trên từng thiết bị để nhận thông báo khi không mở app. Nhắc chung, không kiểm tra đã log đủ hay chưa.</p>
+          <div class="push-controls"><button id="disablePushBtn" class="text-btn" type="button" disabled>Tắt trên thiết bị này</button><button id="testPushBtn" class="secondary" type="button" disabled>Gửi thử</button><button id="enablePushBtn" class="primary" type="button" disabled>Bật nhận thông báo</button></div>
+        </div>
+
         <div class="settings-section pwa-settings">
           <div class="settings-section-title"><h3>Ứng dụng trên điện thoại</h3><span id="pwaState" class="settings-status-pill">Web</span></div>
           <button id="installPwaBtn" class="secondary" type="button">CÀI ỨNG DỤNG</button>
@@ -467,7 +475,7 @@
     </nav>
 
     <section id="resultCard" class="result hidden" aria-live="polite"></section>
-    <footer class="app-footer"><div>Quick Jira Log · Version 1.41.7 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
+    <footer class="app-footer"><div>Quick Jira Log · Version 1.42.0 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
     <dialog id="appUpdateBanner" class="app-update-modal hidden" aria-labelledby="appUpdateTitle" aria-describedby="appUpdateDescription">
       <div class="app-update-copy"><h2 id="appUpdateTitle">Có phiên bản Quick Jira Log mới</h2><p id="appUpdateDescription">Cập nhật để dùng phiên bản mới nhất. Ứng dụng sẽ tải lại sau khi cập nhật.</p></div>
       <p id="appUpdateStatus" class="app-update-status" role="status" aria-live="polite"></p>
@@ -624,6 +632,7 @@
   <script src="/seasonal-themes.js" defer></script>
   <script src="/lib/event-countdown.js" defer></script>
   <script src="/dashboard-countdown.js" defer></script>
+  <script src="/push-notifications.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/lib/batch-review.js" defer></script>
   <script src="/batch-calendar.js" defer></script>

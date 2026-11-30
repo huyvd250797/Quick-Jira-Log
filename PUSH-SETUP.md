@@ -1,0 +1,103 @@
+# Cấu hình nhắc logwork cuối tháng — V1.42.0
+
+Lịch cố định: **17:30 ngày cuối cùng mỗi tháng, Asia/Ho_Chi_Minh (UTC+7)**. Đây là nhắc chung, kể cả đã log đủ. Không dời sang ngày làm việc; thứ Bảy/Chủ nhật/ngày lễ vẫn gửi. Tác vụ bắt đầu ở phút đến hạn; thời điểm thiết bị hiện thông báo còn phụ thuộc mạng và hệ điều hành.
+
+## 1. Chuẩn bị Supabase
+
+Tạo/dùng một project Supabase đang hoạt động. Không cần Supabase Auth: người dùng vẫn đăng nhập Jira. App chỉ lưu tên tài khoản Jira và đăng ký Web Push, không lưu mật khẩu hoặc cookie Jira vào Supabase.
+
+Trong Supabase SQL Editor, chạy **migrations/001_month_end_push.sql** (file TXT số 01 đính kèm có nội dung giống hệt). Tạo bảng thiết bị/hàng đợi và RPC. RLS bật, role anon/authenticated không được truy cập bảng hoặc RPC này. Chỉ backend dùng secret key có quyền service_role. Đã kiểm tra migration bằng PostgreSQL WASM (PGlite); chưa chạy trên Supabase production.
+
+## 2. Tạo khóa Web Push một lần
+
+Cài Node.js 24.x. Giải nén ZIP, mở terminal trong Quick-Jira-Log:
+
+```sh
+npm ci
+npm run push:keys
+```
+
+Lệnh in VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY và PUSH_CRON_SECRET. Chép các giá trị vào Environment Variables của project Vercel. Không thay cặp VAPID sau khi thiết bị đã đăng ký; nếu cần đổi, thiết bị phải bật/đăng ký lại.
+
+| Biến | Giá trị cần điền | Phạm vi |
+| --- | --- | --- |
+| APP_PUBLIC_URL | Origin HTTPS thực tế, ví dụ https://your-app.vercel.app, không kèm đường dẫn | Server |
+| SUPABASE_URL | Project URL lấy trong Supabase | Server |
+| SUPABASE_SECRET_KEY | Secret key dạng sb_secret_… trong Settings → API Keys | Chỉ server |
+| SUPABASE_SERVICE_ROLE_KEY | Khóa service_role JWT cũ, chỉ dùng thay thế khi không đặt SUPABASE_SECRET_KEY | Chỉ server |
+| VAPID_PUBLIC_KEY | Giá trị lệnh push:keys vừa tạo | Server trả public key cho thiết bị |
+| VAPID_PRIVATE_KEY | Giá trị riêng từ lệnh push:keys | Chỉ server |
+| VAPID_SUBJECT | mailto:email-quan-tri-thuc-te@tenmien, hoặc HTTPS liên hệ hợp lệ | Server |
+| PUSH_CRON_SECRET | Chuỗi ngẫu nhiên từ push:keys, tối thiểu 32 ký tự | Server + Supabase Vault |
+| PUSH_REMINDERS_ENABLED | Ban đầu false; chuyển true sau khi cài xong | Server |
+
+Giữ APP_SESSION_SECRET và mọi biến Jira/Redis đang có. Không đưa khóa server vào HTML/JS công khai. Bộ lưu trữ hỗ trợ secret key mới qua apikey header và service_role JWT cũ qua apikey + Bearer.
+
+## 3. Deploy source
+
+Cập nhật repo/project Vercel đang dùng bằng toàn bộ source V1.42.0, gồm API, package.json/lockfile, SW và các file push mới. Không chỉ upload HTML. Cấu hình hiện tại vẫn dùng API Node và frontend tĩnh; không có npm run build riêng. Vercel cài dependencies từ lockfile; giới hạn API hiện tại 60 giây được giữ nguyên.
+
+Đặt PUSH_REMINDERS_ENABLED=false ở lần deploy đầu. Xác nhận footer V1.42.0. Vào Cài đặt sẽ thấy mục Nhắc logwork cuối tháng; thiếu DB/khóa thì hiển thị Chưa cấu hình, không báo đã bật giả.
+
+## 4. Bật tác vụ định kỳ
+
+Trong Supabase Dashboard, mở Vault (bật extension Vault nếu project chưa có). Tạo đúng hai secret, mỗi tên chỉ tạo một bản:
+
+- `qjl_push_app_origin`: cùng origin HTTPS như APP_PUBLIC_URL.
+- `qjl_push_cron_secret`: cùng giá trị PUSH_CRON_SECRET ở Vercel.
+
+Sau đó chạy **migrations/002_month_end_push_cron.sql** (TXT số 02). File này bật pg_cron/pg_net và tạo job gọi API mỗi phút; thông tin bí mật được lấy từ Vault, không nhúng trong câu lệnh cron. Job dùng thời gian DB theo múi giờ Việt Nam, nên không cần tự đổi 17:30 sang UTC trong cron.
+
+Vào Vercel đổi PUSH_REMINDERS_ENABLED=true rồi redeploy để áp dụng. Kiểm tra Supabase Cron có job `qjl-month-end-logwork-reminders` đang active. Project phải đang hoạt động, không bị pause; server/DB/cron ngừng hoạt động thì app không thể bảo đảm nhắc đúng lịch.
+
+Tạm dừng toàn bộ nhắc: đặt PUSH_REMINDERS_ENABLED=false rồi redeploy. Hoặc dùng SQL `select cron.unschedule('qjl-month-end-logwork-reminders');` để dừng job. Không xóa bảng khi chỉ muốn tắt lịch. Không cần chạy lại migration 001 sau mỗi lần deploy.
+
+## 5. Đăng ký từng thiết bị và gửi thử
+
+1. Mở app, đăng nhập Jira, cập nhật PWA/SW lên V1.42.0 nếu có popup.
+2. Mở Cài đặt → Nhắc logwork cuối tháng → Bật nhận thông báo.
+3. Cho phép khi trình duyệt hỏi. iPhone/iPad cần iOS/iPadOS hỗ trợ Web Push, thêm app vào Màn hình chính rồi mở từ biểu tượng đó trước khi bật quyền.
+4. Kiểm tra trạng thái Đã bật; bấm Gửi thử. Mỗi thiết bị chỉ thử một lần trong 60 giây.
+5. Kiểm tra thông báo thật trong hệ điều hành, bấm vào để mở Lịch worklog tháng hiện tại. Nếu Jira hết phiên, đăng nhập rồi app mở tiếp tháng được nhắc.
+
+Bật trên laptop không tự bật trên điện thoại. Trạng thái Đã chuyển tới dịch vụ push nghĩa là provider đã chấp nhận, không khẳng định hệ điều hành đã hiện thông báo hay người dùng đã đọc. Gửi thử không đánh dấu đợt nhắc cuối tháng là đã gửi, nên đến lịch vẫn nhận nhắc tháng.
+
+Nếu service worker cũ đang hoạt động, app sẽ yêu cầu cập nhật trước khi đăng ký push (có handshake kiểm tra capability). Nếu bị chặn quyền, bật lại trong cài đặt trình duyệt/hệ điều hành. Không có cơ chế ép gửi tới thiết bị chưa cấp quyền.
+
+## 6. Lịch gửi và tính ổn định
+
+- Ngày đến hạn, DB tạo campaign monthly:YYYY-MM một lần cho các thiết bị đã bật trước 17:30. Thiết bị bật sau mốc này bắt đầu nhận đợt tháng sau; có thể dùng Gửi thử ngay.
+- Khóa unique thiết bị/campaign chống enqueue trùng; dispatcher lấy lease bằng FOR UPDATE SKIP LOCKED. Chạy nhiều instance/cron cùng lúc không lấy cùng lease.
+- Lỗi mạng, HTTP 429/5xx được thử lại tối đa 5 lần, backoff tăng dần; 404/410 làm đăng ký hết hiệu lực và ngừng gửi tới thiết bị đó. Không thử vô hạn.
+- Worker kiểm tra thuê bao vẫn active/đúng tài khoản trước khi gửi. Tắt nhận hủy các job đang chờ; thông báo đã chuyển tới nhà cung cấp có thể vẫn đến.
+- Nếu gửi đã được provider chấp nhận nhưng phản hồi bị mất, retry vẫn có khả năng trùng. Tag/topic cố định theo tháng hạn chế lặp/coalesce, không cam kết exactly-once hiển thị.
+- Hàng đợi tháng hết hạn lúc 00:00 ngày đầu tháng sau; TTL push tối đa 6 giờ và không vượt thời gian còn lại. Không dồn gửi lịch tháng cũ vào tháng sau.
+- Nếu cron bị trễ nhưng còn trong ngày cuối tháng sau 17:30, sẽ bắt kịp các thiết bị đã bật trước mốc đến hạn.
+- Đăng xuất chủ động tắt đăng ký trên thiết bị đó; chuyển sang tài khoản khác không tự bật cho người mới. Hết hạn phiên Jira tự nhiên không làm mất nhắc đã đăng ký; server không cần đăng nhập Jira để gửi nhắc chung.
+- Bấm thông báo khi app đang mở sẽ gửi intent tới tab hiện có và focus, không ép reload. Đang ghi log/bulk/move thì không đổi lịch; có lịch nháp sẽ hỏi trước khi bỏ.
+
+## 7. Chẩn đoán
+
+Trong SQL Editor có thể xem thống kê không chứa endpoint/khóa:
+
+```sql
+select campaign,status,count(*) from public.qjl_push_deliveries
+group by campaign,status order by campaign desc,status;
+```
+
+Trạng thái: pending (chờ/thử lại), leased (đang xử lý), accepted (provider nhận), failed (lỗi hết lượt/không phục hồi), expired (hết hạn), cancelled (đã tắt/đổi tài khoản). UI thiết bị hiển thị trạng thái gần nhất và cho bật lại nếu cần.
+
+Nếu không có job: kiểm tra migration 002/Vault. Nếu API 401: kiểm tra PUSH_CRON_SECRET khớp. Nếu Chưa cấu hình: kiểm tra biến server, service key, migration 001 và redeploy. Nếu accepted nhưng chưa thấy: kiểm tra đúng thiết bị đã cấp quyền, thông báo hệ điều hành, Focus/Không làm phiền, mạng và PWA trên iPhone. Không kiểm tra qua trạng thái accepted đơn thuần.
+
+## 8. Kiểm thử và giới hạn xác minh
+
+`npm test` chạy hồi quy cũ và test push mới. `npm run test:push` chạy riêng phần push. Dev dependency @electric-sql/pglite dùng để kiểm thử PostgreSQL cục bộ; production chỉ cần web-push. Không đóng gói node_modules.
+
+Đã kiểm thử SQL thực trong PostgreSQL WASM, API với session/rate-limit fixture, mã hóa payload thật và giải mã ở phía nhận thử, state machine retry/lease, SW/deep link và UI đăng ký bằng DOM fixture. Chưa cấu hình Supabase/cron production, chưa có VAPID production, chưa deploy và chưa gửi Web Push tới điện thoại/trình duyệt thật. Bàn giao source sẵn cấu hình, không khẳng định lịch nhắc đã hoạt động trên bản đang dùng.
+
+Tham chiếu kỹ thuật:
+- https://supabase.com/docs/guides/cron/quickstart
+- https://supabase.com/docs/guides/functions/schedule-functions
+- https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys
+- https://github.com/web-push-libs/web-push
+- https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
