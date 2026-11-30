@@ -1,3 +1,9 @@
+# V1.43.2 — Reset cuộn Cài đặt
+
+Không cần migration mới từ V1.43.1. Giữ cấu hình/cron/VAPID và deploy source mới. Từ modal bật thông báo, Cài đặt cuộn về đầu để thấy rõ hàng nhận thông báo. Lịch nhắc/ngày/tuần/tháng và nội dung ưu tiên không đổi.
+
+---
+
 # Quick Jira Log V1.43.1 — Settings Layout & Contextual Daily Reminders
 
 ## Nội dung nâng cấp

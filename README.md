@@ -1,3 +1,32 @@
+# Quick Jira Log V1.43.2 — Settings Scroll Reset & Faster Month Calendar
+
+## Thay đổi
+
+- Mở Cài đặt luôn cuộn sheet về đầu. Từ modal giới thiệu thông báo, mở Cài đặt rồi reset scroll trước/sau focus công tắc với preventScroll; bỏ scrollIntoView của section từng đưa công tắc lên sát dưới sticky header. Giữ đầy đủ tiêu đề và hàng Nhận thông báo / Gửi thử / Bật tắt.
+- Lịch tháng có đường đọc `scope=calendar-month` riêng, cho cả lịch cá nhân và lịch xem người khác. Vẫn tìm issue, đọc đủ trang worklog, lọc đúng tác giả/ngày và đọc metadata; lưới tháng/tổng giờ không chờ truy vấn WorklogPRO từng worklog của cả tháng.
+- Tổng giờ tháng vẫn là tổng toàn bộ worklog, gồm giờ thường và OT, như bản trước. Không suy đoán giờ thường từ OT chưa xác nhận. Các worklog tháng ban đầu giữ overtimeKnown=false; ngày đang chọn có nhãn OT: chưa xác nhận cho tới khi đối chiếu xong.
+- Sau khi lưới hiện, đọc OT riêng ngày được chọn; chọn ngày khác chỉ đọc chi tiết ngày đó. Phản hồi của ngày/tài khoản/người xem/revision cũ bị bỏ qua. Chỉ gộp cờ OT theo key + id, không thay tổng phút hoặc mất cờ chỉ đọc.
+- Lịch tuần, Danh sách, Tổng hợp, dashboard và kiểm tra trước khi sửa/log vẫn dùng đường đọc xác minh đầy đủ. Dữ liệu tháng tổng quan có cache riêng, không đi vào cache full/summary; ngày đã biết OT không gọi lại, cache hiện hành 20 giây và nút tải lại buộc đọc mới.
+- Nếu plugin OT lỗi/chậm, lưới tháng vẫn dùng được; chi tiết giữ trạng thái chưa xác nhận. Thời gian lấy dữ liệu Jira thật vẫn phụ thuộc server, số issue/trang và mạng; không cam kết tổng thời gian cố định.
+
+## Nâng cấp từ V1.43.1
+
+**Không cần chạy migration mới.** Giữ Supabase/migration 004 đã áp dụng, các lịch nhắc, cron/Vault, biến môi trường và VAPID. Deploy đầy đủ source V1.43.2 rồi cập nhật app/PWA. Không chạy lại migration cũ hoặc tạo lại đăng ký thiết bị. Các file SQL trong ZIP dành cho cài đặt từ đầu/lịch sử.
+
+## Kiểm thử
+
+- npm ci và npm test: đạt bộ hồi quy cùng tests/month-fast-load-tests.js. Không có build frontend riêng trong stack hiện tại.
+- Fixture thực thi hai handler với 94 worklog, giữ truy vấn OT chờ chủ động: cả hai đường tháng trả đủ số lượng/tổng phút và lọc bỏ worklog người khác, trong khi đường đầy đủ vẫn chờ xác minh OT. Thời gian đo từ fixture không đại diện Jira production.
+- Kiểm tra cache full/tháng tách nhau, force refresh, phản hồi OT của ngày cũ không cập nhật ngày mới, giữ nguyên tổng phút và ngày đã biết không đọc lại.
+- Thực thi handler mở Cài đặt từ modal với scrollTop cũ: reset về 0 và focus preventScroll, không scrollIntoView. Browser fixture được cập nhật cho luồng này; môi trường hiện tại thiếu executable Chromium nên chưa chạy được kiểm thử giao diện trực quan/trình duyệt/iPhone thật.
+- Chưa push GitHub/deploy hoặc đo tốc độ với tài khoản Jira production. Hướng dẫn local/GitHub/Vercel nằm trong README lịch sử bên dưới; dependency/runtime giữ nguyên.
+
+## Phiên bản tiếp theo (đề xuất)
+
+V1.43.3 — Notification Diagnostics & Device Management: quản lý thiết bị và chẩn đoán lịch nhắc. Chưa triển khai.
+
+---
+
 # Quick Jira Log V1.43.1 — Settings Layout & Contextual Daily Reminders
 
 ## Nội dung nâng cấp

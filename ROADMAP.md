@@ -1,3 +1,15 @@
+# Quick Jira Log V1.43.2 — Settings Scroll Reset & Faster Month Calendar
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.43.1 | Bố cục Cài đặt và nội dung nhắc theo ngày | Đã bàn giao |
+| V1.43.2 | Reset cuộn Cài đặt, tháng tải tổng quan trước/OT ngày sau, tách cache và bảo vệ phản hồi cũ | Hoàn tất source/kiểm thử tự động; chờ deploy và đo/nghiệm thu thật |
+| V1.43.3 | Notification Diagnostics & Device Management | Đề xuất, chưa triển khai |
+
+Phần dưới là lịch sử roadmap.
+
+---
+
 # Quick Jira Log V1.43.1 — Settings Layout & Contextual Daily Reminders
 
 | Phiên bản | Chức năng | Trạng thái |

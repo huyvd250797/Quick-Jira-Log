@@ -56,6 +56,7 @@ module.exports = async function handler(req, res) {
   const endDate = String(req.query?.endDate || date).trim();
   const isRange = endDate !== date;
   const summaryScope = req.query?.scope === 'summary';
+  const monthOverview = req.query?.scope === 'calendar-month';
   const requestedKey = String(req.query?.key || '').trim().toUpperCase();
   const force = String(req.query?.force || '') === '1';
   if (!validDate(date) || !validDate(endDate) || endDate < date || dayDistance(date, endDate) > 30) {
@@ -68,7 +69,7 @@ module.exports = async function handler(req, res) {
   const perf = createPerf();
   try {
     const cacheKey = historyKey(session, date, requestedKey);
-    if (!force && !isRange && !summaryScope) {
+    if (!force && !isRange && !summaryScope && !monthOverview) {
       const cached = await perf.step('cacheRead', () => cacheGet(cacheKey));
       if (cached.hit) {
         const performance = perf.snapshot({ cacheHit: 1 });
@@ -117,7 +118,7 @@ module.exports = async function handler(req, res) {
     const keys = [...keySet].slice(0, limit);
     if (!keys.length) {
       const payload = { ok: true, date, endDate, items: [], skipped: [], truncated, issueCount: 0, source, sourceDetails };
-      if (!isRange && !summaryScope) await cacheSet(cacheKey, payload, HISTORY_CACHE_MS);
+      if (!isRange && !summaryScope && !monthOverview) await cacheSet(cacheKey, payload, HISTORY_CACHE_MS);
       const performance = perf.snapshot({ cacheHit: 0 });
       res.setHeader('Server-Timing', perf.serverTimingHeader({ cacheHit: 0 }));
       return sendJson(res, 200, { ...payload, cache: { hit: false }, performance });
@@ -193,12 +194,13 @@ module.exports = async function handler(req, res) {
     }
 
     if (summaryScope) sourceDetails.subtaskTypeUnavailable = items.filter(item => item.isSubtask !== false && !item.subtaskTypeKnown).length;
-    const nativeOvertime = await perf.step('worklogproOvertime', () => enrichHistory(items, session));
+    const nativeOvertime = monthOverview ? { unavailable:0 } : await perf.step('worklogproOvertime', () => enrichHistory(items, session));
+    if(monthOverview)sourceDetails.overtimeDeferred=true;
     if (nativeOvertime.unavailable) sourceDetails.overtimeUnavailable = nativeOvertime.unavailable;
     items.sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start) || a.key.localeCompare(b.key));
     const payload = { ok: true, date, endDate, items, skipped, truncated, issueCount: keys.length, source, sourceDetails };
     // Range results are client-cached only: existing per-day invalidation remains authoritative.
-    if (!isRange && !summaryScope) await perf.step('cacheWrite', () => cacheSet(cacheKey, payload, HISTORY_CACHE_MS));
+    if (!isRange && !summaryScope && !monthOverview) await perf.step('cacheWrite', () => cacheSet(cacheKey, payload, HISTORY_CACHE_MS));
     const performance = perf.snapshot({ cacheHit: 0 });
     res.setHeader('Server-Timing', perf.serverTimingHeader({ cacheHit: 0 }));
     return sendJson(res, 200, { ...payload, cache: { hit: false }, performance });

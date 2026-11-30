@@ -16,6 +16,7 @@ async function safeKeys(read) {
 module.exports=async(req,res)=>{
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const session=getSession(req);if(!session)return sendJson(res,401,{ok:false,error:'Vui lòng đăng nhập Jira.'});
+  const monthOverview=req.query?.scope==='calendar-month';
   const date=String(req.query?.date||''),endDate=String(req.query?.endDate||date);
   if(!validDate(date)||!validDate(endDate)||endDate<date||(Date.parse(endDate)-Date.parse(date))/86400000>30)return sendJson(res,400,{ok:false,error:'Khoảng ngày lịch không hợp lệ (tối đa 31 ngày).'});
   try {
@@ -42,7 +43,7 @@ module.exports=async(req,res)=>{
       const fields=issueMap.get(key)?.fields||{},label=readLabel(worklog.comment),minutes=Math.ceil(seconds/60);
       items.push({id,key,project:String(fields.project?.key||key.split('-')[0]||''),summary:String(fields.summary||''),issueType:String(fields.issuetype?.name||''),issueTypeId:String(fields.issuetype?.id||''),isSubtask:typeof fields.issuetype?.subtask==='boolean'?fields.issuetype.subtask:null,status:String(fields.status?.name||''),date:parsed.date,start:minuteToHHMM(parsed.minute),end:minuteToHHMM(parsed.minute+minutes),minutes,timeSpentSeconds:seconds,started:String(worklog.started||''),description:label.description,legacyOvertime:label.overtime,overtime:false,overtimeKnown:false,overtimeSource:'',calendarReadOnly:true});
     }
-    const overtime=await enrichHistory(items,session);if(overtime.unavailable)sourceDetails.overtimeUnavailable=overtime.unavailable;
+    const overtime=monthOverview?{unavailable:0}:await enrichHistory(items,session);if(monthOverview)sourceDetails.overtimeDeferred=true;if(overtime.unavailable)sourceDetails.overtimeUnavailable=overtime.unavailable;
     items.sort((a,b)=>b.date.localeCompare(a.date)||b.start.localeCompare(a.start)||a.key.localeCompare(b.key));
     return sendJson(res,200,{ok:true,readOnly:true,viewedUser:publicUser(target),date,endDate,items,skipped,truncated,issueCount:keys.length,sourceDetails});
   }catch(error){if(error.status===401)res.setHeader('Set-Cookie',clearSessionCookie());return sendJson(res,error.status||502,{ok:false,error:error.message||'Không tải được lịch người dùng đã chọn.'});}

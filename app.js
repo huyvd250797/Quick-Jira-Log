@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.43.1';
+const APP_VERSION = '1.43.2';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1374,6 +1374,12 @@ function openSettings() {
   renderAuditHistory();
   updatePwaUi();
   openOverlay('settingsOverlay', 'closeSettingsBtn');
+  resetSettingsScroll();
+}
+
+function resetSettingsScroll() {
+  const sheet = $('settingsOverlay')?.querySelector('.settings-sheet');
+  if (sheet) { sheet.scrollTop = 0; sheet.scrollLeft = 0; }
 }
 
 function closeSettings() {
@@ -1746,13 +1752,13 @@ function vietnamToday() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-async function fetchHistoryRange(range, key = '', force = false, summaryScope = false) {
+async function fetchHistoryRange(range, key = '', force = false, summaryScope = false, monthOverview = false) {
   const user = state.user;
   const revision = state.historyRevision;
-  const cacheKey = `${range.start}|${range.end}|${key}|${summaryScope ? 'summary' : 'history'}`;
+  const cacheKey = `${range.start}|${range.end}|${key}|${summaryScope ? 'summary' : monthOverview ? 'month-overview' : 'history'}`;
   const cached = state.historyCache.get(cacheKey);
   if (!force && cached && Date.now() - cached.at < 20000) return cached.data;
-  const data = await api(`/api?action=worklog-history&date=${encodeURIComponent(range.start)}${range.end !== range.start ? `&endDate=${encodeURIComponent(range.end)}` : ''}${key ? `&key=${encodeURIComponent(key)}` : ''}&revision=${revision}${force ? '&force=1' : ''}${summaryScope ? '&scope=summary' : ''}`, { method: 'GET', cache: 'no-store' });
+  const data = await api(`/api?action=worklog-history&date=${encodeURIComponent(range.start)}${range.end !== range.start ? `&endDate=${encodeURIComponent(range.end)}` : ''}${key ? `&key=${encodeURIComponent(key)}` : ''}&revision=${revision}${force ? '&force=1' : ''}${summaryScope ? '&scope=summary' : monthOverview ? '&scope=calendar-month' : ''}`, { method: 'GET', cache: 'no-store' });
   if (state.user === user && state.historyRevision === revision) state.historyCache.set(cacheKey, { at: Date.now(), data });
   return data;
 }
@@ -2053,6 +2059,30 @@ function renderWorklogCalendar() {
   }
 }
 
+let monthDetailSeq=0;
+async function loadMonthDayOvertime({force=false}={}) {
+  const token=++monthDetailSeq;
+  if(!state.user||state.historyView!=='calendar'||state.calendarMode!=='month'||state.historyLoading||!state.historyLoaded||$('historyOverlay').getAttribute('aria-hidden')!=='false') return;
+  const date=$('historyDate').value, items=state.historyItems.filter(item=>item.date===date);
+  if(!items.some(item=>item.overtimeKnown===false)) return;
+  const user=state.user,revision=state.historyRevision,sequence=state.historySeq,target=calendarViewedUser?.key||'';
+  const current=()=>token===monthDetailSeq&&state.user===user&&state.historyRevision===revision&&state.historySeq===sequence&&state.historyView==='calendar'&&state.calendarMode==='month'&&$('historyDate').value===date&&(calendarViewedUser?.key||'')===target&&$('historyOverlay').getAttribute('aria-hidden')==='false';
+  try {
+    const range={start:date,end:date};
+    const data=calendarReadOnly()?await fetchCalendarViewerHistory(range,force,false):await fetchHistoryRange(range,'',force);
+    if(!current())return;
+    const known=new Map((data.items||[]).map(item=>[item.key+'|'+item.id,item]));
+    state.historyItems=state.historyItems.map(item=>{
+      const value=known.get(item.key+'|'+item.id);
+      return item.date===date&&value?{...item,overtime:value.overtime,overtimeKnown:value.overtimeKnown,overtimeSource:value.overtimeSource}:item;
+    });
+    renderCalendarAgenda(date);
+  } catch(error) {
+    // Core month totals remain available; never infer unknown OT as regular time.
+    if(current())$('calendarAgenda').setAttribute('data-overtime-state','unavailable');
+  }
+}
+
 function renderMonthlyCalendar(date) {
   const totals = new Map();
   for (const item of state.historyItems) {
@@ -2072,6 +2102,7 @@ function renderMonthlyCalendar(date) {
     $('historyDate').value = button.dataset.date;
     closeCorrection({ immediate: true });
     renderWorklogCalendar();
+    void loadMonthDayOvertime();
     // Keep keyboard focus on the chosen day after replacing calendar buttons.
     $('calendarGrid').querySelector(`[data-date="${button.dataset.date}"]`)?.focus({ preventScroll: true });
   }));
@@ -2081,7 +2112,7 @@ function renderCalendarAgenda(date) {
   const items = state.historyItems.filter(item => item.date === date).sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key));
   const minutes = items.reduce((sum, item) => sum + Number(item.minutes || 0), 0);
   $('calendarDayHeading').innerHTML = `<strong>${escapeHtml(historyDayLabel(date))}${QuickJiraWorkHolidays.isHoliday(date) ? `<small class="calendar-holiday-name">${escapeHtml(QuickJiraWorkHolidays.name(date))}</small>` : ''}</strong><span>${items.length} worklog · ${escapeHtml(formatHistoryTimeSpent(minutes))}</span>`;
-  $('calendarAgenda').innerHTML = items.length ? items.map((item, index) => { const appearance = calendarAppearance(item), logState = calendarLogLabel(item); return `<button class="calendar-event${appearance.classes}" data-log-state="${logState.tone}" style="${appearance.style}" type="button" data-event-index="${index}" title="Xem và sửa ${escapeHtml(item.key)}${appearance.ot ? ' · OT' : ''}">${appearance.badge}<span class="calendar-event-time">${escapeHtml(item.start)}<small>${escapeHtml(item.end)}</small></span><span class="calendar-event-copy"><strong>${window.QuickJiraIssueIcons?.html(item)||''}${escapeHtml(item.key)} <em>${escapeHtml(formatHistoryTimeSpent(item.minutes))}</em> <em class="calendar-log-label">${escapeHtml(logState.label)}</em></strong><span>${escapeHtml(item.summary || item.description || 'Không có mô tả')}</span></span><span class="calendar-event-arrow" aria-hidden="true">›</span></button>`; }).join('') : '<p class="calendar-empty">Chưa có worklog trong ngày này.</p>';
+  $('calendarAgenda').innerHTML = items.length ? items.map((item, index) => { const appearance = calendarAppearance(item), logState = calendarLogLabel(item); return `<button class="calendar-event${appearance.classes}" data-log-state="${logState.tone}" style="${appearance.style}" type="button" data-event-index="${index}" title="Xem và sửa ${escapeHtml(item.key)}${appearance.ot ? ' · OT' : ''}">${appearance.badge}<span class="calendar-event-time">${escapeHtml(item.start)}<small>${escapeHtml(item.end)}</small></span><span class="calendar-event-copy"><strong>${window.QuickJiraIssueIcons?.html(item)||''}${escapeHtml(item.key)} <em>${escapeHtml(formatHistoryTimeSpent(item.minutes))}</em> <em class="calendar-log-label">${escapeHtml(logState.label)}</em></strong><span>${escapeHtml(item.summary || item.description || 'Không có mô tả')}</span>${item.overtimeKnown===false?'<small class="calendar-ot-pending">OT: chưa xác nhận</small>':''}</span><span class="calendar-event-arrow" aria-hidden="true">›</span></button>`; }).join('') : '<p class="calendar-empty">Chưa có worklog trong ngày này.</p>';
   $('calendarAgenda').querySelectorAll('[data-event-index]').forEach(button => button.addEventListener('click', () => openCorrection(items[Number(button.dataset.eventIndex)])));
 }
 
@@ -2204,7 +2235,7 @@ async function loadWorklogHistory({ quiet = false, force = false, preserveCorrec
   searchBtn.textContent = 'ĐANG TẢI...';
   renderWorklogHistory();
   try {
-    const data = state.historyView === 'calendar' && calendarReadOnly() ? await fetchCalendarViewerHistory(range,force) : await fetchHistoryRange(range, key, force);
+    const data = state.historyView === 'calendar' && calendarReadOnly() ? await fetchCalendarViewerHistory(range,force) : await fetchHistoryRange(range, key, force, false, state.historyView==='calendar'&&state.calendarMode==='month');
     if (sequence !== state.historySeq || !state.user) return;
     state.historyItems = Array.isArray(data.items) ? data.items.filter(item => Number(item.minutes) > 0) : [];
     state.historyLoaded = true;
@@ -2227,6 +2258,7 @@ async function loadWorklogHistory({ quiet = false, force = false, preserveCorrec
       searchBtn.classList.remove('is-loading');
       searchBtn.textContent = 'TÌM WORKLOG ĐÃ LOG';
       renderWorklogHistory();
+      void loadMonthDayOvertime({force});
       state.historyScrollScope = scope;
       if (!sameScope && state.historyLoaded && !reduceMotionEnabled()) $('historyResults').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
       requestAnimationFrame(() => {
@@ -3416,8 +3448,9 @@ $('settingsBtn').addEventListener('click', openSettings);
 document.addEventListener('qjl:open-push-settings', () => {
   openSettings();
   requestAnimationFrame(() => {
-    $('pushSettingsSection')?.scrollIntoView({block:'start',behavior:'instant'});
+    resetSettingsScroll();
     $('pushToggle')?.focus({preventScroll:true});
+    resetSettingsScroll();
   });
 });
 $('closeSettingsBtn').addEventListener('click', closeSettings);

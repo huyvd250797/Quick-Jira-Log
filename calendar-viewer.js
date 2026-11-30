@@ -97,11 +97,11 @@ function selectCalendarUser(user) {
   calendarViewedUser=clean&&clean.username.toLowerCase()!==String(state.user?.username||'').toLowerCase()?clean:null;
   ++calendarViewerRevision;syncCalendarViewer();void loadWorklogHistory({quiet:true});
 }
-async function fetchCalendarViewerHistory(range,force=false) {
+async function fetchCalendarViewerHistory(range,force=false,monthOverview=state.calendarMode==='month') {
   const selected=calendarViewedUser,revision=calendarViewerRevision,user=state.user;if(!selected)throw new Error('Chưa chọn người dùng để xem lịch.');
-  const key=`${user.username}|${selected.key}|${range.start}|${range.end}`,cached=calendarViewerCache.get(key);
+  const key=`${user.username}|${selected.key}|${range.start}|${range.end}|${monthOverview?'month-overview':'full'}`,cached=calendarViewerCache.get(key);
   if(!force&&cached&&Date.now()-cached.at<20000){rememberCalendarUser(selected);return cached.data;}
-  const data=await api(`/api?action=calendar-history&userKey=${encodeURIComponent(selected.key)}&date=${encodeURIComponent(range.start)}&endDate=${encodeURIComponent(range.end)}`,{method:'GET',cache:'no-store'});
+  const data=await api(`/api?action=calendar-history&userKey=${encodeURIComponent(selected.key)}&date=${encodeURIComponent(range.start)}&endDate=${encodeURIComponent(range.end)}${monthOverview?'&scope=calendar-month':''}`,{method:'GET',cache:'no-store'});
   if(data.readOnly!==true||data.viewedUser?.key!==selected.key||!Array.isArray(data.items))throw new Error('Jira chưa xác nhận được đúng lịch người dùng đã chọn.');
   data.items=data.items.map(item=>({...item,calendarReadOnly:true}));
   if(state.user===user&&revision===calendarViewerRevision&&calendarViewedUser?.key===selected.key) {

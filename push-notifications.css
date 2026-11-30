@@ -30,3 +30,5 @@
 /* The generic .settings-sheet * max-width:100% caps a negative-margin header
    at the padded content width. Let this sticky header span both padding edges. */
 #settingsOverlay .settings-sheet > .settings-head { max-width:none; }
+
+.calendar-ot-pending { display:block; color:var(--muted); font-size:11px; font-weight:400; }
