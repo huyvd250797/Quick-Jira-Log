@@ -1,6 +1,6 @@
 {
   "name": "quick-jira-log",
-  "version": "1.41.3",
+  "version": "1.41.1",
   "private": true,
   "engines": {
     "node": "24.x"
@@ -68,7 +68,6 @@
     "test:gpu-render": "python3 tests/seasonal-gpu-render.py",
     "test:motif-render": "node tests/seasonal-motif-render-tests.cjs",
     "test:work-holidays": "node tests/work-holidays-tests.js && node tests/batch-plan-api-tests.js",
-    "test:fifo": "node tests/fifo-allocation-tests.js && node tests/holiday-calendar-render-tests.js",
-    "test:light-banners": "node tests/browser/light-banners.cjs"
+    "test:fifo": "node tests/fifo-allocation-tests.js && node tests/holiday-calendar-render-tests.js"
   }
 }

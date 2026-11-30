@@ -1,30 +1,12 @@
-# Quick Jira Log V1.41.3 — Daylight Festival Banners
-
-| Phiên bản | Mục tiêu | Nội dung | Trạng thái |
-| --- | --- | --- | --- |
-| V1.41.3 | Cảnh ban ngày phù hợp ở light | Bỏ mặt trăng trên Trung thu/Rằm tháng Giêng; giữ ảnh dark | Đã xây dựng source, chờ nghiệm thu giao diện thiết bị |
-| V1.41.4 — Work Holiday Settings | Cấu hình ngày nghỉ riêng | Đề xuất chức năng, chưa triển khai | Chưa chốt phạm vi |
-
----
-
-# Quick Jira Log V1.41.2 — Light Mode Banner Harmony
-
-| Phiên bản | Mục tiêu | Kỹ thuật/dữ liệu | Điều kiện hoàn thành | Trạng thái |
-| --- | --- | --- | --- | --- |
-| V1.41.2 | Ảnh light hòa nền từng chủ đề | 19 ảnh WebP light riêng, chọn ảnh tĩnh/GPU, cache offline; giữ ảnh dark và 20/11 | Unit + GPU đạt; cần nghiệm thu browser/thiết bị thật | Đã hoàn thiện source, chờ nghiệm thu giao diện |
-| V1.41.4 — Work Holiday Settings | Cấu hình ngày nghỉ riêng | Ngày đơn/khoảng nghỉ Tết, quyết định phạm vi đồng bộ khi triển khai | Duyệt nghiệp vụ trước triển khai | Đề xuất, chưa xây dựng |
-
----
-
 # Quick Jira Log V1.41.1 — FIFO Auto Logwork & Holiday Calendar
 
 | Phiên bản | Mục tiêu | Kỹ thuật/dữ liệu | Điều kiện hoàn thành | Trạng thái |
 | --- | --- | --- | --- | --- |
 | V1.41.1 | Tạo trước log trước, cân đủ 8h và ngày nghỉ dễ thấy | Giữ created/ID; cân số task rồi gán nhóm liên tiếp; quỹ giờ tới từng phút; tên lễ và nền đỏ; không đổi DB | Kiểm thử thứ tự/quỹ giờ/lịch và API đạt | Đã xây dựng source; chờ nghiệm thu thiết bị |
-| V1.41.4 — Work Holiday Settings | Cấu hình ngày nghỉ riêng | Ngày đơn/khoảng nghỉ Tết; cần Boss chốt đồng bộ | Boss duyệt yêu cầu trước khi xây dựng | Đề xuất |
+| V1.41.2 — Work Holiday Settings | Cấu hình ngày nghỉ riêng | Ngày đơn/khoảng nghỉ Tết; cần Boss chốt đồng bộ | Boss duyệt yêu cầu trước khi xây dựng | Đề xuất |
 | Theme Device QA | Nghiệm thu chủ đề PC/iPhone | FPS, bộ nhớ và chuyển chế độ | Kiểm tra thiết bị thật | Giữ đề xuất cũ |
 
-V1.41.1 được thực hiện theo yêu cầu ưu tiên FIFO và lịch ngày nghỉ hiện tại. Work Holiday Settings chuyển thành đề xuất V1.41.4, chưa triển khai.
+V1.41.1 được thực hiện theo yêu cầu ưu tiên FIFO và lịch ngày nghỉ hiện tại. Work Holiday Settings chuyển thành đề xuất V1.41.2, chưa triển khai.
 
 ---
 

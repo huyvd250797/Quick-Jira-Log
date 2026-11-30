@@ -233,8 +233,8 @@ for (const id of lib.ids) {
   for (const effect of [0, 1]) {
     const scene = window.QuickJiraSeasonalScenes.scene(id, effect);
     const layers = Array.from(scene.matchAll(/class="[^"]*seasonal-scene-layer[^"]* seasonal-([a-z]+)"/g), match => match[1]);
-    assert.equal((scene.match(/<img /g) || []).length, collection ? 0 : 2,
-      'All legacy themes have mutually exclusive authored light/dark backdrops');
+    assert.equal((scene.match(/<img /g) || []).length, collection ? 0 : id === 'teachers' ? 2 : 1,
+      'Only Teachers Day has mutually exclusive authored light/dark backdrops');
     if (id === 'teachers') {
       assert.match(scene, /seasonal-photo-dark.*teachers\.webp/);
       assert.match(scene, /seasonal-photo-light.*teachers-light\.webp/);

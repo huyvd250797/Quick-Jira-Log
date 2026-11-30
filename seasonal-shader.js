@@ -10,7 +10,6 @@ window.QuickJiraSeasonalShader = (() => {
     #endif
     varying vec2 vUv;
     uniform sampler2D image;
-    uniform sampler2D lightImage;
     uniform vec2 fit;
     uniform float time;
     uniform int kind;
@@ -18,12 +17,6 @@ window.QuickJiraSeasonalShader = (() => {
     uniform float scene;
     uniform float lightMode;
 
-    vec4 sampleArtwork(vec2 uv) {
-      // National Day samples its isolated flag sprite in both modes.
-      if (kind != 6 && lightMode > 0.5) return texture2D(lightImage, uv);
-      if (kind == 7) return texture2D(image, vec2(uv.x, uv.y * 0.5));
-      return texture2D(image, uv);
-    }
     float band(float x, float left, float right, float feather) {
       return smoothstep(left, left + feather, x) * (1.0 - smoothstep(right - feather, right, x));
     }
@@ -77,14 +70,14 @@ window.QuickJiraSeasonalShader = (() => {
           uv += vec2(-delta.y * 0.038, delta.x * 0.24) * canopy * tip * wind;
         }
       } else if (kind == 2) {
-        vec3 original = sampleArtwork( p).rgb;
+        vec3 original = texture2D(image, p).rgb;
         float free = clamp((0.931 - p.x) / 0.26, 0.0, 1.0);
         float phase = free * 9.2 - t * mix(4.0, 5.0, variant);
         float cloth = clothMask(p, original);
         vec2 ripple = vec2(cos(phase - 0.4) * 0.009, sin(phase) * mix(0.032, 0.056, variant));
         vec2 samplePoint = p + ripple * free * cloth;
         // The displacement must also sample cloth. It cannot pull the roof through the flag edge.
-        float sampleCloth = clothMask(samplePoint, sampleArtwork( samplePoint).rgb);
+        float sampleCloth = clothMask(samplePoint, texture2D(image, samplePoint).rgb);
         uv = mix(p, samplePoint, sampleCloth);
         shine = cos(phase + 0.45) * free * cloth * 0.15;
       } else if (kind == 3) {
@@ -107,7 +100,7 @@ window.QuickJiraSeasonalShader = (() => {
           vec2 px = p * vec2(960.0, 279.0);
           vec2 cord = vec2(764.0, 21.0);
           vec2 delta = px - cord;
-          vec3 original = sampleArtwork( p).rgb;
+          vec3 original = texture2D(image, p).rgb;
           float lantern = region(px, vec2(772.0, 140.0), vec2(120.0, 116.0))
                         * band(px.x, 646.0, 887.0, 25.0)
                         * smoothstep(0.10, 0.30, original.r - original.b)
@@ -115,7 +108,7 @@ window.QuickJiraSeasonalShader = (() => {
           float angle = sin(t * 2.0) * 0.049;
           vec2 sway = angle * vec2(-delta.y, delta.x) / vec2(960.0, 279.0);
           vec2 paperPoint = p + sway * lantern;
-          vec3 paper = sampleArtwork( paperPoint).rgb;
+          vec3 paper = texture2D(image, paperPoint).rgb;
           float paperEdge = smoothstep(0.095, 0.28, paper.r - paper.b);
           uv = mix(p, paperPoint, outsideMoon(paperPoint) * paperEdge);
           shine = lantern * (0.022 + sin(t * 3.0) * 0.058);
@@ -134,15 +127,15 @@ window.QuickJiraSeasonalShader = (() => {
           float foliage=region(p,vec2(0.64,0.14),vec2(0.26,0.25));
           delta=vec2(sin(time*1.8-p.x*17.0)*0.004,cos(time*1.2+p.y*9.0)*0.002)*foliage;
         } else {
-          vec4 original=sampleArtwork(p);
+          vec4 original=texture2D(image,vec2(p.x,(p.y+lightMode)*0.5));
           float redCloth=smoothstep(0.12,0.35,original.r-max(original.g,original.b));
           float flags=region(p,vec2(0.30,0.36),vec2(0.25,0.36))*redCloth;
           delta=vec2(sin(time*3.4-p.y*12.0)*0.004,cos(time*2.5-p.x*16.0)*0.003)*flags;
-          vec3 target=sampleArtwork(p+delta).rgb;
+          vec3 target=texture2D(image,vec2((p+delta).x,((p+delta).y+lightMode)*0.5)).rgb;
           delta*=smoothstep(0.10,0.30,target.r-max(target.g,target.b));
         }
         uv=clamp(p+delta,0.0,1.0);
-        gl_FragColor=sampleArtwork(uv);
+        gl_FragColor=texture2D(image,vec2(uv.x,(uv.y+lightMode)*0.5));
         return;
       } else if (kind == 6) {
         // National Day: isolated silk, pinned hoist, two travelling waves and fold lighting.
@@ -153,7 +146,7 @@ window.QuickJiraSeasonalShader = (() => {
         float wave = sin(phase) + 0.28 * sin(phase * 1.73 + time * 0.7);
         uv += vec2(cos(phase) * 0.010, wave * 0.037) * free * gust;
         vec2 source = vec2((1.0 + clamp(uv.x,0.0,1.0))/3.0, uv.y);
-        vec4 silk = sampleArtwork( source);
+        vec4 silk = texture2D(image, source);
         float inside = step(0.0,uv.x)*step(uv.x,1.0)*step(0.0,uv.y)*step(uv.y,1.0);
         float fold = 1.0 + cos(phase + 0.45) * free * 0.14;
         gl_FragColor = vec4(silk.rgb * fold, silk.a * inside);
@@ -164,7 +157,7 @@ window.QuickJiraSeasonalShader = (() => {
         // The change is constrained to luminous carved areas, not the whole pumpkin.
         shine = eyes * (sin(t * 4.0) * 0.43 + sin(t * 8.0) * 0.10 - 0.18);
       }
-      vec3 pixel = sampleArtwork( clamp(uv, 0.0, 1.0)).rgb;
+      vec3 pixel = texture2D(image, clamp(uv, 0.0, 1.0)).rgb;
       if (kind == 5) shine *= smoothstep(0.26, 0.72, pixel.g);
       gl_FragColor = vec4(pixel * (1.0 + shine) + max(0.0, shine) * glow * 0.075, 1.0);
     }`;
@@ -219,30 +212,6 @@ window.QuickJiraSeasonalShader = (() => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.uniform1i(gl.getUniformLocation(program, 'image'), 0);
-    // Keep original dark texture byte-for-byte; load light artwork independently.
-    let disposed = false, lightReady = theme === 'national';
-    const lightTex = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, lightTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
-    gl.uniform1i(gl.getUniformLocation(program, 'lightImage'), 1);
-    gl.activeTexture(gl.TEXTURE0);
-    const lightAsset = new Image();
-    lightAsset.onload = () => {
-      if (disposed || gl.isContextLost()) return;
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, lightTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, lightAsset);
-      gl.activeTexture(gl.TEXTURE0);
-      lightReady = true;
-      window.QuickJiraSeasonalScenes?.refresh();
-      window.QuickJiraSeasonalCollection?.refresh();
-    };
-    if (theme !== 'national') lightAsset.src = '/seasonal-light/' + theme + '.webp';
     const sceneIndex = ['womensday','vietwomen','family','hungking'].indexOf(theme);
     gl.uniform1i(gl.getUniformLocation(program, 'kind'), sceneIndex >= 0 ? 7 : theme === 'national' ? 6 : kinds[theme]);
     gl.uniform1f(gl.getUniformLocation(program, 'scene'), sceneIndex);
@@ -250,38 +219,24 @@ window.QuickJiraSeasonalShader = (() => {
     gl.uniform1f(gl.getUniformLocation(program, 'variant'), variant);
     const fit = gl.getUniformLocation(program, 'fit');
     const time = gl.getUniformLocation(program, 'time');
-    let fittedMode;
     function resize(width, height) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2, 1000 / width);
       canvas.width = Math.max(1, Math.round(width * ratio));
       canvas.height = Math.max(1, Math.round(height * ratio));
       gl.viewport(0, 0, canvas.width, canvas.height);
-      const useLight = lightReady && theme !== 'national' && document.documentElement.dataset?.theme === 'light';
-      fittedMode = useLight;
-      const sourceWidth = useLight ? lightAsset.naturalWidth : theme === 'national' ? image.naturalWidth/3 : image.naturalWidth;
-      const sourceHeight = useLight ? lightAsset.naturalHeight : sceneIndex >= 0 ? image.naturalHeight / 2 : image.naturalHeight;
+      const sourceWidth = theme === 'national' ? image.naturalWidth/3 : image.naturalWidth;
+      const sourceHeight = sceneIndex >= 0 ? image.naturalHeight / 2 : image.naturalHeight;
       const scale = Math.max(canvas.width / sourceWidth, canvas.height / sourceHeight);
       gl.uniform2f(fit, canvas.width / (sourceWidth * scale), canvas.height / (sourceHeight * scale));
     }
     function draw(seconds) {
       if (gl.isContextLost()) return false;
-      const isLight = document.documentElement.dataset?.theme === 'light';
-      if (isLight && !lightReady) {
-        canvas.classList.remove('is-ready');
-        const host = canvas.closest?.('[data-collection-theme]');
-        host?.classList.remove('collection-scene-ready');
-        return false;
-      }
-      if (fittedMode !== (isLight && theme !== 'national')) resize(canvas.clientWidth || canvas.width, canvas.clientHeight || canvas.height);
-      gl.uniform1f(lightMode, isLight ? 1 : 0);
+      gl.uniform1f(lightMode, document.documentElement.dataset?.theme === 'light' ? 1 : 0);
       gl.uniform1f(time, seconds);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       return true;
     }
     function dispose() {
-      disposed = true;
-      lightAsset.onload = null;
-      gl.deleteTexture(lightTex);
       gl.deleteTexture(tex);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);

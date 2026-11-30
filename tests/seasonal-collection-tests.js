@@ -63,10 +63,9 @@ for(const id of ['newyear','lantern','womensday','hungking','doanngo','family','
  const panels=[...markup.matchAll(/<svg class="collection-backdrop collection-backdrop-(dark|light)"[^>]*viewBox="0 0 3 1"[\s\S]*?<\/svg>/g)];
  assert.equal(panels.length,2,id+' must have two compact panorama variants');
  assert(panels[0][0].includes('x="0" y="0" width="3" height="2"'));
- assert(panels[1][0].includes('/seasonal-light/'+id+'.webp'));
- assert(panels[1][0].includes('x="0" y="0" width="3" height="1"'));
+ assert(panels[1][0].includes('x="0" y="-1" width="3" height="2"'));
 }
-console.log('Compact panels: all ten themes use source-coordinate 3:1 viewports with unchanged dark panels and independent pale light artwork.');
+console.log('Compact panels: all ten themes use source-coordinate 3:1 viewports and stacked dark/light variants.');
 
 const css=fs.readFileSync(path.join(__dirname,'../seasonal-collection.css'),'utf8');
 assert.match(css,/\.collection-scenic \{ background:transparent; \}/);

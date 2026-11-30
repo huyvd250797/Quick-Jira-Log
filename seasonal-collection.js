@@ -16,11 +16,11 @@ window.QuickJiraSeasonalCollection = (() => {
   }
   function backdrop(id, mode) {
     const clip = 'qjl-holiday-cell-' + (++cellSerial);
-    // Keep the original top dark panel. Light uses a separate authored 3:1 image.
-    // Both modes share this coordinate plane with the moving objects.
+    // Source is two stacked complete 3:1 scenes. Crop in source coordinates, including
+    // letterbox space: changing mode never changes the common 3:1 scene plane.
     return '<svg class="collection-backdrop collection-backdrop-' + mode + '" viewBox="0 0 3 1" preserveAspectRatio="xMidYMid meet" overflow="hidden" aria-hidden="true" focusable="false">'
       + '<defs><clipPath id="' + clip + '" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="3" height="1"/></clipPath></defs>'
-      + '<image clip-path="url(#' + clip + ')" x="0" y="' + 0 + '" width="3" height="' + (mode === 'light' ? 1 : 2) + '" preserveAspectRatio="none" href="/' + (mode === 'light' ? 'seasonal-light' : 'seasonal-banners') + '/' + id + '.webp"/></svg>';
+      + '<image clip-path="url(#' + clip + ')" x="0" y="' + (mode === 'light' ? -1 : 0) + '" width="3" height="2" preserveAspectRatio="none" href="/seasonal-banners/' + id + '.webp"/></svg>';
   }
   const shapes = {
     tulip: '<defs><radialGradient id="petal-t"><stop stop-color="#ffe1ec"/><stop offset=".7" stop-color="#ec7fa7"/><stop offset="1" stop-color="#a73d65"/></radialGradient></defs><path fill="url(#petal-t)" d="M8 4C28 0 36 19 19 34 8 31 1 16 8 4Z"/><path fill="none" stroke="#ffe9ef" stroke-opacity=".5" stroke-width=".5" d="M10 7Q25 19 19 31"/>',

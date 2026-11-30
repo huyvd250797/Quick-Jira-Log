@@ -1,26 +1,3 @@
-# V1.41.3 — Daylight Festival Banners
-
-- npm test: PASS, toàn bộ bộ kiểm thử hiện có.
-- GPU: PASS, 57 frame/19 tổ hợp scene-mode; biên dịch GLSL và texture light riêng.
-- Rà trực quan: hai ảnh Trung thu/Rằm tháng Giêng không còn mặt trăng, giữ tông nền light.
-- So sánh với V1.41.2: 97 file ảnh/video/vector khác giữ nguyên byte; chỉ thay hai ảnh light.
-- Chưa xác minh layout trình duyệt, PC/iPhone thực hoặc deploy production.
-
----
-
-
-
-Node.js 24.x. Trong thư mục Quick-Jira-Log, chạy `npm ci` rồi `npm test`. Đây là app HTML/CSS/JS và API Node; không có bước build frontend hoặc script npm run build. Chạy local đầy đủ theo hướng dẫn Vercel/API và biến môi trường trong README.
-
-- `npm test`: đạt toàn bộ bộ kiểm thử hiện có, bao gồm chủ đề, motion, palette, collection, FIFO và lịch ngày nghỉ.
-- `python3 tests/seasonal-gpu-render.py`: đạt biên dịch/link GLSL và 57 frame ở 19 tổ hợp chủ đề/chế độ; test gắn texture light riêng và xác minh ảnh light sáng hơn ảnh dark.
-- Đã xem trực tiếp đủ 19 ảnh light dưới dạng bảng ảnh để kiểm tra màu nền và đối tượng.
-- Đối chiếu ảnh/video gốc và frame GPU dark với baseline để bảo toàn dark mode.
-- Có bài kiểm tra browser `npm run test:light-banners` cho 20 chủ đề ở PC/mobile, nhưng chưa chạy được ở môi trường bàn giao: thiếu Chromium; tải browser không thành công, browser bên ngoài không kết nối được server local. Cần nghiệm thu hình ảnh thực trên PC/iPhone sau deploy; không coi kiểm tra GPU là kiểm tra layout browser.
-
-
----
-
 # Quick Jira Log V1.41.1 — FIFO Auto Logwork & Holiday Calendar
 
 Sửa phân bổ tự động để Subtask tạo trước trên Jira nằm trước trên dòng thời gian; cân đối giờ còn trống cho đủ 8h/ngày được sử dụng. Tô đỏ ngày nghỉ và hiện tên ngày lễ trong ô lịch tuần/tháng.
