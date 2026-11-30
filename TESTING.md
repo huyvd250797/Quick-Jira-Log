@@ -1,5 +1,16 @@
 
 
+- Bộ npm test hiện có đạt sau khi thêm chức năng. Các test mới được chạy riêng và đưa vào script npm test.
+- release-experience-tests: ngày lễ chính, ranh giới nửa đêm Việt Nam/cuối năm/năm nhuận, ngày âm, ngày cá nhân, API clock, mốc monotonic và lifecycle popup (chặn khi đang ghi, bảo vệ draft, Để sau, worker mới, SKIP_WAITING, lỗi kích hoạt/thử lại, Escape).
+- countdown-controller-tests: controller realtime dùng giờ server dù thiết bị lệch 2h, timer chậm 5 phút vẫn bắt kịp, tạm ngưng khi ẩn, tiếp tục sau 2h, đổi cấu hình/tài khoản và ẩn/hiện dashboard.
+- Syntax check các JS thay đổi đạt. 92 asset ảnh/video/vector gốc trùng byte với baseline.
+- Chưa chạy nghiệm thu layout/browser/Safari/iPhone thật. Môi trường hiện không có Chromium thực thi; các lần thử tải/kết nối browser trước đó không thành công. Kiểm tra logic bằng DOM fixture không được coi là kiểm tra focus, vị trí giữa màn hình hoặc backdrop qua browser thực.
+
+
+---
+
+
+
 - Bộ `npm test` hiện có đạt; test phân loại/scope riêng cũng đạt và đã thêm vào script test.
 - `node tests/dashboard-seasonal-tests.js`: 20 chủ đề, 30 trường hợp renderer theo scope, tải texture chậm và đổi light–dark–light. Splash/xem trước không tải texture light mới.
 - `python3 tests/dashboard-seasonal-gpu.py`: 80 frame GPU thực trên 10 chủ đề có shader; nhóm đêm tại dashboard light trùng pixel với bản dark; đường dark không đổi.

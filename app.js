@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.41.4';
+const APP_VERSION = '1.41.5';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -3756,19 +3756,35 @@ window.addEventListener('appinstalled', () => {
   updatePwaUi();
   showToast('Đã cài Quick Jira Log lên thiết bị.');
 });
+let deferredAppUpdateWorker = null;
+function appUpdateWorker(registration) { return registration?.waiting || registration?.active || registration; }
 function showAppUpdateBanner(registration) {
   state.swUpdateRegistration = registration || state.swUpdateRegistration;
-  const banner = $('appUpdateBanner');
-  if (banner) banner.classList.remove('hidden');
+  const target = appUpdateWorker(state.swUpdateRegistration);
+  if (target && target === deferredAppUpdateWorker) return;
+  const dialog = $('appUpdateBanner');
+  if (!dialog || dialog.open) return;
+  dialog.classList.remove('hidden');
+  $('appUpdateStatus').textContent = '';
+  dialog.showModal();
+}
+function dismissAppUpdate() {
+  if (state.swUpdateRequested) return;
+  deferredAppUpdateWorker = appUpdateWorker(state.swUpdateRegistration);
+  const dialog = $('appUpdateBanner');
+  if (dialog?.open) dialog.close();
+  dialog?.classList.add('hidden');
 }
 
 function appUpdateWriting() {
   return state.submitInFlight || state.bulkSubmitInFlight || state.calendarMovePending || window.QuickJiraBatch?.running;
 }
 $('appUpdateBtn')?.addEventListener('click', async () => {
-  if(appUpdateWriting()) return showToast('Đợi lượt xử lý hiện tại hoàn tất rồi cập nhật.');
+  if(appUpdateWriting()) { $('appUpdateStatus').textContent='Đợi lượt xử lý hiện tại hoàn tất rồi cập nhật.'; return; }
   if((state.calendarDrafts.size || !$('bulkCard').classList.contains('hidden') || !$('worklogCard').classList.contains('hidden')) && !confirm('Cập nhật sẽ tải lại giao diện. Bản nháp logwork chưa ghi sẽ không được giữ. Cập nhật ngay?')) return;
   const button=$('appUpdateBtn');button.disabled=true;button.textContent='Đang cập nhật…';
+  $('dismissAppUpdateBtn').disabled=true;
+  $('appUpdateStatus').textContent='Đang chuẩn bị cập nhật ứng dụng…';
   try {
     await Promise.allSettled([window.QuickJiraProjectReport?.flush(),window.QuickJiraResume?.flush()]);
     state.swUpdateRequested=true;
@@ -3777,10 +3793,11 @@ $('appUpdateBtn')?.addEventListener('click', async () => {
     waiting.postMessage({ type: 'SKIP_WAITING' });
     // Keep the old app usable if installation/activation fails; never force reload
     // while the old controller is still serving the page.
-    setTimeout(()=>{if(!state.swReloading){state.swUpdateRequested=false;button.disabled=false;button.textContent='Thử cập nhật lại';showToast('Chưa kích hoạt được bản mới. Kiểm tra kết nối và thử lại.');}},12000);
-  } catch {state.swUpdateRequested=false;button.disabled=false;button.textContent='Thử cập nhật lại';}
+    setTimeout(()=>{if(!state.swReloading){state.swUpdateRequested=false;button.disabled=false;button.textContent='Thử cập nhật lại';$('dismissAppUpdateBtn').disabled=false;$('appUpdateStatus').textContent='Chưa kích hoạt được bản mới. Kiểm tra kết nối và thử lại.';}},12000);
+  } catch {state.swUpdateRequested=false;button.disabled=false;button.textContent='Thử cập nhật lại';$('dismissAppUpdateBtn').disabled=false;$('appUpdateStatus').textContent='Chưa cập nhật được. Vui lòng thử lại.';}
 });
-$('dismissAppUpdateBtn')?.addEventListener('click', () => $('appUpdateBanner')?.classList.add('hidden'));
+$('dismissAppUpdateBtn')?.addEventListener('click', dismissAppUpdate);
+$('appUpdateBanner')?.addEventListener('cancel', event => { event.preventDefault(); dismissAppUpdate(); });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', async () => {

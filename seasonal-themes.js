@@ -77,6 +77,7 @@ window.QuickJiraSeasonalThemes = (() => {
     key = next;
     name = user?.displayName || user?.username || user?.name || '';
     saved = readPreferences();
+    window.dispatchEvent(new Event('qjl-seasonal-preferences-change'));
     refreshSchedule();
   }
 
@@ -324,6 +325,7 @@ window.QuickJiraSeasonalThemes = (() => {
     try { localStorage.setItem(key, JSON.stringify(draft)); }
     catch { announceError('Trình duyệt không thể lưu cấu hình trên thiết bị này.'); return; }
     saved = calendar.normalize(draft);
+    window.dispatchEvent(new Event('qjl-seasonal-preferences-change'));
     dialog.close();
     refreshSchedule();
   });
@@ -344,5 +346,5 @@ window.QuickJiraSeasonalThemes = (() => {
   });
 
   refreshSchedule();
-  return { setAccount, syncThemeColor, get previewing() { return livePreview; } };
+  return { setAccount, syncThemeColor, get preferences() { return calendar.normalize(saved); }, get previewing() { return livePreview; } };
 })();

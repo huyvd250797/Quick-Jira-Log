@@ -1,0 +1,26 @@
+/* Native modal top layer covers every app surface, including fullscreen overlays. */
+.app-update-modal {
+  width:min(460px,calc(100vw - 32px)); max-width:460px;
+  max-height:calc(100dvh - 32px); overflow:auto;
+  position:fixed; inset:0; margin:auto; height:fit-content; padding:24px;
+  border:1px solid var(--line); border-radius:18px;
+  background:var(--card); color:var(--text);
+  box-shadow:0 24px 80px rgb(0 0 0 / 35%);
+}
+.app-update-modal::backdrop { position:fixed; inset:0; background:rgb(0 0 0 / 62%); }
+.app-update-modal:not([open]) { display:none; }
+.app-update-copy h2 { margin:0 0 10px; font-size:18px; line-height:1.4; font-weight:700; }
+.app-update-copy p,.app-update-status { font-size:13px; color:var(--muted); line-height:1.6; }
+.app-update-status:empty { display:none; }
+.app-update-status { margin:12px 0 0; }
+.app-update-modal .app-update-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:10px; margin-top:22px; }
+.app-update-modal .app-update-actions button { min-height:44px; padding:10px 16px; }
+.app-copyright { margin-top:2px; font:inherit; color:inherit; letter-spacing:inherit; }
+.dashboard-event-countdown { margin:0 0 12px; color:var(--muted); font-size:12px; line-height:1.65; overflow-wrap:anywhere; }
+.dashboard-event-countdown[hidden] { display:none; }
+#dashboardEventName { font-weight:600; }
+#dashboardEventTime { font-variant-numeric:tabular-nums; }
+@media(max-width:480px) {
+ .app-update-modal { padding:20px; }
+ .dashboard-event-countdown { font-size:11px; margin-bottom:10px; }
+}
