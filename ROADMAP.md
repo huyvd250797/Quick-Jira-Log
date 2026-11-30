@@ -1,3 +1,15 @@
+# Quick Jira Log V1.42.2 — Theme-Aware Push Toggle & Instant Feedback
+
+| Phiên bản | Chức năng | Trạng thái |
+| --- | --- | --- |
+| V1.42.1 | Công tắc bật/tắt và modal giới thiệu | Đã bàn giao |
+| V1.42.2 | Một hàng nhãn/thử/toggle, màu chủ đề, trượt ngay trong lúc chờ và toast kết quả | Hoàn tất source/kiểm thử tự động; chờ deploy và nghiệm thu thật |
+| V1.42.3 | Notification Diagnostics & Device Management | Đề xuất, chưa triển khai |
+
+Không cần migration mới từ V1.42.1. Phần dưới là lịch sử roadmap.
+
+---
+
 # Quick Jira Log V1.42.1 — Push Toggle & Opt-in Introduction
 
 | Phiên bản | Chức năng | Trạng thái |

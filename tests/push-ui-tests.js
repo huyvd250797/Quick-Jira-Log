@@ -1,16 +1,16 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 (async()=>{
- const nodes=new Map(),store=new Map(),calls=[];let native=null,active=false,permissionCalls=0,unsubscribed=0,subscribeCalls=0,failUnsubscribe=false;
+ const nodes=new Map(),store=new Map(),calls=[];let native=null,active=false,permissionCalls=0,unsubscribed=0,subscribeCalls=0,failUnsubscribe=false,registerGate=null,resolveRegister=null;const toasts=[];
  const keys=require('web-push').generateVAPIDKeys();
  function node(id){if(!nodes.has(id))nodes.set(id,{textContent:'',disabled:false,attrs:{},listeners:{},addEventListener(t,fn){this.listeners[t]=fn;},getAttribute(k){return this.attrs[k]||'false';},setAttribute(k,v){this.attrs[k]=v;}});return nodes.get(id);}
  function makeSub(){const value={endpoint:'https://fcm.googleapis.com/fcm/send/unit',options:{},toJSON(){return {endpoint:this.endpoint,keys:{auth:'test',p256dh:'test'}};},async unsubscribe(){unsubscribed++;native=null;return true;}};return value;}
  const reg={active:{postMessage(_m,ports){ports[0].postMessage({push:true});}},pushManager:{async getSubscription(){return native;},async subscribe(){subscribeCalls++;native=makeSub();return native;}}};
- const context={window:null,isSecureContext:true,PushManager:class{},Notification:{permission:'granted',requestPermission(){permissionCalls++;return Promise.resolve('granted');}},navigator:{userAgent:'Chrome Desktop',serviceWorker:{ready:Promise.resolve(reg),addEventListener(){}}},document:{hidden:false,getElementById:node,querySelector:()=>true,addEventListener(){}},matchMedia:()=>({matches:false}),sessionStorage:{getItem:()=>null,setItem(){}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},setTimeout,clearTimeout,AbortController,Uint8Array,atob,
+ const context={showToast:m=>toasts.push(m),window:null,isSecureContext:true,PushManager:class{},Notification:{permission:'granted',requestPermission(){permissionCalls++;return Promise.resolve('granted');}},navigator:{userAgent:'Chrome Desktop',serviceWorker:{ready:Promise.resolve(reg),addEventListener(){}}},document:{hidden:false,getElementById:node,querySelector:()=>true,addEventListener(){}},matchMedia:()=>({matches:false}),sessionStorage:{getItem:()=>null,setItem(){}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},setTimeout,clearTimeout,AbortController,Uint8Array,atob,
  MessageChannel:class{constructor(){this.port1={close(){}};this.port2={postMessage:data=>this.port1.onmessage({data})};}},
  fetch:async(url,options)=>{const action=url.split('=')[1],body=options.body?JSON.parse(options.body):null;calls.push({action,body});let result={ok:true};
  if(action==='push-config')Object.assign(result,{configured:true,enabled:true,publicKey:keys.publicKey});
- if(action==='push-subscribe')active=true;
+ if(action==='push-subscribe'){if(registerGate)await registerGate;active=true;}
  if(action==='push-device-status')result.active=active;
  if(action==='push-unsubscribe'){if(failUnsubscribe)return {ok:false,json:async()=>({ok:false,error:'Network unavailable'})};active=false;}
  if(action==='push-test')Object.assign(result,{accepted:1,message:'Đã chuyển thông báo thử tới dịch vụ push.'});
@@ -18,7 +18,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(__dirname+'/../push-notifications.js','utf8'),context);
  const flush=async()=>{for(let i=0;i<5;i++)await new Promise(setImmediate);};
  await context.QuickJiraPush.setAccount({username:'boss'});await flush();assert.equal(node('pushStatus').textContent,'Chưa bật');assert(!node('pushToggle').disabled);
- node('pushToggle').listeners.click();assert.equal(permissionCalls,1,'Permission request runs synchronously inside click');await flush();assert.equal(subscribeCalls,1);assert(active);assert.equal(node('pushStatus').textContent,'Đã bật');assert.equal(node('pushToggle').attrs['aria-checked'],'true');assert(!node('testPushBtn').disabled);
+ registerGate=new Promise(resolve=>resolveRegister=resolve);
+ node('pushToggle').listeners.click();assert.equal(node('pushToggle').attrs['aria-checked'],'true','Thumb moves immediately before backend responds');assert.equal(node('pushToggle').attrs['aria-busy'],'true');assert(node('pushToggle').disabled);assert.equal(node('pushStatus').textContent,'Đang bật…');assert.equal(toasts.length,0);await flush();assert(!active);assert.equal(toasts.length,0);resolveRegister();registerGate=null;
+ assert.equal(permissionCalls,1,'Permission request runs synchronously inside click');await flush();assert.equal(subscribeCalls,1);assert(active);assert.equal(node('pushStatus').textContent,'Đã bật');assert.equal(node('pushToggle').attrs['aria-checked'],'true');assert(!node('testPushBtn').disabled);assert.equal(toasts.at(-1),'Đã bật thông báo trên thiết bị này.');assert.equal(node('pushToggle').attrs['aria-busy'],'false');
  node('testPushBtn').listeners.click();await flush();assert.match(node('pushHint').textContent,/Đã chuyển/);
  await context.QuickJiraPush.setAccount({username:'another'});await flush();assert.equal(unsubscribed,1);assert(!store.has('qjl:push-owner:v1'));assert.equal(node('pushStatus').textContent,'Chưa bật','Switching accounts does not silently enroll new user');
  node('pushToggle').listeners.click();await flush();assert.equal(subscribeCalls,2);assert.equal(store.get('qjl:push-owner:v1'),'another');

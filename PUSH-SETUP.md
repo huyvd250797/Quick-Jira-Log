@@ -1,3 +1,11 @@
+# Nâng cấp giao diện V1.42.2
+
+Không cần migration mới từ V1.42.1. Giữ VAPID, biến môi trường, Supabase, Vault và Cron. Deploy source rồi cập nhật PWA.
+
+Cài đặt hiển thị một hàng Nhận thông báo trên thiết bị này → Gửi thử → công tắc. Bấm bật trượt ngay, mờ/khóa trong lúc xử lý; chỉ sau đăng ký thành công mới hiện toast Đã bật thông báo trên thiết bị này. Lỗi trả về tắt và toast lý do. Màu bật theo màu nút chủ đề app. Không cần đăng ký lại thiết bị đã bật.
+
+---
+
 # Nâng cấp giao diện V1.42.1
 
 Không cần chạy migration mới nếu đã cài V1.42.0. Giữ nguyên môi trường, VAPID, Vault và Cron; deploy source mới và cập nhật PWA.

@@ -1,3 +1,31 @@
+# Quick Jira Log V1.42.2 — Theme-Aware Push Toggle & Instant Feedback
+
+## Nội dung nâng cấp
+
+- Trong Cài đặt, một hàng theo thứ tự: Nhận thông báo trên thiết bị này → Gửi thử → công tắc bật/tắt. Màn hình hẹp cho nhãn xuống dòng bên trong cột nhãn, giữ nút Gửi thử và công tắc cùng hàng.
+- Công tắc khi bật dùng màu nút của chủ đề: `--season-ink` khi có chủ đề mùa lễ, mặc định dùng `--action-primary`. Không cố định màu xanh lá; đổi chủ đề/chế độ màu cập nhật theo CSS của app.
+- Bấm bật: trượt sang phải ngay, hiện vị trí bật với màu mờ/disabled và dòng Đang bật… trong lúc xin quyền/đăng ký. Khóa công tắc và Gửi thử để tránh bấm lặp.
+- Đăng ký backend thành công: hết mờ, giữ bật và toast **Đã bật thông báo trên thiết bị này.** Không hiện toast thành công khi mới bấm hoặc khi chưa có phản hồi.
+- Nếu quyền bị từ chối hoặc backend/worker lỗi: trở về trạng thái thực tế (tắt với lần bật thất bại), mở khóa, hiện toast lỗi và hướng dẫn trong Cài đặt. Tắt cũng trượt ngay về trái và có toast xác nhận khi thao tác hoàn tất.
+- Dùng toast sẵn có của app, hỗ trợ bàn phím/aria-checked/aria-busy và giảm chuyển động. Refresh đang dở không ghi đè trạng thái của thao tác mới.
+- Giữ modal giới thiệu V1.42.1, lịch nhắc 17:30 ngày cuối tháng và toàn bộ backend/Supabase/Cron.
+
+## Nâng cấp từ V1.42.1
+
+**Không cần chạy migration mới.** Giữ nguyên biến môi trường, VAPID, Supabase và Vault/Cron. Deploy đầy đủ source rồi cập nhật app/PWA lên V1.42.2. Thiết bị đã bật tiếp tục dùng đăng ký hiện tại.
+
+## Kiểm thử và trạng thái
+
+- `npm ci` và `npm test`: đạt toàn bộ hồi quy cùng kiểm thử push/intro.
+- Kiểm tra bằng phản hồi đăng ký bị trì hoãn: công tắc trượt/disabled ngay; chưa đăng ký thì chưa toast thành công; sau phản hồi mới giữ bật/toast. Kiểm tra lỗi đăng ký trả về tắt/toast lỗi, thứ tự DOM của một hàng và biến màu chủ đề.
+- Chưa nghiệm thu trực quan trên trình duyệt/iPhone thật: môi trường thiếu executable Chromium. Browser fixture tùy chọn trong tests/browser; cần cài Playwright/Chromium để chạy. Chưa push GitHub/deploy hoặc gửi push thật từ môi trường phát triển cho bản này.
+
+## Phiên bản tiếp theo (đề xuất)
+
+V1.42.3 — Notification Diagnostics & Device Management: chẩn đoán kết nối và quản lý thiết bị. Chưa triển khai.
+
+---
+
 # Quick Jira Log V1.42.1 — Push Toggle & Opt-in Introduction
 
 ## Nội dung nâng cấp
