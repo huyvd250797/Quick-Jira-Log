@@ -10,7 +10,7 @@
   const now=clock.now(),today=window.QuickJiraSeasonal.today(now);
   if(today!==lookupDay){preferences=window.QuickJiraSeasonalThemes?.preferences;nextEvent=api.nearest(now,preferences);lookupDay=today;}
   row.hidden=!nextEvent;if(!nextEvent)return;
-  const name=nextEvent.names.join(' · '),parts=api.splitRemaining(nextEvent.at,now);
+  const name=nextEvent.displayNames.join(' · '),parts=api.splitRemaining(nextEvent.at,now);
   const text=nextEvent.isToday?'Hôm nay':`Còn ${parts.days} ngày ${parts.hours} giờ ${parts.minutes} phút ${parts.seconds} giây nữa`;
   if(label.textContent!==name+': ')label.textContent=name+': ';
   if(value.textContent!==text)value.textContent=text;

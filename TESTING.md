@@ -1,5 +1,15 @@
 
 
+- release-experience-tests: PASS, gồm text 30/04 đúng nguyên văn yêu cầu, tên đầy đủ 20/11, ngày âm, định dạng toàn bộ sự kiện, hồi quy mốc giờ/ngày và popup.
+- countdown-controller-tests: PASS, dùng nhãn mới trong controller realtime, server sync, timer trễ, background/resume và cấu hình sự kiện.
+- tests/run-tests.js: PASS, gồm version và hồi quy chính. Syntax check JS thay đổi đạt.
+- Đã xuất bảng text từ formatter thực để rà nội dung. Chưa kiểm tra layout trên trình duyệt/thiết bị thật. CSS hiện cho phép tên dài xuống dòng; không dùng dấu ba chấm để cắt tên.
+
+
+---
+
+
+
 - Kiểm tra DOM bằng parser: countdown chỉ xuất hiện một lần, là con của statusCard, không còn trong dashboardCard; bản quyền footer dùng class riêng không còn khớp CSS khung của Cài đặt.
 - release-experience-tests và countdown-controller-tests: PASS, giữ đồng hồ/server/timezone/timer bị trì hoãn và lifecycle popup.
 - dashboard-seasonal-tests: PASS, giữ phân loại day/night và scope.

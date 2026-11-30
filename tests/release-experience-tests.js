@@ -2,6 +2,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const C=require('../lib/event-countdown'),S=require('../lib/seasonal-calendar'),clockHandler=require('../handlers/clock');
 const stamp=s=>Date.parse(s),prefs=S.normalize();
+const list=C.eventsForYear(2026);
+assert.equal(C.formatEvent(list.find(e=>e.id==='april')),'Ngày Giải phóng Miền Nam, thống nhất đất nước - 30/04');
+assert.equal(C.formatEvent(list.find(e=>e.id==='teachers')),'Ngày Nhà giáo Việt Nam - 20/11');
+assert.equal(C.formatEvent(list.find(e=>e.id==='tet')),'Tết Nguyên đán - 01/01 âm lịch');
+for(const event of list)assert.match(C.formatEvent(event),/ - \d{2}\/\d{2}( âm lịch)?$/);
+assert.deepEqual(C.nearest(stamp('2026-11-30T04:30:00Z')).displayNames,['Lễ Giáng sinh - 25/12']);
 assert.equal(C.nearest(stamp('2026-11-30T04:30:00Z')).date,'2026-12-25');
 assert.equal(C.nearest(stamp('2026-12-20T00:00:00+07:00')).date,'2026-12-25','Christmas uses 25/12, not theme activation 20/12');
 assert.deepEqual(C.splitRemaining(stamp('2026-12-25T00:00:00+07:00'),stamp('2026-11-30T11:30:00+07:00')),{days:24,hours:12,minutes:30,seconds:0});
