@@ -1,3 +1,15 @@
+# Quick Jira Log V1.43.1 — Settings Layout & Contextual Daily Reminders
+
+| Phiên bản | Chức năng | Trạng thái |
+| --- | --- | --- |
+| V1.43.0 | Radio lịch ngày/tuần/tháng và chống trùng | Đã bàn giao |
+| V1.43.1 | Sắp xếp Cài đặt, header đủ rộng, nội dung Hằng ngày theo tháng/Thứ Sáu/ngày thường | Hoàn tất source/kiểm thử tự động; chờ migration/deploy/nghiệm thu thật |
+| V1.43.2 | Notification Diagnostics & Device Management | Đề xuất, chưa triển khai |
+
+Phần dưới là lịch sử roadmap.
+
+---
+
 # Quick Jira Log V1.43.0 — Daily, Weekly & Monthly Logwork Reminders
 
 | Phiên bản | Chức năng | Trạng thái |

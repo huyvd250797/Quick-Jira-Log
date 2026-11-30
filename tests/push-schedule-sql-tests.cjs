@@ -38,5 +38,23 @@ const {PGlite}=require('@electric-sql/pglite'),fs=require('node:fs'),assert=requ
  assert.equal(await call('qjl_push_prepare',['2027-05-07T10:30Z']),1);
  await call('qjl_push_unregister',['boss',hash(1)]);assert.equal(await call('qjl_push_prepare',['2027-05-14T10:30Z']),0);
  await db.exec('set role anon;');await assert.rejects(()=>call('qjl_push_schedule',['boss',hash(1),'daily']),/permission denied/);await db.exec('reset role;');
+ const contentMigration=fs.readFileSync(__dirname+'/../migrations/004_push_daily_context.sql','utf8');
+ await reset();await reg(1,'daily');await call('qjl_push_prepare',['2027-04-30T10:30Z']);
+ assert.match((await db.query('select payload from qjl_push_deliveries')).rows[0].payload.body,/hôm nay/);
+ await db.exec(contentMigration);await db.exec(contentMigration);
+ let upgraded=(await db.query('select * from qjl_push_deliveries')).rows[0];assert.equal(upgraded.kind,'daily');assert.equal(upgraded.payload.body,'Vui lòng kiểm tra và hoàn tất logwork tháng 04/2027 trước khi chốt công.');
+ assert.equal(await call('qjl_push_prepare',['2027-04-30T12:00Z']),0,'Content migration never creates another reminder');
+ const monthBody=mon=>'Vui lòng kiểm tra và hoàn tất logwork tháng '+mon+' trước khi chốt công.';
+ const weekBody='Đã 17:30 Thứ Sáu. Vui lòng kiểm tra và hoàn tất logwork tuần này.';
+ const dayBody='Đã 17:30. Vui lòng kiểm tra và hoàn tất logwork hôm nay.';
+ for(const [date,expected] of [['2027-04-29',dayBody],['2027-04-23',weekBody],['2027-04-30',monthBody('04/2027')],['2026-11-30',monthBody('11/2026')],['2028-02-29',monthBody('02/2028')],['2026-02-28',monthBody('02/2026')],['2026-01-31',monthBody('01/2026')],['2026-12-31',monthBody('12/2026')],['2027-01-01',weekBody]]){
+  await reset();await reg(1,'daily');assert.equal(await call('qjl_push_prepare',[date+'T10:29:59Z']),0);assert.equal(await call('qjl_push_prepare',[date+'T10:30Z']),1);
+  const q=(await db.query('select * from qjl_push_deliveries')).rows[0];assert.equal(q.payload.body,expected,date);assert.equal(q.kind,'daily','Context must not change chosen schedule or break verify');assert.equal(q.payload.kind,'daily');assert.equal(await call('qjl_push_prepare',[date+'T12:00Z']),0);
+ }
+ await reset();await reg(1,'daily');await reg(2,'weekly');await reg(3,'monthly');assert.equal(await call('qjl_push_prepare',['2027-04-30T10:30Z']),3);
+ const overlap=(await db.query('select kind,payload from qjl_push_deliveries order by kind')).rows;assert.deepEqual(overlap.map(x=>x.kind),['daily','monthly','weekly']);assert.equal(overlap[0].payload.contentSchedule,'monthly');assert.equal(overlap[1].payload.contentSchedule,'monthly');assert.equal(overlap[2].payload.contentSchedule,'weekly');
+ assert.equal((await call('qjl_push_state',['boss',hash(1)])).schedule,'daily');
+ await db.exec('set role anon;');await assert.rejects(()=>call('qjl_push_reminder_content',['daily','2027-04-30']),/permission denied/);await db.exec('reset role;');
+ console.log('PASS daily context: month-end > Friday > ordinary day; matching titles, 28/29/30/31-day boundaries, pending payload upgrade/idempotence, selected schedule/kind/unique campaign unchanged.');
  await db.close();console.log('PASS schedule SQL: upgrade/rerun, daily default, Friday/month-end overlap, 28/29/30/31 days, VN 17:30, one per device/date, mode-change lease cancellation, no retroactive sends, ownership/permissions.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

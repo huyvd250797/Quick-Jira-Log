@@ -1,3 +1,43 @@
+# Quick Jira Log V1.43.1 — Settings Layout & Contextual Daily Reminders
+
+## Nội dung nâng cấp
+
+- Trong Cài đặt → Nhắc nhở logwork, đưa hàng **Nhận thông báo trên thiết bị này → Gửi thử → công tắc** lên ngay dưới tiêu đề, trước nhóm radio Hằng ngày/Hằng tuần/Hằng tháng. Giữ công tắc màu chủ đề, phản hồi trượt ngay và toast.
+- Header Cài đặt phủ hết chiều ngang vùng sheet. Khắc phục quy tắc max-width:100% trên con của settings-sheet đã chặn header có margin âm phủ qua padding hai bên. Chỉ bỏ giới hạn cho header trực tiếp của Cài đặt, giữ giới hạn nội dung/form và các modal khác.
+- Khi chọn **Hằng ngày**, nội dung tự đổi theo ưu tiên sau; vẫn chỉ có một lượt nhắc theo ngày:
+
+| Ngày gửi | Tiêu đề | Nội dung |
+| --- | --- | --- |
+| Ngày cuối tháng (kể cả Thứ Sáu) | Nhắc hoàn tất logwork tháng MM/YYYY | Vui lòng kiểm tra và hoàn tất logwork tháng MM/YYYY trước khi chốt công. |
+| Thứ Sáu, không phải cuối tháng | Nhắc hoàn tất logwork tuần | Đã 17:30 Thứ Sáu. Vui lòng kiểm tra và hoàn tất logwork tuần này. |
+| Ngày khác | Nhắc logwork hằng ngày | Đã 17:30. Vui lòng kiểm tra và hoàn tất logwork hôm nay. |
+
+- MM/YYYY lấy theo ngày/giờ Việt Nam ở database, ví dụ **11/2026**. Chỉ điều chỉnh nội dung/tiêu đề, không tự chuyển radio Hằng ngày thành Hằng tuần/Hằng tháng.
+- Lịch Hằng tuần vẫn chỉ gửi Thứ Sáu với nội dung tuần. Lịch Hằng tháng vẫn chỉ gửi ngày cuối tháng với nội dung tháng. Giữ giờ 17:30, hàng đợi/lease/retry, unique thiết bị/ngày và cron hiện có.
+- Migration cập nhật nội dung các lượt Hằng ngày còn pending, không tạo thêm lượt và không gửi lại lượt đã accepted. Giữ nguyên đăng ký thiết bị, lịch đã chọn và khóa VAPID.
+
+## Nâng cấp từ V1.43.0 — cần migration 004
+
+1. Tạm tắt PUSH_REMINDERS_ENABLED và redeploy nếu muốn dừng gửi trong lúc nâng cấp.
+2. Supabase → SQL Editor: chạy **migrations/004_push_daily_context.sql**, tương ứng file TXT migration 04 đính kèm. Không chạy lại 001/002/003 và không tạo cron mới.
+3. Deploy toàn bộ source V1.43.1; giữ nguyên các biến môi trường/Supabase/Vault/VAPID. Bật lại PUSH_REMINDERS_ENABLED nếu đã tắt rồi redeploy.
+4. Mở/cập nhật app/PWA, kiểm tra hàng bật/tắt nằm trước radio, header kín chiều ngang, radio/lịch trước đó được giữ nguyên.
+
+Migration có transaction, chạy lại được và không đổi lịch đã chọn. Cài mới chạy 001 → 003 → 004, sau cấu hình hosting/Vault chạy 002. Đọc các bước cài đầu ở phần lịch sử bên dưới nếu chưa có Supabase/cron.
+
+## Kiểm thử và trạng thái
+
+- npm ci và npm test: đạt bộ hồi quy, push/UI và SQL thực trong PGlite.
+- SQL xác nhận ưu tiên tháng > Thứ Sáu > ngày thường, cuối tháng 28/29/30/31 ngày, giao năm, Thứ Sáu trùng cuối tháng; kind/lịch vẫn daily, không tạo thêm lượt, migration cập nhật pending và chạy lại giữ kết quả.
+- Có browser fixture kiểm tra thứ tự hàng nhận thông báo/radio và chiều rộng header desktop/mobile. Môi trường hiện tại thiếu executable Chromium nên chưa chạy được nghiệm thu trực quan/trình duyệt/iPhone thật cho bản này.
+- Chưa chạy migration production, chưa push GitHub/deploy và chưa gửi push thật cho bản này. Quy tắc chống trùng lịch giữ nguyên; giới hạn mạng/hệ điều hành/Web Push vẫn áp dụng như V1.43.0.
+
+## Phiên bản tiếp theo (đề xuất)
+
+V1.43.2 — Notification Diagnostics & Device Management: quản lý thiết bị và chẩn đoán lịch nhắc. Chưa triển khai.
+
+---
+
 # Quick Jira Log V1.43.0 — Daily, Weekly & Monthly Logwork Reminders
 
 ## Nội dung nâng cấp
