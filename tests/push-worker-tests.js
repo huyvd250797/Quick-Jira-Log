@@ -7,6 +7,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  let capability;listeners.message({data:{type:'QJL_PUSH_CAPABILITY'},ports:[{postMessage:m=>capability=m}]});assert(capability.push);
  let pending;listeners.push({data:{json:()=>({title:'Nhắc logwork tháng 11/2026',body:'Kiểm tra logwork',month:'2026-11',url:'https://evil.example',kind:'monthly'})},waitUntil:p=>pending=p});await pending;
  assert.equal(shown.length,1);assert.equal(shown[0].options.data.url,'https://app.example/?qjlReminderMonth=2026-11');assert.equal(shown[0].options.tag,'qjl-logwork-2026-11');assert.equal(shown[0].options.renotify,false);
+
+ listeners.push({data:{json:()=>({month:'2027-04',date:'2027-04-30',kind:'weekly'})},waitUntil:p=>pending=p});await pending;assert.equal(shown.at(-1).options.tag,'qjl-logwork-2027-04-30');
  let closed=false;listeners.notificationclick({notification:{data:shown[0].options.data,close(){closed=true;}},waitUntil:p=>pending=p});await pending;assert(closed);assert.equal(windows[0],'https://app.example/?qjlReminderMonth=2026-11');
  tab={url:'https://app.example/',postMessage:m=>messages.push(m),focus:async()=>focused++};listeners.notificationclick({notification:{data:shown[0].options.data,close(){}},waitUntil:p=>pending=p});await pending;assert.equal(focused,1);assert.equal(messages[0].month,'2026-11');assert.equal(windows.length,1,'Existing tab receives message without forced navigation/reload');
  listeners.push({data:{json:()=>{throw Error('bad');}},waitUntil:p=>pending=p});await pending;assert(shown[1].title.includes('Quick Jira Log'));

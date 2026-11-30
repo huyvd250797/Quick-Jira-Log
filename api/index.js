@@ -3,6 +3,7 @@ const { withJiraReadScope } = require('../lib/jira-read-scope');
 
 const handlers = Object.freeze({
   'push-config': require('../handlers/push'),
+  'push-schedule': require('../handlers/push'),
   'push-subscribe': require('../handlers/push'),
   'push-unsubscribe': require('../handlers/push'),
   'push-device-status': require('../handlers/push'),

@@ -1,17 +1,22 @@
 'use strict';
 window.QuickJiraPush=(()=>{
- const $=id=>document.getElementById(id),ownerKey='qjl:push-owner:v1';let user=null,cfg=null,epoch=0,busy=false,deviceActive=false,pendingTarget=null,revision=0;
+ const $=id=>document.getElementById(id),ownerKey='qjl:push-owner:v1';let user=null,cfg=null,epoch=0,busy=false,deviceActive=false,pendingTarget=null,revision=0,schedule='daily';
  const status=$('pushStatus'),hint=$('pushHint'),toggle=$('pushToggle'),test=$('testPushBtn'),intro=$('pushIntroDialog');
+ const radios=Array.from(document.querySelectorAll?.('input[name="pushSchedule"]')||[]);
+ const scheduleLabels={daily:'17:30 hằng ngày',weekly:'17:30 Thứ Sáu hằng tuần',monthly:'17:30 ngày cuối cùng mỗi tháng'};
  let introTimer=null;const introSeen=new Set();
  if(!status)return {setAccount(){},async beforeLogout(){}};
  function text(message){hint.textContent=message;}
  function owner(){return String(user?.username||'').trim().toLowerCase();}
  function localOwner(value){try{if(value===undefined)return localStorage.getItem(ownerKey)||'';if(value)localStorage.setItem(ownerKey,value);else localStorage.removeItem(ownerKey);}catch{}return '';}
+ function savedSchedule(value){const key='qjl:push-schedule:v1:'+owner();try{if(value)localStorage.setItem(key,value);else return localStorage.getItem(key);}catch{}return null;}
+ function renderSchedule(){for(const radio of radios){radio.checked=radio.value===schedule;radio.disabled=busy||!user||!cfg?.configured;}const label=$('pushScheduleText');if(label)label.textContent=scheduleLabels[schedule]+' · Giờ Việt Nam';}
+ function scheduleHint(){return 'Nhắc chung lúc '+scheduleLabels[schedule]+'; gửi dù đã log đủ hay chưa. Chỉ dùng lịch đang chọn.';}
  function capable(){return window.isSecureContext&&'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;}
  function controls(active=deviceActive){
   toggle.setAttribute('aria-checked',String(pendingTarget??active));toggle.setAttribute('aria-busy',String(busy));
   toggle.disabled=busy||!user||!capable()||(active?!localOwner():!cfg?.configured||!cfg?.enabled||Notification.permission==='denied');
-  test.disabled=busy||!active||!cfg?.enabled;
+  test.disabled=busy||!active||!cfg?.enabled;renderSchedule();
  }
  function notify(message){if(typeof showToast==='function')showToast(message);}
  function seenIntro(){try{return introSeen.has(owner())||sessionStorage.getItem('qjl:push-intro:v1:'+owner())==='seen';}catch{return introSeen.has(owner());}}
@@ -60,9 +65,10 @@ window.QuickJiraPush=(()=>{
    let active=false,device=null;
    if(sub&&localOwner()===owner())device=await api('push-device-status',{endpoint:sub.endpoint});if(seq!==epoch||change!==revision)return;
    active=!!device?.active;deviceActive=active;
+   if(['daily','weekly','monthly'].includes(device?.schedule)){schedule=device.schedule;savedSchedule(schedule);}
    status.textContent=active?'Đã bật':'Chưa bật';
    const summary=device?.lastStatus==='accepted'?' Lần gần nhất đã chuyển tới dịch vụ push (không đồng nghĩa đã đọc).':device?.lastStatus==='failed'?' Lần gửi gần nhất gặp lỗi; hãy gửi thử hoặc đăng ký lại.':device?.lastStatus==='expired'?' Đăng ký đã hết hiệu lực; hãy bật lại.':'';
-   text((cfg.enabled?'Nhắc chung lúc 17:30 ngày cuối tháng, giờ Việt Nam; gửi dù đã log đủ hay chưa.':'Lịch nhắc đang được quản trị tắt.')+summary);controls(active);queueIntro();
+   text((cfg.enabled?scheduleHint():'Lịch nhắc đang được quản trị tắt.')+summary);controls(active);queueIntro();
   }catch(e){if(seq!==epoch||change!==revision)return;cfg=null;cancelIntro();status.textContent='Chưa kết nối';text(e.message);controls();}
  }
  async function action(fn,{target=null}={}){
@@ -88,15 +94,28 @@ window.QuickJiraPush=(()=>{
    if(sub){const saved=sub.options?.applicationServerKey;if(saved&&new Uint8Array(saved).some((v,i)=>v!==key[i])||localOwner()&&localOwner()!==owner()){await sub.unsubscribe();sub=null;}}
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
    if(seq!==epoch){await sub.unsubscribe();return;}
-   await api('push-subscribe',{subscription:sub.toJSON()});if(seq!==epoch){await sub.unsubscribe();return;}localOwner(actionOwner);deviceActive=true;
-   status.textContent='Đã bật';text('Nhắc chung lúc 17:30 ngày cuối tháng, giờ Việt Nam; gửi dù đã log đủ hay chưa.');
+   await api('push-subscribe',{subscription:sub.toJSON(),schedule});if(seq!==epoch){await sub.unsubscribe();return;}localOwner(actionOwner);deviceActive=true;
+   status.textContent='Đã bật';text(scheduleHint());
    notify('Đã bật thông báo trên thiết bị này.');
   },{target:true});
  }
+ for(const radio of radios)radio.addEventListener('change',()=>{
+  if(!radio.checked||busy||!user||!scheduleLabels[radio.value])return;
+  const previous=schedule,seq=epoch;schedule=radio.value;renderSchedule();
+  if(!deviceActive){savedSchedule(schedule);text(scheduleHint());notify('Đã chọn lịch nhắc: '+scheduleLabels[schedule]+'.');return;}
+  status.textContent='Đang lưu lịch…';text('Đang cập nhật lịch nhắc trên thiết bị này…');
+  void action(async()=>{
+   try{
+    const sub=await current();if(seq!==epoch)return;if(!sub)throw Error('Thiết bị chưa bật thông báo.');
+    await api('push-schedule',{endpoint:sub.endpoint,schedule});if(seq!==epoch)return;
+    savedSchedule(schedule);status.textContent='Đã bật';text(scheduleHint());notify('Đã cập nhật lịch nhắc: '+scheduleLabels[schedule]+'.');
+   }catch(e){if(seq===epoch){schedule=previous;renderSchedule();notify(e.message);}throw e;}
+  });
+ });
  toggle.addEventListener('click',()=>{if(toggle.disabled)return;rememberIntro();if(deviceActive)void action(async()=>{await disable();await refresh({duringAction:true});if(user)notify('Đã tắt thông báo trên thiết bị này.');},{target:false});else enable();});
  async function disable(){const sub=await current();let error=null;if(sub){try{await api('push-unsubscribe',{endpoint:sub.endpoint});}catch(e){error=e;}const removed=await sub.unsubscribe();if(!removed&&error)throw error;}localOwner('');deviceActive=false;if(error)text('Đã tắt trên trình duyệt; chưa đồng bộ được server. App sẽ dọn đăng ký hết hiệu lực khi gửi lại.');}
  test.addEventListener('click',()=>void action(async()=>{const sub=await current();if(!sub)throw Error('Hãy bật nhận thông báo trước.');const result=await api('push-test',{endpoint:sub.endpoint});status.textContent='Đã bật';text(result.message);}));
- async function setAccount(next){cancelIntro();const previous=owner();user=next;epoch++;revision++;pendingTarget=null;const seq=epoch;cfg=null;deviceActive=false;controls();
+ async function setAccount(next){cancelIntro();const previous=owner();user=next;epoch++;revision++;pendingTarget=null;const seq=epoch;cfg=null;deviceActive=false;schedule=['daily','weekly','monthly'].includes(savedSchedule())?savedSchedule():'daily';controls();
   if(capable()&&next&&localOwner()&&localOwner()!==owner())try{const sub=await current();if(seq!==epoch)return;await sub?.unsubscribe();if(seq!==epoch)return;localOwner('');}catch{}
   if(seq!==epoch)return;
   if(previous!==owner()||next)void refresh();

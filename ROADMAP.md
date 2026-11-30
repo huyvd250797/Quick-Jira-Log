@@ -1,3 +1,15 @@
+# Quick Jira Log V1.43.0 — Daily, Weekly & Monthly Logwork Reminders
+
+| Phiên bản | Chức năng | Trạng thái |
+| --- | --- | --- |
+| V1.42.2 | Toggle theo chủ đề, trượt ngay/toast | Đã bàn giao |
+| V1.43.0 | Radio ngày/tuần/tháng, server chỉ gửi lịch chọn, migration chống trùng theo ngày | Hoàn tất source và kiểm thử tự động; chờ migration/deploy/nghiệm thu thật |
+| V1.43.1 | Notification Diagnostics & Device Management | Đề xuất, chưa triển khai |
+
+Phần dưới là lịch sử roadmap các bản trước.
+
+---
+
 # Quick Jira Log V1.42.2 — Theme-Aware Push Toggle & Instant Feedback
 
 | Phiên bản | Chức năng | Trạng thái |

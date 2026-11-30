@@ -1,3 +1,46 @@
+# Quick Jira Log V1.43.0 — Daily, Weekly & Monthly Logwork Reminders
+
+## Nội dung nâng cấp
+
+| Lựa chọn radio | Lịch gửi theo giờ Việt Nam |
+| --- | --- |
+| Hằng ngày (mặc định) | 17:30 mỗi ngày, gồm cuối tuần/ngày lễ |
+| Hằng tuần | 17:30 Thứ Sáu, không gửi hằng ngày |
+| Hằng tháng | 17:30 ngày cuối cùng tháng, không gửi hằng ngày/hằng tuần |
+
+- Mỗi thiết bị chỉ lưu một lịch. Thiết bị đang bật đổi radio sẽ tự lưu lên Supabase; trong lúc lưu khóa điều khiển, báo kết quả bằng toast. Lỗi sẽ trả radio về lịch đã lưu trước đó. Thiết bị đang tắt lưu lựa chọn trên trình duyệt theo tài khoản; lần bật tiếp theo gửi lựa chọn lên server.
+- Thiết bị đã bật ở bản cũ chuyển sang Hằng ngày sau migration, theo mặc định mới Boss yêu cầu; không tạo lại VAPID/subscription. Người dùng có thể chọn lại tuần/tháng.
+- Giữ công tắc theo màu chủ đề, một hàng nhãn → Gửi thử → công tắc, trượt ngay/mờ trong lúc xử lý và toast xác nhận; cập nhật modal giới thiệu ba lịch.
+- Server dùng ngày/giờ từ database, Asia/Ho_Chi_Minh. Một campaign theo ngày và unique(endpoint_hash, reminder_date) chung cho cả ba loại lịch; Thứ Sáu trùng cuối tháng vẫn chỉ một lượt nhắc theo lịch thiết bị đã chọn. Gửi thử là thao tác riêng, không tính là lượt nhắc theo lịch.
+- Đổi lịch hủy các lượt pending/leased cũ và verify kiểm tra lại loại lịch trước gửi. Đã có lượt cùng ngày thì không tạo lượt thứ hai khi đổi lịch. Lịch bật/đổi sau 17:30 có hiệu lực từ lần đến hạn tiếp theo, không gửi bù mốc đã qua.
+- Cron mỗi phút hiện có được giữ nguyên, không tạo thêm ba cron. Job còn tên qjl-month-end-logwork-reminders để nâng cấp tương thích; nội dung RPC mới xử lý ba lịch.
+- Nội dung thông báo phân biệt nhắc ngày/tuần/tháng; bấm vẫn mở Lịch worklog của tháng tương ứng. Queue hết hạn lúc 00:00 ngày kế tiếp; TTL tối đa 6 giờ, không vượt hạn queue.
+
+## Nâng cấp từ V1.42.2 (cần migration 003)
+
+1. Để tránh lịch thay đổi giữa lúc triển khai, tạm đặt PUSH_REMINDERS_ENABLED=false và redeploy bản hiện tại.
+2. Supabase → SQL Editor: chạy **migrations/003_push_reminder_schedules.sql** (TXT migration V1.43.0 đính kèm có nội dung giống hệt). Không chạy lại 001/002, không reset dữ liệu, không tạo thêm Cron.
+3. Deploy đầy đủ source V1.43.0, giữ URL, khóa Supabase/VAPID, PUSH_CRON_SECRET và Vault. Đặt PUSH_REMINDERS_ENABLED=true rồi redeploy nếu đang tắt.
+4. Mở/cập nhật PWA, vào Cài đặt → Nhắc nhở logwork; kiểm tra Hằng ngày mặc định, chọn tuần/tháng nếu muốn và bấm Gửi thử. Thiết bị chưa bật vẫn phải cấp quyền/đăng ký.
+
+Thiết bị đang dùng app cũ nên cập nhật app để nhìn thấy đúng lịch mới. App V1.43.0 kiểm tra phiên bản schema, chưa có migration 003 sẽ báo cần cấu hình thay vì đăng ký giả. Mặc định mới áp dụng từ mốc 17:30 phù hợp tiếp theo sau migration. Migration có transaction và chạy lại được, không reset lựa chọn đã lưu khi chạy lại.
+
+Cài mới: chạy 001 → 003; cấu hình môi trường/Vault và chạy 002 để tạo Cron. Xem PUSH-SETUP.md cho hướng dẫn đầy đủ. Không cần thêm biến môi trường/dependency mới. Rollback giao diện về V1.42.x không tự hoàn nguyên schema/lịch; muốn giữ tháng, chọn Hằng tháng trước khi rollback hoặc tạm tắt PUSH_REMINDERS_ENABLED.
+
+## Kiểm thử và giới hạn
+
+- npm ci và npm test: đạt toàn bộ hồi quy, API/UI/worker và SQL thực trong PostgreSQL WASM (PGlite).
+- SQL mới: migration nâng cấp/chạy lại giữ dữ liệu, mặc định ngày, 17:30 VN, tháng 28/29/30/31 ngày, Thứ Sáu trùng cuối tháng, dedup theo thiết bị/ngày, đổi lịch hủy lease, không gửi bù, owner/quyền server.
+- UI: mặc định ngày, chọn tuần/tháng, đọc lại từ server, lưu lỗi rollback, giữ công tắc/toast. API kiểm tra ba giá trị hợp lệ, owner và Origin; client không được truyền thời gian của cron. Worker dùng tag theo ngày cho cả ba lịch.
+- Chưa chạy migration/Supabase/Cron production, chưa push GitHub/deploy bản này và chưa nghiệm thu giao diện iPhone thật. Browser fixture tùy chọn cần Playwright/Chromium; môi trường hiện tại thiếu executable Chromium.
+- Unique campaign ngăn chạy cả ba lịch hoặc tạo trùng khi tick lặp. Web Push vẫn có giới hạn mạng/hệ điều hành và retry khi mất phản hồi; không cam kết exactly-once hiển thị. Thiết bị có nhiều trình duyệt/đăng ký khác nhau có thể nhận theo từng đăng ký đã bật.
+
+## Phiên bản kế tiếp (đề xuất)
+
+V1.43.1 — Notification Diagnostics & Device Management: xem/quản lý thiết bị và chẩn đoán lịch nhắc. Chưa triển khai.
+
+---
+
 # Quick Jira Log V1.42.2 — Theme-Aware Push Toggle & Instant Feedback
 
 ## Nội dung nâng cấp
