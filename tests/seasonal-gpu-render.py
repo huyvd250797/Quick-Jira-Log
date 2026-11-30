@@ -37,12 +37,22 @@ def uniform(name,value):u1(loc(program,name.encode()),value)
 v=(c.c_float*8)(-1,-1,1,-1,-1,1,1,1);a=gl('glGetAttribLocation',integer,[c.c_uint,c.c_char_p])(program,b'vertex');gl('glEnableVertexAttribArray',None,[c.c_uint])(a);gl('glVertexAttribPointer',None,[c.c_uint,integer,c.c_uint,c.c_ubyte,integer,ptr])(a,2,0x1406,0,0,v)
 t= c.c_uint();gl('glGenTextures',None,[integer,ptr])(1,c.byref(t));gl('glBindTexture',None,[c.c_uint,c.c_uint])(0x0DE1,t)
 for key,value in [(0x2801,0x2601),(0x2800,0x2601),(0x2802,0x812F),(0x2803,0x812F)]: gl('glTexParameteri',None,[c.c_uint,c.c_uint,integer])(0x0DE1,key,value)
+active=gl('glActiveTexture',None,[c.c_uint])
+light=c.c_uint();gl('glGenTextures',None,[integer,ptr])(1,c.byref(light));active(0x84C1);gl('glBindTexture',None,[c.c_uint,c.c_uint])(0x0DE1,light)
+for key,value in [(0x2801,0x2601),(0x2800,0x2601),(0x2802,0x812F),(0x2803,0x812F)]: gl('glTexParameteri',None,[c.c_uint,c.c_uint,integer])(0x0DE1,key,value)
+ui(loc(program,b'lightImage'),1);active(0x84C0)
 ui(loc(program,b'image'),0);u2(loc(program,b'fit'),1,1)
 output=Path('/tmp/qjl1405-qa');output.mkdir(exist_ok=True)
-for theme,kind,scene in [('national',6,-1),('womensday',7,0),('vietwomen',7,1),('family',7,2),('hungking',7,3)]:
- im=Image.open(root/('seasonal-collection' if kind==6 else 'seasonal-banners')/(theme+'.webp')).convert('RGBA');data=im.tobytes();gl('glTexImage2D',None,[c.c_uint,integer,integer,integer,integer,integer,c.c_uint,c.c_uint,ptr])(0x0DE1,0,0x1908,im.width,im.height,0,0x1908,0x1401,c.c_char_p(data))
+for theme,kind,scene in [('vacation',1,-1),('april',2,-1),('birthday',3,-1),('moon',4,-1),('halloween',5,-1),('national',6,-1),('womensday',7,0),('vietwomen',7,1),('family',7,2),('hungking',7,3)]:
+ active(0x84C1)
+ lightPath=root/'seasonal-light'/(theme+'.webp')
+ lim=Image.open(lightPath if lightPath.exists() else root/'seasonal-collection/national.webp').convert('RGBA');lightData=lim.tobytes()
+ gl('glTexImage2D',None,[c.c_uint,integer,integer,integer,integer,integer,c.c_uint,c.c_uint,ptr])(0x0DE1,0,0x1908,lim.width,lim.height,0,0x1908,0x1401,c.c_char_p(lightData))
+ active(0x84C0)
+ im=Image.open(root/('seasonal-collection' if kind==6 else 'seasonal-banners' if kind==7 else 'seasonal-art')/(theme+'.webp')).convert('RGBA');data=im.tobytes();gl('glTexImage2D',None,[c.c_uint,integer,integer,integer,integer,integer,c.c_uint,c.c_uint,ptr])(0x0DE1,0,0x1908,im.width,im.height,0,0x1908,0x1401,c.c_char_p(data))
  ui(loc(program,b'kind'),kind);uniform('scene',scene);uniform('variant',0)
  w,h=(136,136) if kind==6 else (408,136);gl('glViewport',None,[integer,integer,integer,integer])(0,0,w,h)
+ means=[]
  for mode in ([0] if kind==6 else [0,1]):
   uniform('lightMode',mode);frames=[]
   for seconds in [0,.8,1.6]:
@@ -50,11 +60,13 @@ for theme,kind,scene in [('national',6,-1),('womensday',7,0),('vietwomen',7,1),(
    pixels=(c.c_ubyte*(w*h*4))();gl('glReadPixels',None,[integer,integer,integer,integer,c.c_uint,c.c_uint,ptr])(0,0,w,h,0x1908,0x1401,pixels)
    raw=bytes(pixels);frames.append(raw)
    Image.frombytes('RGBA',(w,h),raw).transpose(Image.Transpose.FLIP_TOP_BOTTOM).save(output/(theme+'-'+str(mode)+'-'+str(seconds)+'.png'))
+  means.append(sum(frames[0][0::4])+sum(frames[0][1::4])+sum(frames[0][2::4]))
   assert len(set(hashlib.sha256(f).digest() for f in frames))==3,theme+' has no time-driven motion'
   if kind==7:
    # Outside the selected living-object field, source pixels must be identical.
    assert frames[0][0:408*4]==frames[1][0:408*4],theme+' must preserve image boundary'
-  else:
+  elif kind==6:
    assert any(frames[0][i]>200 for i in range(3,len(frames[0]),4)),'Flag disappeared'
    assert any(frames[0][i]==0 for i in range(3,len(frames[0]),4)),'Alpha must not turn black'
-print('PASS: actual GLSL compile/link and 27 GPU frames across 9 scene/mode combinations; timestamp motion and static boundaries verified.')
+ if kind!=6: assert means[1]>means[0]*1.15,theme+' GPU did not switch to pale light asset'
+print('PASS: actual GLSL compile/link and 57 GPU frames across 19 scene/mode combinations with separate light textures; timestamp motion and static boundaries verified.')

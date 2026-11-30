@@ -602,3 +602,6 @@ html[data-theme] #seasonalPreview[data-seasonal="teachers"] .seasonal-photo {
   object-fit: contain;
   object-position: right center;
 }
+
+/* V1.41.2: light artwork is independently authored; dark video fallbacks must never cover it. */
+html[data-theme="light"] .seasonal-scene video.seasonal-surface { visibility:hidden !important; }

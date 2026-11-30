@@ -1,3 +1,58 @@
+# Quick Jira Log V1.41.3 — Daylight Festival Banners
+
+## Nội dung
+
+- Trung thu (light): bỏ mặt trăng, giữ đèn ông sao và cành lá trên nền trời lavender sáng #f3f3fc. Đèn giấy được chiếu sáng tự nhiên, giảm cảm giác phát sáng ban đêm.
+- Rằm tháng Giêng (light): bỏ mặt trăng trên phố Hội, chuyển ánh sáng và phản chiếu mặt nước sang cảnh ban ngày, nền peach ivory #fff0e9. Giữ móc treo trống để lớp đèn lồng động hoạt động như trước.
+- Đã rà ảnh light của 19 chủ đề. Chỉ hai banner nêu trên có mặt trăng cần đổi; Vu Lan và Đoan Ngọ bản light hiện tại không có mặt trăng.
+- Giữ nguyên tất cả asset dark, cặp 20/11, 17 ảnh light còn lại và hệ thống hiệu ứng. Tăng cache PWA V1.41.3 để nhận ảnh mới.
+
+## Nâng cấp và chạy
+
+Baseline: source V1.41.2 vừa bàn giao. Không cần chạy migration mới. Giữ nguyên biến môi trường và dữ liệu, cập nhật đầy đủ source rồi deploy bằng cấu hình Vercel hiện tại. Xác nhận footer V1.41.3, chấp nhận cập nhật PWA khi có thông báo.
+
+Node.js 24.x. Chạy `npm ci`, `npm test`; kiểm tra shader bằng `python3 tests/seasonal-gpu-render.py` (cần Python, Pillow và EGL/GLES). Đây là frontend tĩnh và API Node, không có bước build frontend riêng.
+
+## Kiểm tra và giới hạn
+
+Đã xem trực tiếp hai ảnh mới để xác nhận không còn mặt trăng và nền vẫn hòa tông light. Kiểm thử tự động và GPU được chạy lại trước đóng gói; kết quả chi tiết nằm trong TESTING.md. Đối chiếu toàn bộ ảnh dark và 17 ảnh light không thuộc phạm vi với ZIP V1.41.2. Chưa nghiệm thu browser/PC/iPhone thực hoặc deploy production; giới hạn browser của môi trường trước đó vẫn còn.
+
+## Tiếp theo
+
+V1.41.4 — Work Holiday Settings: đề xuất cấu hình ngày nghỉ riêng, chưa triển khai. Ưu tiên nghiệm thu banner sáng/tối trên bản này trước.
+
+---
+
+# Quick Jira Log V1.41.2 — Light Mode Banner Harmony
+
+## Nội dung
+
+- Bổ sung 19 ảnh banner light riêng, nền pastel theo mã màu light của từng chủ đề. Banner Tết đổi từ nền đỏ tối sang hồng kem; các chủ đề còn lại cũng được chỉnh nền, ánh sáng và vùng mép.
+- Giữ nguyên toàn bộ file ảnh dark, video gốc, màu nền/chữ/card và cặp ảnh 20/11. Các họa tiết nhỏ trên thẻ không thuộc phạm vi thay đổi.
+- Chuyển ảnh tĩnh theo data-theme tại trang chính, splash và xem trước. Các chủ đề collection dùng ảnh light độc lập, cùng hệ tọa độ panorama với bản dark.
+- Hiệu ứng WebGL lấy texture light riêng. Khi không có WebGL ở light, dùng ảnh light tĩnh và các lớp CSS đang có; không phát video dark phủ lên ảnh light.
+- Cập nhật service worker cache V1.41.2, lưu sẵn đủ 19 ảnh light để hỗ trợ offline.
+
+## Nâng cấp
+
+Baseline: ZIP V1.41.1 Boss cung cấp. Không cần chạy migration mới. Giữ biến môi trường và dữ liệu hiện tại, cập nhật đầy đủ source rồi triển khai theo cấu hình Vercel đang dùng. Sau deploy, xác nhận footer V1.41.2 và chấp nhận cập nhật PWA nếu có.
+
+## Chạy và kiểm tra
+
+Node.js 24.x. Trong thư mục Quick-Jira-Log, chạy `npm ci` rồi `npm test`. Đây là app HTML/CSS/JS và API Node; không có bước build frontend hoặc script npm run build. Chạy local đầy đủ theo hướng dẫn Vercel/API và biến môi trường trong README.
+
+- `npm test`: đạt toàn bộ bộ kiểm thử hiện có, bao gồm chủ đề, motion, palette, collection, FIFO và lịch ngày nghỉ.
+- `python3 tests/seasonal-gpu-render.py`: đạt biên dịch/link GLSL và 57 frame ở 19 tổ hợp chủ đề/chế độ; test gắn texture light riêng và xác minh ảnh light sáng hơn ảnh dark.
+- Đã xem trực tiếp đủ 19 ảnh light dưới dạng bảng ảnh để kiểm tra màu nền và đối tượng.
+- Đối chiếu ảnh/video gốc và frame GPU dark với baseline để bảo toàn dark mode.
+- Có bài kiểm tra browser `npm run test:light-banners` cho 20 chủ đề ở PC/mobile, nhưng chưa chạy được ở môi trường bàn giao: thiếu Chromium; tải browser không thành công, browser bên ngoài không kết nối được server local. Cần nghiệm thu hình ảnh thực trên PC/iPhone sau deploy; không coi kiểm tra GPU là kiểm tra layout browser.
+
+## Trạng thái và tiếp theo
+
+Đã hoàn thiện source. Chưa push GitHub hoặc deploy production. V1.41.3 — Work Holiday Settings là đề xuất cấu hình ngày nghỉ riêng kế tiếp, chưa triển khai. Nghiệm thu ưu tiên bản này: chuyển light/dark tại từng chủ đề, bật/tắt hiệu ứng, xem splash/xem trước, PC/mobile và offline.
+
+---
+
 # Quick Jira Log V1.41.1 — FIFO Auto Logwork & Holiday Calendar
 
 Sửa phân bổ tự động để Subtask tạo trước trên Jira nằm trước trên dòng thời gian; cân đối giờ còn trống cho đủ 8h/ngày được sử dụng. Tô đỏ ngày nghỉ và hiện tên ngày lễ trong ô lịch tuần/tháng.

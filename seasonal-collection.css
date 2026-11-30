@@ -224,3 +224,6 @@ html:is([data-seasonal="newyear"],[data-seasonal="lantern"],[data-seasonal="wome
 .collection-scene-ready .collection-backdrop { visibility:hidden; }
 /* Keep ambient sunlight above the photographic object animation. */
 .collection-garden-rays, .collection-leaf-shadows { z-index:1; }
+
+/* V1.41.2: one full 3:1 light image uses the same coordinate plane as the dark panel. */
+img.collection-backdrop { object-fit:fill; }
