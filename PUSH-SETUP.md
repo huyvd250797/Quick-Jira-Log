@@ -1,3 +1,9 @@
+# V1.45.1 — giao diện modal
+
+Nâng từ V1.45.0: không cần migration mới, giữ nguyên cấu hình Supabase/VAPID/cron và lịch công ty. Chỉ deploy source mới. Phần bên dưới là lịch sử cài đặt push/lịch công ty.
+
+---
+
 # Cập nhật V1.45.0
 
 Với app đang chạy V1.44.2: chỉ chạy **008_company_work_calendar.sql** trước deploy source mới; nếu đã áp dụng Unicode repair 007 thì giữ nguyên, 008 tiếp nối và cũng dùng ASCII Unicode. Không chạy lại các migration cũ bên dưới. Giữ tất cả VAPID, subscriptions, vault và cron mỗi phút.

@@ -1,3 +1,17 @@
+# Quick Jira Log V1.45.1 — Centered Calendar Management & Summary Modals
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.45.0 | Lịch công ty và nhắc theo ngày làm việc | ZIP baseline Boss cung cấp |
+| V1.45.1 | Modal quản lý lịch riêng, sửa combobox PC, chi tiết Tổng hợp center | Hoàn tất source/kiểm thử tự động; chờ deploy và nghiệm thu trực quan |
+| V1.45.2 | Company Calendar Import & Review — CSV và xem trước | Đề xuất, chưa duyệt/chưa triển khai |
+
+Đề xuất CSV từng mang số V1.45.1 chưa được xây dựng; bản 1.45.1 thực tế là phạm vi giao diện Boss yêu cầu lần này. Không cần migration mới từ V1.45.0.
+
+---
+
+## Lịch sử roadmap
+
 # Quick Jira Log V1.45.0 — Shared Company Calendar & Working-Day Reminders
 
 | Phiên bản | Mục tiêu / chức năng | Dữ liệu / điều kiện hoàn thành | Trạng thái |

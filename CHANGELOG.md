@@ -1,3 +1,12 @@
+# V1.45.1 — Centered Calendar Management & Summary Modals
+
+- Chuyển quản lý lịch công ty sang native dialog độc lập; Settings còn launcher; giữ scroll/focus, header cố định và chỉ cuộn nội dung, dọn dialog khi đăng xuất.
+- Sửa padding/line-height combobox Điều chỉnh để chữ không bị cắt trên PC.
+- Chi tiết Tổng hợp dùng modal giữa màn hình, co theo nội dung; giữ luồng sửa worklog lồng và trạng thái bên dưới.
+- Không thay API/schema/migration/quyền/lịch thông báo. Không cần migration mới.
+
+---
+
 # V1.45.0 — Shared Company Calendar & Working-Day Reminders
 
 - Thêm lịch làm việc chung Supabase, quản trị HuyVD, nghỉ thêm/nghỉ bù/làm bù theo ngày/khoảng; read-only cho người khác; server-side identity + CSRF + service-only RPC/RLS; revision và audit.

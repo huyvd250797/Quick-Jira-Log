@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.45.0';
+const APP_VERSION = '1.45.1';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -3616,7 +3616,7 @@ $('clearAuditHistoryBtn').addEventListener('click', () => {
   renderAuditHistory();
 });
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || window.QuickJiraSeasonalThemes?.previewing || $('seasonalDialog')?.open) return;
+  if (event.key !== 'Escape' || $('companyCalendarDialog')?.open || window.QuickJiraSeasonalThemes?.previewing || $('seasonalDialog')?.open) return;
   if ($('logProgressDialog').open) { event.preventDefault(); if (!state.logProgress?.active) closeLogProgress(); return; }
   if ($('worklogCorrectionDialog').open) {
     event.preventDefault();

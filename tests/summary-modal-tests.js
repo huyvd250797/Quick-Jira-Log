@@ -24,7 +24,7 @@ for(const id of ['logConfirmOverlay','historyOverlay','settingsOverlay'])node(id
 ctx.showSummaryDetail('project',{id:'QA',name:'QA'});node('worklogCorrectionDialog').open=true;document.listeners.keydown(esc);assert.equal(correctionCloses,1);assert(node('summaryDetail').open);assert.equal(plannerCloses,0);
 node('worklogCorrectionDialog').open=false;document.listeners.keydown(esc);assert(node('summaryDetail').open);
 ctx.closeSummaryDetail({restoreFocus:false});assert.equal(state.summary.detail,null);
-console.log('PASS fullscreen summary DOM lifecycle: type/project filters, tabs, no parent scroll, nested correction scroll/focus restoration after list rebuild, X-only Escape policy and cleanup; no API reads/writes used.');
+console.log('PASS centered summary detail DOM lifecycle: type/project filters, tabs, no parent scroll, nested correction scroll/focus restoration after list rebuild, X-only Escape policy and cleanup; no API reads/writes used.');
 (async()=>{
   state.user={username:'boss'};state.summary.seq=0;state.summary.loaded=true;state.summary.mode='month';ctx.renderSummary=()=>{};ctx.historyIsPartial=()=>false;
   let release;const pending=new Promise(r=>release=r);ctx.fetchHistoryRange=async()=>{await pending;return {items:[]};};

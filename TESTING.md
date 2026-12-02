@@ -1,3 +1,13 @@
+# V1.45.1
+
+- `npm test`: bộ hồi quy toàn app, giữ toàn bộ SQL/API tests hiện có.
+- Mở rộng `tests/company-calendar-ui-tests.cjs`: mở native modal, reset cuộn nội dung, focus nút ×, chặn Escape mà không đóng Settings, khôi phục vị trí/nút mở khi đóng, đóng khi logout và bỏ dữ liệu về muộn.
+- `tests/summary-modal-tests.js`: tiếp tục thực thi đúng controller Tổng hợp gốc, nested worklog editor/scroll/focus/tab/bộ lọc/refresh; phần trình bày đổi bằng CSS center/fit-content.
+- HTMLParser xác nhận form quản lý chỉ ở dialog riêng, Settings chỉ có launcher và không trùng ID; node --check source thay đổi đạt.
+- Chưa chạy browser thật vì Chromium executable không có; chưa kiểm tra Supabase/Vercel production hoặc gửi thông báo thật. Bản này không thay database/backend.
+
+---
+
 
 
 - npm test: đạt bộ hồi quy hiện có cùng các test mới.

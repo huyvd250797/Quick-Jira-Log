@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Quick Jira Log" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Quick Jira Log · V1.45.0</title>
+  <title>Quick Jira Log · V1.45.1</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64-v1152.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v1152.png" />
@@ -57,7 +57,7 @@
       <div id="seasonalBootScene" class="seasonal-scene" aria-hidden="true"></div>
       <img class="boot-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" />
       <div class="boot-title">Quick Jira Log</div>
-      <div class="boot-version">V1.45.0</div>
+      <div class="boot-version">V1.45.1</div>
       <div class="boot-spinner" aria-hidden="true"></div>
       <div id="bootMessage" class="boot-message">Đang kiểm tra phiên Jira...</div>
     </div>
@@ -67,7 +67,7 @@
       <div id="seasonalHomeScene" class="seasonal-scene" aria-hidden="true"></div>
       <button id="brandRefreshBtn" class="logo-refresh-btn" type="button" aria-label="Làm mới dữ liệu, giữ phiên hiện tại" title="Làm mới dữ liệu"><img class="brand-icon brand-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" /></button>
       <div class="brand-copy">
-        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.45.0</span></div>
+        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.45.1</span></div>
       </div>
       <div class="brand-actions" aria-label="Thao tác ứng dụng">
         <button id="themeBtn" class="header-icon-btn theme-toggle" type="button" aria-label="Chuyển giao diện tối" title="Dark mode">
@@ -83,7 +83,7 @@
           <span class="header-tool-icon history" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M8 15h2M14 15h2M8 18h2"/></svg></span><span>Lịch</span>
         </button>
         <button id="settingsBtn" class="header-icon-btn hidden" type="button" aria-label="Cài đặt" title="Cài đặt">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.45.06-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.45.06.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.45.16-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.45.16.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
         </button>
       </div>
     </section>
@@ -316,19 +316,8 @@
         </div>
 
         <div id="companyCalendarSection" class="settings-section">
-          <div class="settings-section-title"><h3>Lịch làm việc công ty</h3><span id="companyCalendarAccess" class="settings-status-pill">Chỉ xem</span></div>
-          <p class="company-calendar-help">Giữ nguyên ngày nghỉ lễ mặc định. Điều chỉnh nghỉ thêm/nghỉ bù và làm bù áp dụng chung cho giờ mục tiêu, tự phân bổ và thông báo. Tuần tính T2–CN.</p>
-          <div class="company-calendar-toolbar"><label>Năm <input id="companyCalendarYear" type="number" min="1900" max="2199" /></label><button id="companyCalendarReload" type="button" class="secondary">Tải lại</button></div>
-          <p id="companyCalendarStatus" class="company-calendar-status" role="status" aria-live="polite">Chưa đăng nhập.</p>
-          <form id="companyCalendarForm" class="company-calendar-form" hidden>
-            <label>Từ ngày<input id="companyCalendarStart" type="date" min="1900-01-01" max="2199-12-31" required /></label>
-            <label>Đến ngày<input id="companyCalendarEnd" type="date" min="1900-01-01" max="2199-12-31" required /></label>
-            <label class="company-calendar-wide">Điều chỉnh<select id="companyCalendarKind"><option value="off">Nghỉ thêm / Nghỉ bù</option><option value="working">Làm bù</option><option value="reset">Xóa điều chỉnh, trở về lịch mặc định</option></select></label>
-            <label class="company-calendar-wide">Ghi chú<input id="companyCalendarNote" maxlength="160" placeholder="Ví dụ: Nghỉ bù theo lịch công ty" /></label>
-            <div class="company-calendar-actions company-calendar-wide"><button type="reset" class="secondary">Hủy nhập</button><button id="companyCalendarSave" type="submit" class="primary">Lưu lịch chung</button></div>
-          </form>
-          <ul id="companyCalendarList" class="company-calendar-list" aria-label="Ngày điều chỉnh của công ty"></ul>
-          <details><summary>Ngày nghỉ lễ mặc định (giữ nguyên)</summary><p id="companyCalendarDefaults" class="company-calendar-defaults"></p></details>
+          <div class="settings-section-title"><h3>Lịch làm việc công ty</h3></div>
+          <button id="companyCalendarOpen" type="button" class="secondary" aria-haspopup="dialog" aria-controls="companyCalendarDialog">Quản lý lịch làm việc công ty</button>
         </div>
 
         <div class="settings-section pwa-settings">
@@ -357,6 +346,24 @@
         </div>
       </section>
     </div>
+
+    <dialog id="companyCalendarDialog" aria-labelledby="companyCalendarTitle">
+      <header class="company-calendar-head"><div><h2 id="companyCalendarTitle">Lịch làm việc công ty</h2><span id="companyCalendarAccess" class="settings-status-pill">Chỉ xem</span></div><button id="companyCalendarClose" class="icon-btn" type="button" aria-label="Đóng lịch làm việc công ty">×</button></header>
+      <div id="companyCalendarBody" class="company-calendar-body">
+          <p class="company-calendar-help">Giữ nguyên ngày nghỉ lễ mặc định. Điều chỉnh nghỉ thêm/nghỉ bù và làm bù áp dụng chung cho giờ mục tiêu, tự phân bổ và thông báo. Tuần tính T2–CN.</p>
+          <div class="company-calendar-toolbar"><label>Năm <input id="companyCalendarYear" type="number" min="1900" max="2199" /></label><button id="companyCalendarReload" type="button" class="secondary">Tải lại</button></div>
+          <p id="companyCalendarStatus" class="company-calendar-status" role="status" aria-live="polite">Chưa đăng nhập.</p>
+          <form id="companyCalendarForm" class="company-calendar-form" hidden>
+            <label>Từ ngày<input id="companyCalendarStart" type="date" min="1900-01-01" max="2199-12-31" required /></label>
+            <label>Đến ngày<input id="companyCalendarEnd" type="date" min="1900-01-01" max="2199-12-31" required /></label>
+            <label class="company-calendar-wide">Điều chỉnh<select id="companyCalendarKind"><option value="off">Nghỉ thêm / Nghỉ bù</option><option value="working">Làm bù</option><option value="reset">Xóa điều chỉnh, trở về lịch mặc định</option></select></label>
+            <label class="company-calendar-wide">Ghi chú<input id="companyCalendarNote" maxlength="160" placeholder="Ví dụ: Nghỉ bù theo lịch công ty" /></label>
+            <div class="company-calendar-actions company-calendar-wide"><button type="reset" class="secondary">Hủy nhập</button><button id="companyCalendarSave" type="submit" class="primary">Lưu lịch chung</button></div>
+          </form>
+          <ul id="companyCalendarList" class="company-calendar-list" aria-label="Ngày điều chỉnh của công ty"></ul>
+          <details><summary>Ngày nghỉ lễ mặc định (giữ nguyên)</summary><p id="companyCalendarDefaults" class="company-calendar-defaults"></p></details>
+      </div>
+    </dialog>
 
     <div id="plannerOverlay" class="settings-overlay tool-overlay hidden" aria-hidden="true">
       <div class="settings-backdrop" aria-hidden="true"></div>
@@ -515,7 +522,7 @@
     </nav>
 
     <section id="resultCard" class="result hidden" aria-live="polite"></section>
-    <footer class="app-footer"><div>Quick Jira Log · Version 1.45.0 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
+    <footer class="app-footer"><div>Quick Jira Log · Version 1.45.1 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
     <dialog id="appUpdateBanner" class="app-update-modal hidden" aria-labelledby="appUpdateTitle" aria-describedby="appUpdateDescription">
       <div class="app-update-copy"><h2 id="appUpdateTitle">Có phiên bản Quick Jira Log mới</h2><p id="appUpdateDescription">Cập nhật để dùng phiên bản mới nhất. Ứng dụng sẽ tải lại sau khi cập nhật.</p></div>
       <p id="appUpdateStatus" class="app-update-status" role="status" aria-live="polite"></p>
