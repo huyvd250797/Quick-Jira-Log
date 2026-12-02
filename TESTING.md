@@ -1,3 +1,12 @@
+# V1.45.2 — date presentation
+
+- `npm test`: giữ bộ hồi quy toàn app và thêm `tests/date-fields-tests.cjs`.
+- Test parser/formatter thật và production controller qua DOM fixture: ISO/DDMM, không đảo ngày/tháng, năm nhuận và giới hạn ngày, min/max, giây datetime, picker/change, `.value`/`.valueAsDate`, disable, reset, chặn submit sai, label/trường động và không enhance trùng.
+- Native controls gốc vẫn giữ ID cho contract; khi kiểm tra UI bằng trình duyệt, thao tác ô `#<id>-display` với chuỗi DD/MM/YYYY hoặc dùng biểu tượng lịch. Đọc giá trị API/model bằng `#<id>` (ISO), không gõ chuỗi hiển thị vào input native ẩn.
+- Chưa chạy kiểm thử trực quan browser do thiếu Chromium thực thi, chưa deploy hay xác minh thiết bị thật. Chỉ dùng kiểm thử tự động hiện có và fixture, không mô tả mock là production.
+
+---
+
 # V1.45.1
 
 - `npm test`: bộ hồi quy toàn app, giữ toàn bộ SQL/API tests hiện có.

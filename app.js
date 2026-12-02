@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.45.1';
+const APP_VERSION = '1.45.2';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1769,7 +1769,7 @@ function showFieldError(input, message = '') {
     error.id = id;
     error.className = 'field-error hidden';
     error.setAttribute('aria-live', 'polite');
-    (input.closest('.duration-stepper') || input).after(error);
+    (input.closest('.duration-stepper') || input.closest('.qjl-date-control') || input).after(error);
     input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), id].filter(Boolean).join(' '));
   }
   error.textContent = message;

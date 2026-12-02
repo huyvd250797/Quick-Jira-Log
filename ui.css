@@ -101,7 +101,7 @@ textarea { line-height: 1.5; }
 .history-retry-btn { margin-left: 12px; min-height: 36px; padding: 7px 12px; }
 #historyOverlay .history-toolbar label, #historyOverlay .history-search-btn { font-size: 13px; }
 #historyOverlay .calendar-date-field { flex: 0 1 154px; width: 154px; }
-.calendar-date-field > span { font-size: 12px; }
+.calendar-date-field > span:not(.qjl-date-control) { font-size: 12px; }
 .calendar-period-heading strong { font-size: 13px; font-weight: 650; }
 .calendar-mode-switch button, .calendar-today-btn { font-size: 13px; font-weight: 650; }
 .calendar-week-summary > span { font-size: 12px; }
@@ -188,7 +188,7 @@ body:has(.log-progress-panel:not(.hidden)) .toast { bottom: 200px; }
   #historyOverlay .calendar-controls { display: grid; grid-template-columns: 1fr; gap: 5px; padding-bottom: 6px; }
   #calendarControls .calendar-navigation { justify-content: flex-start; align-items: center; padding: 0; gap: 5px; }
   #calendarControls .calendar-date-field { width: 150px; flex: 0 1 150px; }
-  #calendarControls .calendar-date-field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #calendarControls .calendar-date-field > span:not(.qjl-date-control) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #calendarControls .calendar-date-field input { min-height: 40px; height: 40px; padding: 5px 7px; font-size: 16px; }
   .calendar-nav-btn, .calendar-today-btn { height: 40px; min-width: 36px; padding: 0 8px; }
   .calendar-today-btn { font-size: 12px; white-space: nowrap; }
@@ -236,7 +236,7 @@ body:has(.log-progress-panel:not(.hidden)) .toast { bottom: 200px; }
 .week-worklog-block > span { font-weight: 500; }
 .week-worklog-block small { font-weight: 400; }
 #bulkCard .bulk-time-field > span:first-child,
-#bulkCard .bulk-header-date > span,
+#bulkCard .bulk-header-date > span:not(.qjl-date-control),
 #bulkCard .bulk-redistribute-btn,
 #worklogCard .worklog-primary-fields > label { font-size: 13px; font-weight: 650; }
 #worklogCard .selected-issue-summary { font-size: 14px; font-weight: 500; }
@@ -270,7 +270,7 @@ body:has(.log-progress-panel:not(.hidden)) .toast { bottom: 200px; }
 @media (max-width: 899px) {
   #bulkCard.mobile-bottom-sheet .bulk-header-controls { display: grid; grid-template-columns: 154px minmax(0, 1fr); align-items: end; }
   #bulkCard.mobile-bottom-sheet .bulk-header-date { width: 154px; min-width: 154px; }
-  #bulkCard.mobile-bottom-sheet .bulk-header-date > span { white-space: nowrap; font-size: 12px; }
+  #bulkCard.mobile-bottom-sheet .bulk-header-date > span:not(.qjl-date-control) { white-space: nowrap; font-size: 12px; }
   #bulkCard.mobile-bottom-sheet .bulk-header-date input { font-size: 16px; padding: 8px; }
   #bulkCard.mobile-bottom-sheet .bulk-title-meta { min-width: 0; }
   #bulkCard.mobile-bottom-sheet .bulk-title-meta .work-hours-pill { display: none; }

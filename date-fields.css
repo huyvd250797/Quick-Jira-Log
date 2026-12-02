@@ -1,0 +1,17 @@
+/* Native pickers remain available; editable date text is always day/month/year. */
+.qjl-date-control{position:relative;display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.qjl-date-control>.qjl-date-display{width:100%;min-width:0;box-sizing:border-box;padding-right:46px!important;font-variant-numeric:tabular-nums}
+.qjl-date-control>.qjl-date-picker{position:absolute;inset:0 0 0 auto;width:44px;min-width:44px;height:100%;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:var(--muted);display:grid;place-items:center;z-index:1}
+.qjl-date-control>input.qjl-date-native{position:absolute!important;inset:0 0 0 auto!important;inline-size:44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:100%!important;min-height:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;z-index:2;cursor:pointer}
+.qjl-date-control>input.qjl-date-native:disabled,.qjl-date-control>input.qjl-date-native[readonly]{pointer-events:none}
+.qjl-date-native::-webkit-datetime-edit{display:none}
+.qjl-date-native::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;opacity:0}
+.qjl-date-control.is-invalid>.qjl-date-display{border-color:var(--danger,#d14343)}
+.qjl-date-control>.qjl-date-picker:focus-visible{outline:2px solid var(--primary);outline-offset:-4px;border-radius:8px}
+.qjl-date-control>.qjl-date-display:disabled{cursor:not-allowed}
+@media(max-width:899px){.qjl-date-control>.qjl-date-display{font-size:16px!important}}
+.summary-date-label>.qjl-date-control{width:162px}
+#calendarControls .calendar-date-field{min-width:154px;flex-basis:154px}
+#worklogForm .qjl-date-control>.qjl-date-display{background-color:var(--qjl-surface);border-color:var(--line);color:var(--text)}
+#worklogForm .qjl-date-control>.qjl-date-display:focus{outline:2px solid var(--qjl-focus);outline-offset:1px}
+@media(max-width:899px){.summary-date-label>.qjl-date-control{width:100%}}

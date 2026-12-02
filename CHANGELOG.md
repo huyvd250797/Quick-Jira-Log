@@ -1,3 +1,12 @@
+# V1.45.2 — Day-Month-Year Datepickers
+
+- Đồng nhất ô ngày thành DD/MM/YYYY bằng lớp trình bày chung; date/time dùng DD/MM/YYYY HH:mm, giữ giây khi có.
+- Giữ native calendar và ISO value/ID/name, form validation/min/max/disabled/readonly/reset và cập nhật bằng code; tự nhận trường date động.
+- Giữ bộ chọn tuần dạng khoảng ngày; sửa selector nhãn để wrapper không bị ẩn trên mobile/calendar fullscreen.
+- Không thay API/backend/migration/dữ liệu/lịch thông báo. Không cần migration mới.
+
+---
+
 # V1.45.1 — Centered Calendar Management & Summary Modals
 
 - Chuyển quản lý lịch công ty sang native dialog độc lập; Settings còn launcher; giữ scroll/focus, header cố định và chỉ cuộn nội dung, dọn dialog khi đăng xuất.

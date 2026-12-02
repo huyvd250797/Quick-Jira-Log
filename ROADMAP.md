@@ -1,3 +1,17 @@
+# Quick Jira Log V1.45.2 — Day-Month-Year Datepickers
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.45.1 | Modal center quản lý lịch và chi tiết Tổng hợp | ZIP baseline Boss cung cấp |
+| V1.45.2 | Ô ngày DD/MM/YYYY, native picker + ISO contract, validation/đồng bộ trường động | Hoàn tất source/kiểm thử tự động; chờ deploy/nghiệm thu PC/iPhone |
+| V1.45.3 | Company Calendar Import & Review | Đề xuất CSV và xem trước, chưa triển khai |
+
+Đề xuất import trước đó chưa được duyệt; V1.45.2 thực tế là phạm vi ngày/tháng Boss yêu cầu. Không cần migration mới.
+
+---
+
+## Lịch sử
+
 # Quick Jira Log V1.45.1 — Centered Calendar Management & Summary Modals
 
 | Phiên bản | Nội dung | Trạng thái |

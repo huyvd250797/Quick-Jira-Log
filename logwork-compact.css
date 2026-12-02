@@ -70,7 +70,7 @@ body.desktop-editor-open #bulkCard .bulk-capacity-card { grid-column:2; grid-row
   #bulkCard.mobile-bottom-sheet .bulk-title h2 { font-size:18px; }
   #bulkCard.mobile-bottom-sheet .bulk-header-controls { display:flex; align-items:flex-end; gap:12px; }
   #bulkCard.mobile-bottom-sheet .bulk-header-date { width:170px; min-width:0; flex:0 1 170px; }
-  #bulkCard.mobile-bottom-sheet .bulk-header-date > span { font-size:11px; }
+  #bulkCard.mobile-bottom-sheet .bulk-header-date > span:not(.qjl-date-control) { font-size:11px; }
   #bulkCard.mobile-bottom-sheet .bulk-header-date input { font-size:16px; }
   #bulkCard.mobile-bottom-sheet .bulk-capacity-card { padding:8px 10px; gap:4px 10px; }
   #bulkCard.mobile-bottom-sheet .bulk-item { padding:12px; gap:10px; }
@@ -87,7 +87,7 @@ body.desktop-editor-open #bulkCard .bulk-capacity-card { grid-column:2; grid-row
   #bulkCard.mobile-bottom-sheet .bulk-title { grid-column:1; margin:0; }
   #bulkCard.mobile-bottom-sheet .bulk-header-controls { grid-column:1; margin:0; }
   #bulkCard.mobile-bottom-sheet .bulk-capacity-card { grid-column:2; grid-row:1/span 2; align-self:center; }
-  #bulkCard.mobile-bottom-sheet .bulk-header-date > span { display:none; }
+  #bulkCard.mobile-bottom-sheet .bulk-header-date > span:not(.qjl-date-control) { display:none; }
 }
 /* Worklogs remain above the transparent half-hour hit areas. No layout or scale changes on press. */
 #historyOverlay .calendar-time-slot { position:absolute; left:0; width:100%; min-height:0; margin:0; padding:0; z-index:0; border:0; border-radius:5px; background:transparent; color:var(--primary); box-shadow:none; cursor:crosshair; touch-action:pan-x pan-y; -webkit-tap-highlight-color:transparent; transition:background 140ms ease,box-shadow 140ms ease; }
@@ -134,7 +134,7 @@ html[data-theme="dark"] #singleCapacityCard.is-weekend { background:#262238; bor
 .log-weekday { color:var(--primary); font-size:11px; font-weight:600; margin-left:6px; white-space:nowrap; }
 #bulkCard .bulk-header-date { width:195px; }
 #bulkCard.mobile-bottom-sheet .bulk-header-date { flex-basis:195px; width:195px; }
-#bulkCard .bulk-header-date > span { display:flex; align-items:center; justify-content:space-between; }
+#bulkCard .bulk-header-date > span:not(.qjl-date-control) { display:flex; align-items:center; justify-content:space-between; }
 #historyOverlay .week-day-heading.is-weekend { background-color:#f2effa; }
 #historyOverlay .week-day-column.is-weekend { background-color:#f8f6fc; }
 html[data-theme="dark"] #historyOverlay .week-day-heading.is-weekend { background-color:#29263b; }
@@ -146,4 +146,4 @@ html[data-theme="dark"] #historyOverlay .week-day-column.is-weekend { background
 #historyOverlay .calendar-time-slot.is-invalid > span { opacity:1; }
 
 #historyOverlay .week-day-heading.is-weekend > i { display:none; }
-#bulkCard.mobile-bottom-sheet .bulk-header-date > span { display:flex; }
+#bulkCard.mobile-bottom-sheet .bulk-header-date > span:not(.qjl-date-control) { display:flex; }
