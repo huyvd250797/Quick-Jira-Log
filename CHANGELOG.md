@@ -1,3 +1,45 @@
+# Quick Jira Log V1.44.2 — Fullscreen Summary Details & Distribution Tabs
+
+## Nội dung nâng cấp
+
+- Bấm dự án/Sub-task Type mở native dialog chi tiết toàn màn hình trên PC/mobile, không chèn thêm danh sách dưới biểu đồ và không scrollIntoView màn Tổng hợp.
+- Header chi tiết gồm kỳ thống kê, tên nhóm, số worklog, tổng giờ và nút ×; header đứng yên, danh sách dài cuộn trong body riêng. Dữ liệu lọc từ kết quả Tổng hợp đang có, không gọi Jira thêm chỉ để mở chi tiết.
+- Màn Tổng hợp bên dưới được khóa tương tác và cuộn. Đóng chi tiết khôi phục vị trí cuộn, kỳ, dự án và tab đang chọn; focus trở lại dòng đã mở nếu còn tồn tại.
+- Bấm worklog mở form xem/sửa native hiện có phía trên chi tiết. Đóng form giữ vị trí danh sách và focus đúng worklog, kể cả danh sách được dựng lại sau lưu; nếu worklog không còn trong nhóm thì focus nút đóng chi tiết.
+- Sau sửa, luồng tải lại hiện có vẫn chạy; giữ dữ liệu/layout Tổng hợp đã hiển thị trong lúc cập nhật thay vì xóa và làm co vùng cuộn. Chi tiết có trạng thái đang cập nhật hoặc lỗi tải lại, không coi dữ liệu cũ là dữ liệu mới.
+- Tổng hợp và chi tiết chỉ đóng bằng × trong thao tác người dùng thông thường. Không đóng khi bấm nền hoặc Escape. Escape trong form sửa vẫn chỉ đóng form như trước. Chuyển công cụ/đăng xuất/dọn phiên vẫn đóng và dọn modal để không giữ nội dung phiên cũ.
+- Thay hai cột dài lệch bằng hai tab **Theo dự án / Theo Sub-task Type**, mỗi tab dùng toàn bộ chiều ngang. Giữ biểu đồ/tỷ trọng, giờ thường/OT/chưa xác nhận và bộ lọc dự án hiện có. Tab hỗ trợ Arrow Left/Right, Home/End và focus bàn phím.
+- Dùng token màu app, responsive và safe area; không tự bật fullscreen của trình duyệt. Không thay API, phép tính tổng, quyền sửa Jira hoặc lịch thông báo.
+
+## Nâng cấp từ ZIP V1.44.1
+
+**Không cần chạy migration mới.** Giữ database, VAPID, cron, biến môi trường và bản sửa encoding 007 nếu đã chạy. Không chạy lại migration cũ. Deploy đầy đủ source V1.44.2 rồi cập nhật app/PWA.
+
+Nếu đã xử lý encoding thông báo trực tiếp trên Supabase bằng 007 ở cuộc trao đổi trước, việc deploy giao diện này không hoàn nguyên thay đổi database đó. SQL trong ZIP là lịch sử của baseline Boss cung cấp, không phải yêu cầu chạy lại.
+
+## Kiểm tra
+
+- npm ci, node --check app.js và npm test đạt bộ hồi quy cùng tests/summary-modal-tests.js. Không có build frontend riêng trong stack này.
+- DOM fixture thực thi controller gốc: 80 worklog, lọc theo dự án/type, tab, khóa nền, mở/đóng lồng form, dựng lại danh sách, khôi phục scroll/focus, giữ bộ lọc, chặn Escape và giữ dữ liệu trong lúc refresh.
+- Toàn bộ kiểm thử API/quyền/giờ thường/OT, thông báo và lịch tháng hiện có vẫn đạt. Các migration, backend và ảnh không thay đổi.
+- Môi trường có Playwright nhưng thiếu executable Chromium; chưa chạy nghiệm thu trực quan native dialog trên PC/iPhone thật. Không báo đã kiểm tra trình duyệt thật. Chưa push GitHub/deploy.
+
+## Chạy local và triển khai
+
+Giải nén vào thư mục Quick-Jira-Log, dùng Node.js 24.x, chạy `npm ci`, `npm test`; riêng phần modal chạy `npm run test:summary-modal`. Dự án dùng frontend tĩnh và API Node; giữ cấu hình Vercel và môi trường của bản đang vận hành. Các hướng dẫn local/API/GitHub/Vercel chi tiết ở README baseline phía dưới.
+
+Để nghiệm thu sau deploy: mở Tổng hợp, chọn một kỳ/dự án, cuộn tới nhóm và mở chi tiết; cuộn danh sách, mở form sửa rồi hủy/lưu; đóng chi tiết để kiểm tra vị trí ban đầu. Thử bấm nền/Escape khi chỉ có Tổng hợp; thử hai tab ở PC/mobile và light/dark. Không tạo worklog mới chỉ để thử giao diện.
+
+Có thể rollback source về V1.44.1 vì bản này không đổi database. Gửi lại ZIP V1.44.2 nếu muốn xây dựng tiếp.
+
+## Phiên bản tiếp theo (đề xuất)
+
+V1.44.3 — Summary Detail Search & Sorting: tìm kiếm và sắp xếp trong modal chi tiết. Chưa triển khai, chờ Boss chọn.
+
+Phần dưới là lịch sử tài liệu baseline.
+
+---
+
 # Quick Jira Log V1.44.1 — Final Month-End Closing Reminders
 
 ## Nâng cấp từ ZIP V1.43.2 Boss cung cấp

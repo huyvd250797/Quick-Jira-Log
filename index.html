@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Quick Jira Log" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Quick Jira Log · V1.44.1</title>
+  <title>Quick Jira Log · V1.44.2</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64-v1152.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v1152.png" />
@@ -56,7 +56,7 @@
       <div id="seasonalBootScene" class="seasonal-scene" aria-hidden="true"></div>
       <img class="boot-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" />
       <div class="boot-title">Quick Jira Log</div>
-      <div class="boot-version">V1.44.1</div>
+      <div class="boot-version">V1.44.2</div>
       <div class="boot-spinner" aria-hidden="true"></div>
       <div id="bootMessage" class="boot-message">Đang kiểm tra phiên Jira...</div>
     </div>
@@ -66,7 +66,7 @@
       <div id="seasonalHomeScene" class="seasonal-scene" aria-hidden="true"></div>
       <button id="brandRefreshBtn" class="logo-refresh-btn" type="button" aria-label="Làm mới dữ liệu, giữ phiên hiện tại" title="Làm mới dữ liệu"><img class="brand-icon brand-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" /></button>
       <div class="brand-copy">
-        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.44.1</span></div>
+        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.44.2</span></div>
       </div>
       <div class="brand-actions" aria-label="Thao tác ứng dụng">
         <button id="themeBtn" class="header-icon-btn theme-toggle" type="button" aria-label="Chuyển giao diện tối" title="Dark mode">
@@ -82,7 +82,7 @@
           <span class="header-tool-icon history" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M8 15h2M14 15h2M8 18h2"/></svg></span><span>Lịch</span>
         </button>
         <button id="settingsBtn" class="header-icon-btn hidden" type="button" aria-label="Cài đặt" title="Cài đặt">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.44.16-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.44.16.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.44.26-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.44.26.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
         </button>
       </div>
     </section>
@@ -342,7 +342,7 @@
     </div>
 
     <div id="plannerOverlay" class="settings-overlay tool-overlay hidden" aria-hidden="true">
-      <div class="settings-backdrop" data-close-planner></div>
+      <div class="settings-backdrop" aria-hidden="true"></div>
       <section class="settings-sheet tool-sheet summary-sheet" role="dialog" aria-modal="true" aria-labelledby="plannerTitle">
         <div class="settings-head summary-head">
           <div><h2 id="plannerTitle">Tổng hợp giờ &amp; Overtime</h2><p>Giờ đã log · Theo dự án và Sub-task Type</p></div>
@@ -365,16 +365,25 @@
             </div>
             <div id="summaryUnknown" class="summary-notice hidden"></div>
             <section class="summary-goal" aria-label="Mục tiêu giờ thường"><div><strong>Mục tiêu giờ thường · Tất cả dự án</strong><span id="summaryGoalText"></span></div><div id="summaryGoalMeter" class="summary-meter" role="progressbar" aria-label="Tiến độ giờ thường" aria-valuemin="0" aria-valuemax="100"><span id="summaryGoalBar"></span></div><p id="summaryGoalHint"></p></section>
+            <div class="summary-distribution-tabs" role="tablist" aria-label="Phân bổ thời gian">
+              <button id="summaryProjectTab" type="button" role="tab" aria-selected="true" aria-controls="summaryProjectPanel">Theo dự án</button>
+              <button id="summaryTypeTab" type="button" role="tab" aria-selected="false" aria-controls="summaryTypePanel" tabindex="-1">Theo Sub-task Type</button>
+            </div>
             <div class="summary-charts">
-              <section class="summary-chart"><div class="summary-chart-head"><h3>Phân bổ theo dự án</h3><span class="summary-legend"><i class="regular"></i>Thường <i class="ot"></i>OT <i class="unknown"></i>Chưa rõ</span></div><div id="summaryProjects"></div></section>
-              <section class="summary-chart"><div class="summary-chart-head"><h3>Phân bổ theo Sub-task Type</h3><small>Tổng giờ · Tỷ trọng</small></div><p id="summaryTypeNotice" class="summary-type-notice"></p><div id="summaryTypes"></div></section>
+              <section id="summaryProjectPanel" class="summary-chart" role="tabpanel" aria-labelledby="summaryProjectTab"><div class="summary-chart-head"><h3>Phân bổ theo dự án</h3><span class="summary-legend"><i class="regular"></i>Thường <i class="ot"></i>OT <i class="unknown"></i>Chưa rõ</span></div><div id="summaryProjects"></div></section>
+              <section id="summaryTypePanel" class="summary-chart" role="tabpanel" aria-labelledby="summaryTypeTab" hidden><div class="summary-chart-head"><h3>Phân bổ theo Sub-task Type</h3><small>Tổng giờ · Tỷ trọng</small></div><p id="summaryTypeNotice" class="summary-type-notice"></p><div id="summaryTypes"></div></section>
             </div>
             <div id="summaryDeficit" class="summary-deficit hidden"></div>
-            <section id="summaryDetail" class="summary-detail hidden" aria-labelledby="summaryDetailTitle"><div class="summary-chart-head"><h3 id="summaryDetailTitle"></h3><button id="summaryCloseDetailBtn" class="text-btn" type="button">Thu gọn</button></div><p id="summaryDetailMeta"></p><div id="summaryDetailList"></div></section>
+
           </div>
         </div>
       </section>
     </div>
+
+    <dialog id="summaryDetail" class="summary-detail-dialog" aria-labelledby="summaryDetailTitle" aria-describedby="summaryDetailMeta">
+      <header class="summary-detail-head"><div><p id="summaryDetailRange" class="summary-detail-range"></p><h2 id="summaryDetailTitle"></h2><p id="summaryDetailMeta"></p><p id="summaryDetailStatus" class="summary-detail-range" role="status" aria-live="polite"></p></div><button id="summaryCloseDetailBtn" class="icon-btn" type="button" aria-label="Đóng chi tiết tổng hợp">×</button></header>
+      <div id="summaryDetailBody" class="summary-detail-body" tabindex="-1"><div id="summaryDetailList"></div></div>
+    </dialog>
 
     <div id="historyOverlay" class="settings-overlay tool-overlay hidden" aria-hidden="true">
       <div class="settings-backdrop" data-close-history></div>
@@ -489,7 +498,7 @@
     </nav>
 
     <section id="resultCard" class="result hidden" aria-live="polite"></section>
-    <footer class="app-footer"><div>Quick Jira Log · Version 1.44.1 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
+    <footer class="app-footer"><div>Quick Jira Log · Version 1.44.2 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
     <dialog id="appUpdateBanner" class="app-update-modal hidden" aria-labelledby="appUpdateTitle" aria-describedby="appUpdateDescription">
       <div class="app-update-copy"><h2 id="appUpdateTitle">Có phiên bản Quick Jira Log mới</h2><p id="appUpdateDescription">Cập nhật để dùng phiên bản mới nhất. Ứng dụng sẽ tải lại sau khi cập nhật.</p></div>
       <p id="appUpdateStatus" class="app-update-status" role="status" aria-live="polite"></p>

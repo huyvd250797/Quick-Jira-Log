@@ -1,5 +1,5 @@
 'use strict';
-self.addEventListener('message',event=>{if(event.data?.type==='QJL_PUSH_CAPABILITY')event.ports?.[0]?.postMessage({push:true,version:'1.44.1'});});
+self.addEventListener('message',event=>{if(event.data?.type==='QJL_PUSH_CAPABILITY')event.ports?.[0]?.postMessage({push:true,version:'1.44.2'});});
 function pushMonth(value){return typeof value==='string'&&/^(20\d{2}|21\d{2})-(0[1-9]|1[0-2])$/.test(value)?value:null;}
 self.addEventListener('push',event=>{
  let data={};try{data=event.data?.json()||{};}catch{}

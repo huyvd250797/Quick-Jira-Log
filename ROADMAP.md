@@ -1,3 +1,15 @@
+# Quick Jira Log V1.44.2 — Fullscreen Summary Details & Distribution Tabs
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.44.1 | Nhắc chốt tháng | Baseline Boss cung cấp |
+| V1.44.2 | Chi tiết Tổng hợp full-screen, X-only dismissal, phân bổ bằng tab và giữ ngữ cảnh sửa | Source và kiểm thử tự động hoàn tất; chờ deploy/nghiệm thu thật |
+| V1.44.3 | Summary Detail Search & Sorting | Đề xuất, chưa triển khai |
+
+Không cần migration mới từ V1.44.1. Phần dưới là lịch sử roadmap.
+
+---
+
 # Quick Jira Log V1.44.1 — Final Month-End Closing Reminders
 
 | Phiên bản | Nội dung | Trạng thái |

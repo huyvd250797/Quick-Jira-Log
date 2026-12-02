@@ -1,0 +1,35 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),Summary=require('../lib/worklog-summary');
+const app=fs.readFileSync(__dirname+'/../app.js','utf8');
+const nodes=new Map();let focused=null,openedItem=null,correctionCloses=0,plannerCloses=0;
+function node(id){if(!nodes.has(id)){const classes=new Set();const n={id,open:false,inert:false,hidden:false,scrollTop:0,scrollLeft:0,textContent:'',attrs:{},dataset:{},style:{},listeners:{},rows:[],isConnected:true,classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x),toggle(x,on){if(on??!classes.has(x))classes.add(x);else classes.delete(x);}},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},getClientRects:()=>[{}],addEventListener(t,f){this.listeners[t]=f;},focus(o){assert(o.preventScroll);focused=this;},showModal(){this.open=true;},close(){this.open=false;},scrollTo(x,y){this.scrollLeft=x;this.scrollTop=y;},querySelector(q){if(q==='.summary-body')return node('summaryBody');return this.rows.find(x=>q.includes('"'+x.dataset.summaryLog+'"'))||null;},querySelectorAll(){return this.rows;}};
+Object.defineProperty(n,'innerHTML',{set(value){this.html=value;for(const r of this.rows)r.isConnected=false;this.rows=[];if(id==='summaryDetailList'){node('summaryDetailBody').scrollTop=0;for(const m of value.matchAll(/<button[^>]*data-summary-key="([^"]*)"[^>]*data-summary-id="([^"]*)"[^>]*data-summary-log="([^"]*)"/g)){const r=node('row-'+Math.random());r.dataset={summaryKey:m[1],summaryId:m[2],summaryLog:m[3]};this.rows.push(r);}}},get(){return this.html||'';}});nodes.set(id,n);}return nodes.get(id);}
+node('plannerOverlay').setAttribute('aria-hidden','false');node('summaryBody').scrollTop=380;node('summaryBody').scrollLeft=7;node('summaryRangeLabel').textContent='Tháng 11/2026';
+const items=Array.from({length:80},(_,i)=>({id:String(i),key:'QA-'+(i+1),project:'QA',date:'2026-11-18',start:'08:00',end:'09:00',minutes:60,timeSpentSeconds:3600,summary:'Task '+i,overtimeKnown:true,overtime:i%2===0,isSubtask:true,subtaskTypeKnown:true,subtaskType:'Testing',subtaskTypeFieldId:'cf',subtaskTypeId:i%2?'2':'1'}));
+const range={start:'2026-11-01',end:'2026-11-30'},state={summary:{items,project:'QA',detail:null}};
+const document={activeElement:node('chartOrigin'),documentElement:node('html'),body:node('body'),listeners:{},addEventListener(t,f){this.listeners[t]=f;}};
+const ctx={state,document,window:{},$:node,QuickJiraSummary:Summary,summaryRange:()=>range,vietnamToday:()=> '2026-11-30',summaryDateLabel:x=>x,summaryDuration:n=>n+'s',escapeHtml:x=>String(x),requestAnimationFrame:f=>f(),openCorrection:item=>openedItem=item,listenCorrectionGestures(){},correctionBackground:null,correctionTouch:null,clearUiAnimation(){},correctionMotionSeq:0,correctionMotion:null,correctionSheetDrag:null,correctionPanelHome:{append(){}},correctionCloseJob:null,closeCorrection(){correctionCloses++;},closePlanner(){plannerCloses++;}};
+vm.createContext(ctx);vm.runInContext(app.slice(app.indexOf('let summaryDetailOrigin=null;'),app.indexOf('function changeSummaryPeriod(')),ctx);
+ctx.selectSummaryDistribution('type');assert.equal(node('summaryProjectPanel').hidden,true);assert.equal(node('summaryTypeTab').getAttribute('aria-selected'),'true');
+ctx.showSummaryDetail('type',{id:'type:cf:1',name:'Testing'});assert(node('summaryDetail').open);assert(node('plannerOverlay').inert);assert.equal(node('summaryDetailList').rows.length,40);assert.equal(node('summaryBody').scrollTop,380);assert.equal(focused,node('summaryCloseDetailBtn'));
+node('summaryDetailBody').scrollTop=250;const row=node('summaryDetailList').rows[10];document.activeElement=row;row.listeners.click();assert(openedItem);assert.equal(openedItem.id,row.dataset.summaryId);
+// Use real correction background and close code while the detail list is rebuilt.
+vm.runInContext(app.slice(app.indexOf('function lockCorrectionBackground()'),app.indexOf('function animateCorrection(')),ctx);
+vm.runInContext(app.slice(app.indexOf('function finishCorrectionClose('),app.indexOf('function closeCorrection(')),ctx);
+ctx.lockCorrectionBackground();node('worklogCorrectionDialog').open=true;ctx.renderSummaryDetail(Summary.aggregate(items,range,'QA','2026-11-30'));assert(!row.isConnected);assert.equal(node('summaryDetailBody').scrollTop,250);
+const job={restoreFocus:true,source:row,resolve(){}};ctx.correctionCloseJob=job;ctx.finishCorrectionClose(job);assert(node('summaryDetail').open);assert.equal(node('summaryDetailBody').scrollTop,250);assert.equal(focused.dataset.summaryId,row.dataset.summaryId);assert.notEqual(focused,row);assert(node('plannerOverlay').inert);
+ctx.closeSummaryDetail();assert(!node('summaryDetail').open);assert(!node('plannerOverlay').inert);assert.equal(node('summaryBody').scrollTop,380);assert.equal(node('summaryBody').scrollLeft,7);assert.equal(state.summary.project,'QA');assert.equal(node('summaryTypeTab').getAttribute('aria-selected'),'true');assert.equal(focused,node('chartOrigin'));
+const keyStart=app.indexOf("document.addEventListener('keydown', event => {\n  if (event.key !== 'Escape'");vm.runInContext(app.slice(keyStart,app.indexOf('\n});',keyStart)+4),ctx);
+for(const id of ['logConfirmOverlay','historyOverlay','settingsOverlay'])node(id).classList.add('hidden');let prevented=0;const esc={key:'Escape',preventDefault(){prevented++;},stopImmediatePropagation(){}};document.listeners.keydown(esc);assert.equal(plannerCloses,0);assert.equal(prevented,1);
+ctx.showSummaryDetail('project',{id:'QA',name:'QA'});node('worklogCorrectionDialog').open=true;document.listeners.keydown(esc);assert.equal(correctionCloses,1);assert(node('summaryDetail').open);assert.equal(plannerCloses,0);
+node('worklogCorrectionDialog').open=false;document.listeners.keydown(esc);assert(node('summaryDetail').open);
+ctx.closeSummaryDetail({restoreFocus:false});assert.equal(state.summary.detail,null);
+console.log('PASS fullscreen summary DOM lifecycle: type/project filters, tabs, no parent scroll, nested correction scroll/focus restoration after list rebuild, X-only Escape policy and cleanup; no API reads/writes used.');
+(async()=>{
+  state.user={username:'boss'};state.summary.seq=0;state.summary.loaded=true;state.summary.mode='month';ctx.renderSummary=()=>{};ctx.historyIsPartial=()=>false;
+  let release;const pending=new Promise(r=>release=r);ctx.fetchHistoryRange=async()=>{await pending;return {items:[]};};
+  ctx.showSummaryDetail('project',{id:'QA',name:'QA'});
+  vm.runInContext(app.slice(app.indexOf('async function loadSummary('),app.indexOf('function renderSummary()')),ctx);
+  const load=ctx.loadSummary({force:true});assert.equal(state.summary.loaded,true,'Keep prior rendered summary while editing refreshes');assert.equal(state.summary.items.length,80,'Do not clear underlying data or collapse its scroll range');assert.equal(state.summary.loading,true);release();await load;
+  console.log('PASS summary refresh retains the underlying dataset/layout while the detail modal is open.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

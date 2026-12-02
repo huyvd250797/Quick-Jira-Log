@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.44.1';
+const APP_VERSION = '1.44.2';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1344,6 +1344,7 @@ function unlockOverlayBody() {
 function closeOverlay(id, { restore = true } = {}) {
   const overlay = $(id);
   if (!overlay || overlay.classList.contains('hidden')) return;
+  if (id === 'plannerOverlay') closeSummaryDetail({restoreFocus:false});
   if (id === 'historyOverlay') rememberHistoryNavigation();
   overlay.setAttribute('aria-hidden', 'true');
   hideAnimated(overlay, () => {
@@ -1414,7 +1415,9 @@ async function loadSummary({ force = false } = {}) {
   if (!state.user) return;
   const summary = state.summary, sequence = ++summary.seq, user = state.user;
   const range = summaryRange();
-  summary.loading = true; summary.loaded = false; summary.error = ''; summary.partial = false; summary.typeNotice = ''; summary.items = [];
+  const retainDetail=$('summaryDetail').open&&summary.loaded;
+  summary.loading = true; if(!retainDetail){summary.loaded=false;summary.items=[];} summary.error = ''; summary.partial = false; summary.typeNotice = '';
+  $('summaryDetailStatus').textContent=retainDetail?'Đang cập nhật dữ liệu từ Jira…':'';
   renderSummary();
   const parts = QuickJiraSummary.chunks(range), collected = [];
   let cursor = 0, completed = 0;
@@ -1458,12 +1461,14 @@ function renderSummary() {
   $('summaryRangeLabel').textContent = `${summary.mode === 'week' ? 'Tuần' : 'Tháng'} · ${summaryDateLabel(range.start)} – ${summaryDateLabel(range.end)} · Giờ Việt Nam`;
   $('summaryRefreshBtn').disabled = summary.loading;
   $('summaryProject').disabled = summary.loading || !summary.loaded;
-  $('summaryContent').classList.toggle('hidden', summary.loading || !summary.loaded || !!summary.error);
+  const retainedDetail=$('summaryDetail').open&&summary.loaded;
+  $('summaryContent').classList.toggle('hidden', (summary.loading&&!retainedDetail) || !summary.loaded || !!summary.error);
   $('plannerOverlay').querySelector('.summary-body').setAttribute('aria-busy', String(summary.loading));
   const status = $('summaryState');
   status.classList.toggle('is-warning', !!summary.error || summary.partial);
   status.dataset.reportState = summary.loading ? 'loading' : summary.error ? 'error' : summary.partial ? 'partial' : '';
   if (summary.loading) { status.textContent = 'Đang tổng hợp từ Jira…'; return; }
+  if(!summary.loading)$('summaryDetailStatus').textContent=summary.error?'Chưa cập nhật được dữ liệu. Đang hiển thị kết quả trước đó.':'';
   if (summary.error) { status.textContent = `Lỗi tải · ${summary.error} Bấm ↻ để thử lại.`; return; }
   if (!summary.loaded) { status.textContent = ''; return; }
   const all = QuickJiraSummary.aggregate(summary.items, range, '', vietnamToday());
@@ -1510,20 +1515,50 @@ function renderSummary() {
   renderSummaryDetail(data);
 }
 
+let summaryDetailOrigin=null;
+let summaryDistribution='project';
+function selectSummaryDistribution(kind,{focus=false}={}) {
+  summaryDistribution=kind==='type'?'type':'project';
+  for(const [value,id,panel] of [['project','summaryProjectTab','summaryProjectPanel'],['type','summaryTypeTab','summaryTypePanel']]) {
+    const selected=value===summaryDistribution,tab=$(id);
+    tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;$(panel).hidden=!selected;
+    if(selected&&focus)tab.focus({preventScroll:true});
+  }
+}
 function showSummaryDetail(kind, row) {
-  state.summary.detail = { kind, id: row.id, name: row.name };
-  renderSummary();
-  $('summaryDetail').scrollIntoView({ block: 'nearest', behavior: reduceMotionEnabled() ? 'instant' : 'smooth' });
+  const dialog=$('summaryDetail'),planner=$('plannerOverlay'),body=planner.querySelector('.summary-body');
+  if(dialog.open)return;
+  summaryDetailOrigin={kind,id:row.id,source:document.activeElement,top:body.scrollTop,left:body.scrollLeft,inert:planner.inert};
+  state.summary.detail={kind,id:row.id,name:row.name};
+  renderSummaryDetail(QuickJiraSummary.aggregate(state.summary.items,summaryRange(),state.summary.project,vietnamToday()));
+  planner.classList.add('has-summary-detail');planner.inert=true;
+  dialog.showModal();$('summaryDetailBody').scrollTop=0;$('summaryCloseDetailBtn').focus({preventScroll:true});
+}
+function closeSummaryDetail({restoreFocus=true}={}) {
+  const dialog=$('summaryDetail'),origin=summaryDetailOrigin;summaryDetailOrigin=null;state.summary.detail=null;
+  const planner=$('plannerOverlay');planner.inert=origin?.inert??false;planner.classList.remove('has-summary-detail');
+  if(dialog.open)dialog.close();
+  if(!origin)return;
+  const body=planner.querySelector('.summary-body');body.scrollTop=origin.top;body.scrollLeft=origin.left;
+  if(restoreFocus)requestAnimationFrame(()=>{
+    if(dialog.open||planner.getAttribute('aria-hidden')!=='false')return;
+    const data=QuickJiraSummary.aggregate(state.summary.items,summaryRange(),state.summary.project,vietnamToday());
+    const rows=origin.kind==='project'?data.projects:data.types,index=rows.findIndex(row=>row.id===origin.id);
+    const source=origin.source?.isConnected?origin.source:$(origin.kind==='project'?'summaryProjects':'summaryTypes').querySelector(`[data-summary-${origin.kind}="${index}"]`);
+    (source||$('closePlannerBtn')).focus({preventScroll:true});body.scrollTop=origin.top;body.scrollLeft=origin.left;
+  });
 }
 
 function renderSummaryDetail(data) {
   const detail = state.summary.detail;
   const items = detail ? data.items.filter(item => detail.kind === 'project' ? (item.project || item.key.split('-')[0]) === detail.id : QuickJiraSummary.typeOf(item).id === detail.id).sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start)) : [];
-  $('summaryDetail').classList.toggle('hidden', !detail);
-  if (!detail) return;
+  if (!detail) { if($('summaryDetail').open)closeSummaryDetail({restoreFocus:false});return; }
+  const scroll=$('summaryDetailBody').scrollTop;
+  $('summaryDetailRange').textContent=$('summaryRangeLabel').textContent;
   $('summaryDetailTitle').textContent = `${detail.kind === 'project' ? 'Dự án' : 'Sub-task Type'} · ${detail.name}`;
   $('summaryDetailMeta').textContent = `${items.length} worklog · ${summaryDuration(items.reduce((sum, item) => sum + Number(item.timeSpentSeconds ?? item.minutes * 60), 0))}${state.summary.project ? ` · ${state.summary.project}` : ''}`;
-  $('summaryDetailList').innerHTML = items.length ? items.map((item, index) => `<button type="button" class="summary-worklog" data-summary-log="${index}"><span class="summary-log-date">${escapeHtml(summaryDateLabel(item.date))}<small>${escapeHtml(item.start)}–${escapeHtml(item.end)}</small></span><span class="summary-log-copy"><strong>${window.QuickJiraIssueIcons?.html(item)||''}${escapeHtml(item.key)}</strong><span>${escapeHtml(item.summary || item.description || 'Không có mô tả')}</span></span><span class="summary-log-hours"><strong>${escapeHtml(summaryDuration(Number(item.timeSpentSeconds ?? item.minutes * 60)))}</strong>${QuickJiraSummary.classification(item) === 'overtime' ? '<small class="summary-ot-badge">OT</small>' : QuickJiraSummary.classification(item) === 'unknown' ? '<small>Chưa rõ OT</small>' : ''}</span><span aria-hidden="true">›</span></button>`).join('') : '<p class="summary-empty">Không có worklog phù hợp bộ lọc.</p>';
+  $('summaryDetailList').innerHTML = items.length ? items.map((item, index) => `<button type="button" class="summary-worklog" data-summary-key="${escapeHtml(item.key)}" data-summary-id="${escapeHtml(item.id)}" data-summary-log="${index}"><span class="summary-log-date">${escapeHtml(summaryDateLabel(item.date))}<small>${escapeHtml(item.start)}–${escapeHtml(item.end)}</small></span><span class="summary-log-copy"><strong>${window.QuickJiraIssueIcons?.html(item)||''}${escapeHtml(item.key)}</strong><span>${escapeHtml(item.summary || item.description || 'Không có mô tả')}</span></span><span class="summary-log-hours"><strong>${escapeHtml(summaryDuration(Number(item.timeSpentSeconds ?? item.minutes * 60)))}</strong>${QuickJiraSummary.classification(item) === 'overtime' ? '<small class="summary-ot-badge">OT</small>' : QuickJiraSummary.classification(item) === 'unknown' ? '<small>Chưa rõ OT</small>' : ''}</span><span aria-hidden="true">›</span></button>`).join('') : '<p class="summary-empty">Không có worklog phù hợp bộ lọc.</p>';
+  $('summaryDetailBody').scrollTop=scroll;
   $('summaryDetailList').querySelectorAll('[data-summary-log]').forEach(button => button.addEventListener('click', () => openCorrection(items[Number(button.dataset.summaryLog)])));
 }
 
@@ -1547,7 +1582,17 @@ $('summaryDate').addEventListener('change', () => {
   void loadSummary();
 });
 $('summaryProject').addEventListener('change', () => { state.summary.project = $('summaryProject').value; state.summary.detail = null; renderSummary(); });
-$('summaryCloseDetailBtn').addEventListener('click', () => { state.summary.detail = null; renderSummary(); });
+$('summaryCloseDetailBtn').addEventListener('click',()=>closeSummaryDetail());
+$('summaryDetail').addEventListener('cancel',event=>event.preventDefault());
+for(const [kind,id] of [['project','summaryProjectTab'],['type','summaryTypeTab']]) {
+  $(id).addEventListener('click',()=>selectSummaryDistribution(kind));
+  $(id).addEventListener('keydown',event=>{
+    if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) {
+      event.preventDefault();selectSummaryDistribution(event.key==='Home'?'project':event.key==='End'?'type':summaryDistribution==='project'?'type':'project',{focus:true});
+    }
+  });
+}
+selectSummaryDistribution('project');
 
 function resetProjectPalette() {
   state.previousProjectPalette = { ...state.previousProjectPalette, ...state.projectPalette };
@@ -2412,7 +2457,7 @@ function lockCorrectionBackground() {
   listenCorrectionGestures(true);
   if (correctionBackground) return;
   const results = $('historyResults');
-  correctionBackground = { top: results.scrollTop, left: results.scrollLeft, inert: $('historyOverlay').inert, summaryInert: $('plannerOverlay').inert };
+  correctionBackground = { top: results.scrollTop, left: results.scrollLeft, inert: $('historyOverlay').inert, summaryInert: $('plannerOverlay').inert, detailTop:$('summaryDetailBody').scrollTop };
   document.documentElement.classList.add('worklog-details-open');
   document.body.classList.add('worklog-details-open');
   $('historyOverlay').inert = true;
@@ -2429,6 +2474,7 @@ function unlockCorrectionBackground() {
   document.documentElement.classList.remove('worklog-details-open');
   document.body.classList.remove('worklog-details-open');
   $('historyResults').scrollTo(saved.left, saved.top);
+  if($('summaryDetail').open)$('summaryDetailBody').scrollTop=saved.detailTop;
   correctionTouch = null;
 }
 
@@ -2476,7 +2522,8 @@ function finishCorrectionClose(job) {
   if (job.restoreFocus) requestAnimationFrame(() => {
     if (dialog.open) return;
     const source = job.source;
-    const target = source?.isConnected && source.getClientRects().length ? source : !$('plannerOverlay').classList.contains('hidden') ? $('closePlannerBtn') : $('closeHistoryBtn');
+    const summaryTarget=$('summaryDetail').open ? Array.from($('summaryDetailList').querySelectorAll('[data-summary-log]')).find(row=>row.dataset.summaryKey===source?.dataset?.summaryKey&&row.dataset.summaryId===source?.dataset?.summaryId)||$('summaryCloseDetailBtn') : null;
+    const target = summaryTarget || (source?.isConnected && source.getClientRects().length ? source : !$('plannerOverlay').classList.contains('hidden') ? $('closePlannerBtn') : $('closeHistoryBtn'));
     target?.focus({ preventScroll: true });
   });
 }
@@ -3457,7 +3504,7 @@ $('closeSettingsBtn').addEventListener('click', closeSettings);
 document.querySelectorAll('[data-close-settings]').forEach(el => el.addEventListener('click', closeSettings));
 $('closePlannerBtn')?.addEventListener('click', closePlanner);
 $('closeHistoryBtn')?.addEventListener('click', closeHistory);
-document.querySelectorAll('[data-close-planner]').forEach(el => el.addEventListener('click', closePlanner));
+// Summary closes only by its X; backdrop clicks do not dismiss it.
 document.querySelectorAll('[data-close-history]').forEach(el => el.addEventListener('click', closeHistory));
 $('installPwaBtn')?.addEventListener('click', installPwa);
 ['settingsOverlay', 'plannerOverlay', 'historyOverlay'].forEach(id => {
@@ -3573,7 +3620,7 @@ document.addEventListener('keydown', event => {
     closeLogConfirmation(false);
     return;
   }
-  if (!$('plannerOverlay')?.classList.contains('hidden')) return closePlanner();
+  if ($('summaryDetail').open || !$('plannerOverlay')?.classList.contains('hidden')) { event.preventDefault(); return; }
   if (!$('historyOverlay')?.classList.contains('hidden')) {
     if (state.calendarFullscreen) { event.preventDefault(); void exitCalendarFullscreen(); return; }
     return closeHistory();
