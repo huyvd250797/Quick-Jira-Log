@@ -15,7 +15,7 @@ const {config,subscription,hashEndpoint,nextReminder,nextClosingReminder,validCr
  assert.equal(nextReminder(Date.parse('2026-05-01T00:00Z'),'monthly'),'2026-05-29T10:30:00.000Z');
  assert.equal(nextClosingReminder(Date.parse('2026-05-29T10:30Z')),'2026-05-29T14:00:00.000Z');
  assert.equal(nextClosingReminder(Date.parse('2026-05-29T14:00Z')),'2026-06-30T14:00:00.000Z');
- assert.equal(nextReminder(Date.parse('2026-05-30T00:00Z'),'daily'),'2026-05-30T10:30:00.000Z');
+ assert.equal(nextReminder(Date.parse('2026-05-30T00:00Z'),'daily'),'2026-06-01T10:30:00.000Z');
  assert(validCron('Bearer '+env.PUSH_CRON_SECRET,env.PUSH_CRON_SECRET));assert(!validCron('Bearer wrong',env.PUSH_CRON_SECRET));
  let network=0;
  const payload={title:'Nhắc logwork',body:'Kiểm tra logwork',month:'2026-11',tag:'qjl-logwork-2026-11'};
@@ -30,7 +30,7 @@ const {config,subscription,hashEndpoint,nextReminder,nextClosingReminder,validCr
  for(const key of ['sb_secret_new-key','legacy-jwt-key']){
   const repo=require('../lib/push/repository').repository({...cfg,dbKey:key},async(_url,req)=>{assert.equal(req.headers.apikey,key);assert.equal(req.headers.Authorization,key.startsWith('sb_secret_')?undefined:'Bearer '+key);assert.equal(req.redirect,'error');return {ok:true,json:async()=>true};});assert(await repo.rpc('qjl_push_verify',{}));
  }
- const calls=[];const deps={config:()=>cfg,getSession:req=>req.headers.cookie?{username:'Boss'}:null,hit:async()=>({allowed:true}),repository:()=>({rpc:async(name,args)=>{calls.push({name,args});if(name==='qjl_push_state')return {active:false,schedule:'daily',scheduleVersion:4};if(name==='qjl_push_prepare')return 0;if(name==='qjl_push_claim')return [];return {active:true};}}),transport:()=>async()=>201};
+ const calls=[];const deps={config:()=>cfg,getSession:req=>req.headers.cookie?{username:'Boss'}:null,hit:async()=>({allowed:true}),repository:()=>({rpc:async(name,args)=>{calls.push({name,args});if(name==='qjl_calendar_read')return {schemaVersion:1,overrides:[]};if(name==='qjl_push_state')return {active:false,schedule:'daily',scheduleVersion:5};if(name==='qjl_push_prepare')return 0;if(name==='qjl_push_claim')return [];return {active:true};}}),transport:()=>async()=>201};
  const handler=createHandler(deps);
  async function request(action,{method=action==='push-config'?'GET':'POST',origin=cfg.origin,cookie='signed',authorization,body={subscription:sub,endpoint:sub.endpoint}}={}){
   const res={headers:{},setHeader(k,v){this.headers[k]=v;},end(s){this.data=JSON.parse(s);}};await handler({method,query:{action},headers:{origin,cookie,authorization},body},res);return res;
@@ -44,7 +44,7 @@ const {config,subscription,hashEndpoint,nextReminder,nextClosingReminder,validCr
  assert.equal((await request('push-schedule',{origin:'https://evil.example',body:{endpoint:sub.endpoint,schedule:'daily'}})).statusCode,403);
  assert.equal(nextReminder(Date.parse('2027-04-29T10:29:00Z'),'daily'),'2027-04-29T10:30:00.000Z');
  assert.equal(nextReminder(Date.parse('2027-04-30T10:30:00Z'),'weekly'),'2027-05-07T10:30:00.000Z');
- assert.equal(nextReminder(Date.parse('2026-12-31T17:01:00Z'),'daily'),'2027-01-01T10:30:00.000Z');
+ assert.equal(nextReminder(Date.parse('2026-12-31T17:01:00Z'),'daily'),'2027-01-04T10:30:00.000Z');
  const old=calls.length;assert.equal((await request('push-subscribe',{body:{subscription:{...sub,endpoint:'https://127.0.0.1/x'}}})).statusCode,400);assert.equal(calls.length,old);
  assert.equal((await request('push-dispatch',{authorization:'Bearer wrong'})).statusCode,401);
  assert.equal((await request('push-dispatch',{cookie:null,authorization:'Bearer '+cfg.cronSecret,body:{now:'2099-01-01'}})).statusCode,200);assert.equal(calls.find(x=>x.name==='qjl_push_prepare').args,undefined,'Cron cannot supply its own date');

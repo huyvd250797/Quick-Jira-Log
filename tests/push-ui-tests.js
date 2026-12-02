@@ -25,7 +25,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
  assert.equal(permissionCalls,1,'Permission request runs synchronously inside click');await flush();assert.equal(subscribeCalls,1);assert(active);assert.equal(node('pushStatus').textContent,'Đã bật');assert.equal(node('pushToggle').attrs['aria-checked'],'true');assert(!node('testPushBtn').disabled);assert.equal(toasts.at(-1),'Đã bật thông báo trên thiết bị này.');assert.equal(node('pushToggle').attrs['aria-busy'],'false');
  assert.equal(mode,'daily');assert(radios[0].checked);
  const choose=async value=>{for(const r of radios)r.checked=r.value===value;radios.find(r=>r.value===value).listeners.change();await flush();};
- await choose('weekly');assert.equal(mode,'weekly');assert(radios[1].checked);assert.match(node('pushScheduleText').textContent,/Thứ Sáu/);
+ await choose('weekly');assert.equal(mode,'weekly');assert(radios[1].checked);assert.match(node('pushScheduleText').textContent,/ngày làm việc cuối cùng của tuần/);
  await choose('monthly');assert.equal(mode,'monthly');assert(radios[2].checked);await context.QuickJiraPush.refresh();assert(radios[2].checked,'Server mode survives UI refresh');
  failSchedule=true;await choose('daily');assert.equal(mode,'monthly');assert(radios[2].checked,'Failed update rolls radio back');assert.equal(toasts.at(-1),'Schedule save failed');failSchedule=false;
  node('testPushBtn').listeners.click();await flush();assert.match(node('pushHint').textContent,/Đã chuyển/);

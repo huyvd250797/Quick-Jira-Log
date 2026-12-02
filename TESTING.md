@@ -1437,3 +1437,13 @@ Có thể dùng Chromium đã có qua `QJL_CHROMIUM_PATH=/absolute/path/to/chrom
 - `node tests/browser/calendar-regroup.cjs`: thao tác chuột/cảm ứng và kiểm tra thẻ thực tế không che preview hoặc tràn khung trên 4 kích thước.
 - Kết quả phiên này: `npm test`, test bố trí thẻ và kiểm tra cú pháp đạt. Chưa chạy lại test trình duyệt do môi trường chưa có Chromium; không khẳng định đã kiểm thử iPhone thật. Backend/handlers giữ nguyên byte so với V1.19.2.
 
+
+---
+
+V1.45.0 — kiểm thử lịch công ty
+
+- `tests/company-calendar-tests.cjs`: chạy migration 008 hai lần trên PostgreSQL PGlite; so lịch âm/mặc định với source, 36 tháng thường/nhuận, ngày nghỉ nối cuối tuần, T7/CN làm bù, tuần/tháng toàn nghỉ, mục tiêu giờ, tự phân bổ, scope Node độc lập, admin/origin/input, revision conflict, RLS/RPC, nội dung Unicode, dedup 17:30/21:00, chuyển campaign đã hủy sang ngày chốt mới, vô hiệu hóa lease sau đổi lịch và không gửi lại accepted.
+- `tests/company-calendar-ui-tests.cjs`: thực thi controller gốc với DOM/network fixture, đọc/ghi/ẩn form, áp dụng shared state, lỗi kết nối fail-closed và bỏ phản hồi thuộc tài khoản đã đăng xuất.
+- Cập nhật assertion push API/UI để kiểm tra chính sách mới: hằng ngày bỏ ngày nghỉ, tuần không cố định Thứ Sáu; giữ các test SQL lịch sử để kiểm tra đường nâng cấp từ các bản trước.
+- `npm test` chạy toàn bộ hồi quy hiện có và hai tệp mới; không tắt hoặc bỏ qua các test cũ. `node --check` kiểm tra cú pháp các source JS.
+- Không có build frontend riêng. Playwright có nhưng `/usr/lib/chromium/chromium` không có nên chưa kiểm tra trực quan bằng browser thực thi. Chưa kiểm tra Supabase production, Vercel hay push thiết bị thật trong lượt này.

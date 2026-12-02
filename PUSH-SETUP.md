@@ -1,3 +1,13 @@
+# Cập nhật V1.45.0
+
+Với app đang chạy V1.44.2: chỉ chạy **008_company_work_calendar.sql** trước deploy source mới; nếu đã áp dụng Unicode repair 007 thì giữ nguyên, 008 tiếp nối và cũng dùng ASCII Unicode. Không chạy lại các migration cũ bên dưới. Giữ tất cả VAPID, subscriptions, vault và cron mỗi phút.
+
+Thêm biến Vercel `APP_ADMIN_JIRA_USERS=HuyVD`, redeploy. Supabase calendar dùng cùng key server nhưng không phụ thuộc bật/tắt push. Lịch tuần/tháng nay theo ngày làm việc cuối tuần T2–CN/tháng, ngày nghỉ không nhắc; 21:00 cùng ngày chốt tháng cho mọi thiết bị bật. Xem README V1.45.0 để cấu hình lịch và kiểm tra đầy đủ.
+
+Phần bên dưới là hướng dẫn cài lần đầu/lịch sử; app cài lần đầu cần 001 → 002 (cron) → 003 → 004 → 006 → 008. Bỏ 005 vì 006 đã gồm cấu trúc đó. 007 không bắt buộc khi cài mới vì 008 đã sửa các hàm/nội dung thông báo bằng Unicode an toàn.
+
+---
+
 # Quick Jira Log V1.44.1 — Final Month-End Closing Reminders
 
 ## Nâng cấp từ ZIP V1.43.2 Boss cung cấp

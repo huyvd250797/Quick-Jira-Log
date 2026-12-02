@@ -1,3 +1,17 @@
+# Quick Jira Log V1.45.0 — Shared Company Calendar & Working-Day Reminders
+
+| Phiên bản | Mục tiêu / chức năng | Dữ liệu / điều kiện hoàn thành | Trạng thái |
+| --- | --- | --- | --- |
+| V1.44.2 | Tổng hợp full-screen và tab phân bổ | ZIP Boss cung cấp | Baseline |
+| V1.45.0 | Lịch công ty HuyVD quản lý; nghỉ/làm bù; giờ mục tiêu, phân bổ và thông báo dùng ngày làm việc thực | Migration 008, server-only ACL, revision/audit, queue reconciliation; test SQL/UI/regression | Hoàn tất source/kiểm thử tự động; chờ Boss migration/deploy/nghiệm thu thật |
+| V1.45.1 | Company Calendar Import & Review | Đề xuất CSV import + preview/validation; chỉ làm sau bản 1.45.0 được nghiệm thu | Đề xuất, chưa duyệt/chưa triển khai |
+
+V1.44.3 Search & Sorting trước đây chỉ là ý tưởng; không nằm trong phạm vi bản lịch công ty đã được Boss chốt. Không gán trạng thái hoàn tất cho ý tưởng đó.
+
+---
+
+## Lịch sử roadmap
+
 # Quick Jira Log V1.44.2 — Fullscreen Summary Details & Distribution Tabs
 
 | Phiên bản | Nội dung | Trạng thái |

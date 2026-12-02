@@ -8,7 +8,7 @@ window.QuickJiraBatch=(()=>{
   for(const x of rows){let p=by.get(x.key);if(!p){p={key:x.key,allowOverlap:job?.approved?.[x.key]===true,project:x.project,description:x.description,summary:x.summary,date:x.date,segments:[]};by.set(x.key,p);}if(p.date!==x.date)throw Error('Một Subtask không được nằm ở hai ngày khác nhau.');p.segments.push({start:x.start,minutes:QuickJiraDrafts.seconds(x)/60});}
   return [...by.values()].map(p=>({...p,minutes:p.segments.reduce((n,s)=>n+s.minutes,0),segments:p.segments.sort((a,b)=>a.start.localeCompare(b.start))}));
  }
- function update(){if(!job)return;const rows=plans();$('historySummary').textContent=`${rows.length} Subtask nháp · Giờ đã log được khóa`;job.unused=job.allocationDates.filter(date=>!QuickJiraWorkHolidays.isHoliday(date)).reduce((n,date)=>n+P.free([...(job.occupied[date]||[]),...rows.filter(p=>p.date===date).flatMap(p=>p.segments.map(s=>({start:s.start,end:P.time(P.minute(s.start)+s.minutes)})))]).reduce((n,s)=>n+s.end-s.start,0),0);const pending=rows.filter(p=>!job.status[p.key]);$('batchPreviewTitle').textContent=`${pending.length} Subtask chưa log${job.unplaced.length?' · '+job.unplaced.length+' chưa xếp':''}`;
+ function update(){if(!job)return;const rows=plans();$('historySummary').textContent=`${rows.length} Subtask nháp · Giờ đã log được khóa`;job.unused=job.allocationDates.filter(date=>QuickJiraWorkHolidays.isWorkingDay(date)).reduce((n,date)=>n+P.free([...(job.occupied[date]||[]),...rows.filter(p=>p.date===date).flatMap(p=>p.segments.map(s=>({start:s.start,end:P.time(P.minute(s.start)+s.minutes)})))]).reduce((n,s)=>n+s.end-s.start,0),0);const pending=rows.filter(p=>!job.status[p.key]);$('batchPreviewTitle').textContent=`${pending.length} Subtask chưa log${job.unplaced.length?' · '+job.unplaced.length+' chưa xếp':''}`;
   $('batchPreviewState').textContent=[job.auto?'Tự phân bổ: Subtask tạo trước xếp trước · Bù quỹ 8h/ngày':'',job.shiftedDate?'Ngày '+job.sourceDate+' là ngày nghỉ; tự chuyển sang '+job.shiftedDate+' (chưa log).':'',job.skippedDates?.length?'Tự bỏ qua ngày nghỉ: '+job.skippedDates.join(', ')+'. Vẫn kéo tay vào ngày nghỉ được.':'',job.unplaced.length?`${job.unplaced.length} chưa phân bổ: ${job.unplaced.map(x=>x.key+' — '+x.reason).join('; ')}`:'',`${job.reviewDates[0].slice(8,10)}/${job.reviewDates[0].slice(5,7)}–${job.reviewDates.at(-1).slice(8,10)}/${job.reviewDates.at(-1).slice(5,7)}${job.unused?' · Trống '+minutesLabel(job.unused):''}`].filter(Boolean).join(' · ');
   $('batchPreviewSave').textContent='Xác nhận log';
   $('batchPreviewSave').disabled=job.running||!pending.length;$('batchConfirmSave').disabled=job.running||!pending.length;
@@ -142,7 +142,9 @@ window.QuickJiraBatch=(()=>{
   }
  }
  async function prepare(){
+  try { await window.QuickJiraCompanyCalendar?.ensureReady(); } catch(e) { showToast(e.message); return; }
   if(busy()||state.bulkSubmitInFlight)return;
+  const calendarRevision=window.QuickJiraCompanyCalendar?.getRevision?.()??null;
   if(state.calendarDrafts.size)return showToast('Lưu hoặc bỏ các chỉnh sửa lịch hiện tại trước khi phân bổ.');
   const items=bulkDraftList().map(x=>{const source=state.filterIssues.find(issue=>issue.key===x.key);return {...x,created:x.created||source?.created||'',issueId:x.issueId||source?.id||'',minutes:parseTimeSpentClient(x.timeSpent)};});
   if(!items.length)return showToast('Chọn ít nhất một Subtask.');
@@ -160,12 +162,13 @@ window.QuickJiraBatch=(()=>{
    if(bulkAutoMode()) items.forEach(x=>{x.overtime=false;});
    const occupied=await readOccupied(reviewDates,owner,(done,label)=>{task.update({label:'Đối chiếu giờ trống',done:Math.floor(done),total:reviewDates.length});prepProgress(done,reviewDates.length+2,label||'Đối chiếu '+Math.floor(done)+'/'+reviewDates.length+' ngày');},true);
    prepProgress(reviewDates.length,reviewDates.length+2,'Đang tạo lịch nháp');
+   if((window.QuickJiraCompanyCalendar?.getRevision?.()??null)!==calendarRevision)throw Error('Lịch công ty vừa thay đổi. Vui lòng tạo lại lịch xem trước.');
    const result=P.allocate(items,allocationDates,occupied,!bulkAutoMode());
    if(!result.plans.length)throw Error('Không phân bổ được Subtask nào. '+result.unplaced.map(x=>x.key+': '+x.reason).join('; '));
    const snapshot={bulkScroll:$('bulkItems').scrollTop,items:state.historyItems,date:$('historyDate').value,loaded:state.historyLoaded,view:state.historyView,mode:state.calendarMode,title:$('historyTitle').textContent,error:state.historyError,notice:state.historyNotice};
    const existing = auditBlocks(reviewDates, occupied);
    prepProgress(reviewDates.length+1,reviewDates.length+2,'Đang mở lịch xem trước');
-   job={approved:{},removed:[],auto:bulkAutoMode(),mode,dates,allocationDates,reviewDates,sourceDate:date,skippedDates:result.skippedDates,shiftedDate:mode==='day'&&allocationDates[0]!==date?allocationDates[0]:'',occupied,snapshot,owner,unplaced:result.unplaced,unused:result.unused,status:{},requestIds:{},running:false,error:''};
+   job={calendarRevision,approved:{},removed:[],auto:bulkAutoMode(),mode,dates,allocationDates,reviewDates,sourceDate:date,skippedDates:result.skippedDates,shiftedDate:mode==='day'&&allocationDates[0]!==date?allocationDates[0]:'',occupied,snapshot,owner,unplaced:result.unplaced,unused:result.unused,status:{},requestIds:{},running:false,error:''};
    state.calendarDrafts.clear();
    state.historyItems=[...existing,...result.plans.map((p,i)=>{const original={...p,id:`new-${i}`,start:p.segments[0].start,end:P.time(P.minute(p.segments[0].start)+p.minutes),timeSpentSeconds:p.minutes*60,batchNew:true,overtime:false,overtimeKnown:true};delete original.segments;
     const target={date:p.date,start:original.start,targetSeconds:p.minutes*60,...(p.segments.length>1?{segments:p.segments.map(s=>({date:p.date,start:s.start,targetSeconds:s.minutes*60}))}:{})};
@@ -182,6 +185,9 @@ window.QuickJiraBatch=(()=>{
  function freeze(key){for(const x of state.historyItems)if(x.key===key){x.calendarReadOnly=!!job.status[key];x.batchStatus=job.status[key];}for(const d of state.calendarDrafts.values())if(d.original.key===key){d.original.calendarReadOnly=!!job.status[key];d.original.batchStatus=job.status[key];}}
  async function save(){
   if(!job||job.running||job.owner!==state.user)return;
+  try { await window.QuickJiraCompanyCalendar?.refresh(); } catch(e) { showToast(e.message); return; }
+  if(!job||job.running||job.owner!==state.user)return;
+  if((window.QuickJiraCompanyCalendar?.getRevision?.()??null)!==job.calendarRevision)return showToast('Lịch công ty đã thay đổi. Đóng và tạo lại lịch xem trước trước khi xác nhận.');
   const current=job,all=plans(),pending=all.filter(p=>!job.status[p.key]);if(!pending.length)return;
   current.running=true;current.error='';state.calendarMovePending=true;startLogProgress('bulk',pending.length);updateLogProgress({percent:1,phase:'Đối chiếu giờ trống trước khi log'});update();$('batchConfirmSave').disabled=true;
   try{

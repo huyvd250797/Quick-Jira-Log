@@ -1,3 +1,13 @@
+# V1.45.0 — Shared Company Calendar & Working-Day Reminders
+
+- Thêm lịch làm việc chung Supabase, quản trị HuyVD, nghỉ thêm/nghỉ bù/làm bù theo ngày/khoảng; read-only cho người khác; server-side identity + CSRF + service-only RPC/RLS; revision và audit.
+- Giữ nguyên ngày nghỉ mặc định. Đồng bộ foreground/60s, áp dụng giờ mục tiêu và tự phân bổ; manual worklog và worklog Jira đã có không bị dịch chuyển.
+- Đổi lịch tuần thành ngày làm việc cuối T2–CN; tháng thành ngày làm việc cuối tháng; bỏ nhắc ngày nghỉ và giữ làm bù cuối tuần. 21:00 dùng cùng ngày chốt cho mọi thiết bị đã bật. Nội dung ưu tiên tháng/tuần/ngày.
+- Migration 008 (ASCII Unicode SQL) giữ subscriptions/VAPID/cron, đồng bộ lại queue chưa gửi và chặn lease không còn hợp lệ; không phát lại accepted campaign. Cần chạy trước deploy.
+- Giữ toàn bộ UX Tổng hợp full-screen V1.44.2. Nâng version/cache/worker lên 1.45.0.
+
+---
+
 # Quick Jira Log V1.44.2 — Fullscreen Summary Details & Distribution Tabs
 
 ## Nội dung nâng cấp

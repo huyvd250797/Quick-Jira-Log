@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.44.2';
+const APP_VERSION = '1.45.0';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -821,6 +821,7 @@ function setLoggedIn(user) {
   clearLoginCooldown();
   if (state.user !== user) resetHistoryNavigation();
   state.user = user;
+  window.QuickJiraCompanyCalendar?.setAccount(user);
   void window.QuickJiraPush?.setAccount(user);
   window.QuickJiraSeasonalThemes?.setAccount(user);
   window.QuickJiraSearch?.login(user);
@@ -865,6 +866,7 @@ function setLoggedOut({preserveResume=false}={}) {
   $('bulkAllocationHelpDialog').close();bulkHelpOwner='';
   resetHistoryNavigation();
   state.user = null;
+  window.QuickJiraCompanyCalendar?.setAccount(null);
   void window.QuickJiraPush?.setAccount(null);
   window.QuickJiraSeasonalThemes?.setAccount(null);
   window.QuickJiraSearch?.logout();
@@ -964,6 +966,7 @@ async function installPwa() {
 }
 
 async function api(path, options = {}) {
+  if (state.user && /action=(?:bulk-worklog|worklog-history|calendar-history|day-audit)(?:&|$)/.test(path)) await window.QuickJiraCompanyCalendar?.ensureReady();
   const { requestId, onProgress, silentBusy = false, ...fetchOptions } = options;
   const requestUser = state.user;
   const method = String(fetchOptions.method || 'GET').toUpperCase();
@@ -1076,6 +1079,9 @@ function markSelectedIssue(key = '') {
 }
 
 function selectIssue({ key, project, summary = '' }, { scroll = true, focusTime = true } = {}) {
+  if (state.user && window.QuickJiraCompanyCalendar && !window.QuickJiraCompanyCalendar.isReady()) {
+    const owner=state.user;void window.QuickJiraCompanyCalendar.ensureReady().then(()=>{if(state.user===owner)selectIssue({key,project,summary},{scroll,focusTime});}).catch(e=>showToast(e.message));return;
+  }
   const normalizedKey = String(key || '').trim().toUpperCase();
   if (!normalizedKey) return;
   const normalizedProject = project || normalizedKey.split('-')[0] || state.prefs.lastProject || '';
@@ -1372,6 +1378,7 @@ function openOverlay(id, focusId) {
 }
 
 function openSettings() {
+  void window.QuickJiraCompanyCalendar?.refresh().catch(()=>{});
   renderAuditHistory();
   updatePwaUi();
   openOverlay('settingsOverlay', 'closeSettingsBtn');
@@ -1422,6 +1429,7 @@ async function loadSummary({ force = false } = {}) {
   const parts = QuickJiraSummary.chunks(range), collected = [];
   let cursor = 0, completed = 0;
   try {
+    await window.QuickJiraCompanyCalendar?.ensureReady();
     await Promise.all(Array.from({ length: Math.min(2, parts.length) }, async () => {
       while (cursor < parts.length) {
         if (sequence !== summary.seq || user !== state.user) return;
@@ -1493,7 +1501,7 @@ function renderSummary() {
   $('summaryGoalBar').style.width = `${all.percent}%`;
   $('summaryGoalMeter').setAttribute('aria-valuenow', String(Math.floor(all.percent)));
   $('summaryGoalMeter').classList.toggle('is-complete', all.remaining === 0 && !all.unknown && !summary.partial);
-  $('summaryGoalHint').textContent = `${all.unknown || summary.partial ? 'Tạm tính · ' : ''}${all.remaining ? `Còn ${fmt(all.remaining)} giờ thường để đủ mục tiêu kỳ.` : 'Đã đủ mục tiêu giờ thường.'} T2–T6, 8h/ngày; chưa trừ ngày lễ/nghỉ phép. OT không bù giờ thường.${summary.project ? ' Bộ lọc dự án không thay đổi mục tiêu cá nhân.' : ''}`;
+  $('summaryGoalHint').textContent = `${all.unknown || summary.partial ? 'Tạm tính · ' : ''}${all.remaining ? `Còn ${fmt(all.remaining)} giờ thường để đủ mục tiêu kỳ.` : 'Đã đủ mục tiêu giờ thường.'} 8h/ngày làm việc theo lịch công ty; chưa trừ nghỉ phép cá nhân. OT không bù giờ thường.${summary.project ? ' Bộ lọc dự án không thay đổi mục tiêu cá nhân.' : ''}`;
   const projectDenominator = data.total || 1;
   const projectPercent = seconds => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(seconds / projectDenominator * 100);
   $('summaryProjects').innerHTML = data.projects.length ? data.projects.map((row, index) => `<button type="button" class="summary-chart-row${summary.detail?.kind === 'project' && summary.detail.id === row.id ? ' is-selected' : ''}" data-summary-project="${index}" aria-label="Xem worklog dự án ${escapeHtml(row.name)}, ${escapeHtml(fmt(row.total))}, ${projectPercent(row.total)}% tổng giờ"><span class="summary-row-title"><strong>${escapeHtml(row.name)}</strong><b>${escapeHtml(fmt(row.total))} <span aria-hidden="true">›</span></b></span><span class="summary-stacked" aria-hidden="true"><i class="regular" style="width:${row.regular / projectDenominator * 100}%"></i><i class="ot" style="width:${row.overtime / projectDenominator * 100}%"></i><i class="unknown" style="width:${row.unknown / projectDenominator * 100}%"></i></span><small>${projectPercent(row.total)}% tổng giờ</small></button>`).join('') : '<p class="summary-empty">Chưa có worklog trong kỳ này.</p>';
@@ -1830,6 +1838,7 @@ async function refreshDashboard({ force = false } = {}) {
     $('dashboardWeekend').textContent = '';
   }
   try {
+    await window.QuickJiraCompanyCalendar?.ensureReady();
     const data = await fetchHistoryRange(range, '', force);
     if (seq !== state.dashboardSeq || !state.user) return;
     const summary = QuickJiraUi.workSummary(data.items || [], date);
@@ -1837,15 +1846,16 @@ async function refreshDashboard({ force = false } = {}) {
     state.dashboardDate = date;
     state.dashboardUpdated = Date.now();
     $('dashboardToday').textContent = QuickJiraCalendar.displayDuration(summary.daily);
-    $('dashboardTodayTarget').textContent = summary.dayTarget ? '/ 8h' : '· Cuối tuần';
+    $('dashboardTodayTarget').textContent = summary.dayTarget ? '/ 8h' : '· Ngày nghỉ';
     $('dashboardWeek').textContent = QuickJiraCalendar.displayDuration(summary.weekly);
+    $('dashboardWeek').nextElementSibling.textContent = '/ '+QuickJiraCalendar.displayDuration(summary.weekTarget);
     $('dashboardTodayBar').style.width = `${summary.dayTarget ? Math.min(100, summary.daily / 480 * 100) : 0}%`;
-    $('dashboardWeekBar').style.width = `${Math.min(100, summary.weekly / 2400 * 100)}%`;
-    $('dashboardTodayRemaining').textContent = partial ? 'Tạm tính · cần kiểm tra dữ liệu' : !summary.dayTarget ? 'Không đặt mục tiêu 8h vào T7/CN' : summary.dayRemaining ? `Cần log thêm ${QuickJiraCalendar.displayDuration(summary.dayRemaining)}` : summary.daily > 480 ? `Đã đủ 8h · vượt ${QuickJiraCalendar.displayDuration(summary.daily - 480)}` : 'Đã đủ 8h hôm nay';
-    $('dashboardWeekRemaining').textContent = partial ? 'Tạm tính · cần kiểm tra dữ liệu' : summary.weekRemaining ? `Cần log thêm ${QuickJiraCalendar.displayDuration(summary.weekRemaining)}` : summary.weekly > 2400 ? `Đã đủ 40h · vượt ${QuickJiraCalendar.displayDuration(summary.weekly - 2400)}` : 'Đã đủ 40h trong tuần';
-    $('dashboardWeekend').textContent = summary.weekend ? `T7/CN: ${QuickJiraCalendar.displayDuration(summary.weekend)} · theo dõi riêng` : '';
-    $('dashboardRange').textContent = `${date.split('-').reverse().join('/')} · Tuần ${range.start.split('-').reverse().join('/')} – ${range.workEnd.split('-').reverse().join('/')}`;
-    $('dashboardState').textContent = partial ? 'Dữ liệu chưa đầy đủ; các tổng giờ chỉ là tạm tính. Bấm cập nhật để thử lại.' : `Cập nhật ${new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }).format(new Date())} · Tổng tuần tính T2–T6 · Giờ Việt Nam`;
+    $('dashboardWeekBar').style.width = `${(summary.weekTarget ? Math.min(100, summary.weekly / summary.weekTarget * 100) : 0)}%`;
+    $('dashboardTodayRemaining').textContent = partial ? 'Tạm tính · cần kiểm tra dữ liệu' : !summary.dayTarget ? 'Không đặt mục tiêu giờ vào ngày nghỉ' : summary.dayRemaining ? `Cần log thêm ${QuickJiraCalendar.displayDuration(summary.dayRemaining)}` : summary.daily > 480 ? `Đã đủ 8h · vượt ${QuickJiraCalendar.displayDuration(summary.daily - 480)}` : 'Đã đủ 8h hôm nay';
+    $('dashboardWeekRemaining').textContent = partial ? 'Tạm tính · cần kiểm tra dữ liệu' : summary.weekRemaining ? `Cần log thêm ${QuickJiraCalendar.displayDuration(summary.weekRemaining)}` : summary.weekly > summary.weekTarget ? `Đã đủ mục tiêu · vượt ${QuickJiraCalendar.displayDuration(summary.weekly - summary.weekTarget)}` : 'Đã đủ mục tiêu giờ trong tuần';
+    $('dashboardWeekend').textContent = summary.weekend ? `Ngày nghỉ: ${QuickJiraCalendar.displayDuration(summary.weekend)} · theo dõi riêng` : '';
+    $('dashboardRange').textContent = `${date.split('-').reverse().join('/')} · Tuần ${range.start.split('-').reverse().join('/')} – ${range.end.split('-').reverse().join('/')}`;
+    $('dashboardState').textContent = partial ? 'Dữ liệu chưa đầy đủ; các tổng giờ chỉ là tạm tính. Bấm cập nhật để thử lại.' : `Cập nhật ${new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }).format(new Date())} · Mục tiêu theo lịch công ty · Giờ Việt Nam`;
   } catch (error) {
     if (seq !== state.dashboardSeq || !state.user) return;
     $('dashboardToday').textContent = '—'; $('dashboardWeek').textContent = '—';
@@ -1899,7 +1909,7 @@ function renderWeeklyCalendar(date) {
   const items = displayed.filter(item => days.includes(item.date) && Number(item.minutes) > 0);
   const summary = QuickJiraUi.workSummary(displayed, date);
   const format = QuickJiraCalendar.displayDuration;
-  $('calendarWeekSummary').innerHTML = `<strong>${format(summary.weekly)} <small>/ 40h</small></strong><span>${state.historyNotice ? 'Tạm tính · dữ liệu chưa đầy đủ' : summary.weekRemaining ? `Còn ${format(summary.weekRemaining)}` : 'Đã đủ giờ thường tuần'}${summary.weekend ? ` · T7/CN ${format(summary.weekend)}` : ''}</span>`;
+  $('calendarWeekSummary').innerHTML = `<strong>${format(summary.weekly)} <small>/ ${format(summary.weekTarget)}</small></strong><span>${state.historyNotice ? 'Tạm tính · dữ liệu chưa đầy đủ' : summary.weekRemaining ? `Còn ${format(summary.weekRemaining)}` : 'Đã đủ giờ thường tuần'}${summary.weekend ? ` · Ngày nghỉ ${format(summary.weekend)}` : ''}</span>`;
   let from = 8 * 60, to = 18 * 60;
   for (const item of items) { from = Math.min(from, Math.floor(QuickJiraUi.minuteOfDay(item.start) / 60) * 60); to = Math.max(to, Math.min(1440, Math.ceil((QuickJiraUi.minuteOfDay(item.start) + Number(item.minutes)) / 60) * 60)); }
   const height = to - from; // CSS scale stretches in fullscreen; all events keep the same minute ratio.
@@ -1913,7 +1923,7 @@ function renderWeeklyCalendar(date) {
   const headers = days.map((day, index) => {
     const holidayName = QuickJiraWorkHolidays.name(day);
     const total = displayed.filter(item => item.date === day && item.overtime !== true && item.overtimeKnown !== false).reduce((sum, item) => sum + Number(item.minutes || 0), 0);
-    return `<button type="button" class="week-day-heading${QuickJiraWorkHolidays.isHoliday(day) ? ' is-holiday' : ''}${index >= 5 ? ' is-weekend' : ''}${day === vietnamToday() ? ' is-today' : ''}${day === date ? ' is-selected' : ''}${index < 5 && total >= 480 ? ' is-complete' : ''}" aria-pressed="${day === date}"${day === vietnamToday() ? ' aria-current="date"' : ''} data-week-day="${day}" title="Chọn ngày ${day}${QuickJiraWorkHolidays.isHoliday(day) ? ' · ' + escapeHtml(QuickJiraWorkHolidays.name(day)) + ' · Tự phân bổ bỏ qua; kéo tay vẫn được.' : ''}"><span>${['T2','T3','T4','T5','T6','T7','CN'][index]} · ${day.slice(8)}/${day.slice(5,7)}</span>${holidayName ? `<small class="calendar-holiday-name">${escapeHtml(holidayName)}</small>` : ''}<strong>${format(total)}${index < 5 ? ' <small>/ 8h</small>' : ''}</strong><i aria-hidden="true"><b style="width:${Math.min(100, total / 480 * 100)}%"></b></i></button>`;
+    return `<button type="button" class="week-day-heading${QuickJiraWorkHolidays.isHoliday(day) ? ' is-holiday' : ''}${index >= 5 ? ' is-weekend' : ''}${day === vietnamToday() ? ' is-today' : ''}${day === date ? ' is-selected' : ''}${QuickJiraWorkHolidays.isWorkingDay(day) && total >= 480 ? ' is-complete' : ''}" aria-pressed="${day === date}"${day === vietnamToday() ? ' aria-current="date"' : ''} data-week-day="${day}" title="Chọn ngày ${day}${QuickJiraWorkHolidays.isHoliday(day) ? ' · ' + escapeHtml(QuickJiraWorkHolidays.name(day)) + ' · Tự phân bổ bỏ qua; kéo tay vẫn được.' : ''}"><span>${['T2','T3','T4','T5','T6','T7','CN'][index]} · ${day.slice(8)}/${day.slice(5,7)}</span>${holidayName ? `<small class="calendar-holiday-name">${escapeHtml(holidayName)}</small>` : ''}<strong>${format(total)}${QuickJiraWorkHolidays.isWorkingDay(day) ? ' <small>/ 8h</small>' : ''}</strong><i aria-hidden="true"><b style="width:${Math.min(100, total / 480 * 100)}%"></b></i></button>`;
   }).join('');
   const columns = days.map(day => {
     const events = QuickJiraUi.timedLayout(items.filter(item => item.date === day));
@@ -2081,7 +2091,7 @@ function syncCalendarControls() {
   $('weeklyCalendar').classList.toggle('hidden', !weekly);
   $('monthlyCalendar').classList.toggle('hidden', weekly);
   $('calendarWeekSummary').classList.toggle('hidden', !weekly);
-  if (weekly && (state.historyLoading || !state.historyLoaded || state.historyError)) $('calendarWeekSummary').innerHTML = '<strong>— <small>/ 40h</small></strong><span>Chưa xác định tổng giờ</span>';
+  if (weekly && (state.historyLoading || !state.historyLoaded || state.historyError)) $('calendarWeekSummary').innerHTML = '<strong>—</strong><span>Chưa xác định tổng giờ và mục tiêu theo lịch công ty</span>';
   $('calendarProjectColorsBtn').setAttribute('aria-pressed', String(state.projectColors));
   $('calendarProjectColorsBtn').setAttribute('aria-label', state.projectColors ? 'Tắt màu theo dự án' : 'Bật màu theo dự án');
   $('calendarProjectColorsBtn').title = $('calendarProjectColorsBtn').getAttribute('aria-label');
@@ -2754,7 +2764,7 @@ function updateSingleCapacity() {
   const capacityReady = state.singleCapacity.date === date && !state.singleCapacity.loading && !state.singleCapacity.error;
   const alreadyRegular = capacityReady ? Number(state.singleCapacity.regularLoggedMinutes || 0) : 0;
   const projected = alreadyRegular + regularDraft;
-  const weekend = isWeekendDateClient(date);
+  const weekend = !QuickJiraWorkHolidays.isWorkingDay(date);
 
   if ($('singleRegularDraft')) $('singleRegularDraft').textContent = minutesLabel(regularDraft);
   if ($('singleAlreadyLogged')) $('singleAlreadyLogged').textContent = capacityReady ? minutesLabel(alreadyRegular) : (state.singleCapacity.loading ? '...' : '—');
@@ -2944,7 +2954,7 @@ function bulkCapacityReady() {
 
 function applyBulkSmartAllocation({ force = false } = {}) {
   if (!bulkCapacityReady()) return false;
-  if (QuickJiraWorkHolidays.isHoliday($('bulkDate').value)) {
+  if (!QuickJiraWorkHolidays.isWorkingDay($('bulkDate').value)) {
     state.bulkAllocation.message = 'Ngày nghỉ: không tự phân bổ. Chọn ngày khác hoặc kéo tay trên lịch xem trước.';
     updateBulkTotal(); return false;
   }
@@ -3017,7 +3027,7 @@ function updateBulkTotal() {
   const capacityReady = state.bulkCapacity.date === date && !state.bulkCapacity.loading && !state.bulkCapacity.error;
   const alreadyRegular = capacityReady ? Number(state.bulkCapacity.regularLoggedMinutes || 0) : 0;
   const projected = alreadyRegular + regularDraft;
-  const weekend = isWeekendDateClient(date);
+  const weekend = !QuickJiraWorkHolidays.isWorkingDay(date);
 
   $('bulkLogWeekday').textContent = logWeekday(date);
   syncBulkAllocationControls();
@@ -3944,3 +3954,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 updateConnectionState();
 updatePwaUi();
 checkStatus();
+
+// Refresh calculated targets when the shared calendar changes; preserve Jira data and edits.
+document.addEventListener('qjl:company-calendar-changed',()=>{if(!state.user)return;queueMicrotask(()=>{void refreshDashboard();if(state.summary?.loaded)renderSummary();if(state.historyLoaded&&state.historyView==='calendar'&&!state.calendarMovePending){const viewport=captureCalendarViewport();renderWorklogCalendar();restoreCalendarViewport(viewport);}});});
+document.addEventListener('qjl:calendar-saved',()=>showToast('Đã lưu lịch làm việc chung của công ty.'));
