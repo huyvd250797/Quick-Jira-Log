@@ -1,0 +1,73 @@
+/* V1.46.0: three working-calendar periods; compact today row on phones. */
+#dashboardCard{--dashboard-done:#1eac62;--dashboard-done-fill:#22b76b;--dashboard-done-soft:rgba(30,172,98,.10)}
+html[data-theme=dark] #dashboardCard,html[data-dashboard-night] #dashboardCard{--dashboard-done:#54dc89;--dashboard-done-fill:#62e995;--dashboard-done-soft:rgba(37,172,97,.10)}
+#dashboardCard .dashboard-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+#dashboardCard .dashboard-period{position:relative;display:flex;flex-direction:column;min-width:0;min-height:190px;padding:20px;border-radius:18px;transition:border-color .18s ease,background-color .18s ease;isolation:isolate}
+#dashboardCard .dashboard-period-head{display:flex;align-items:center;gap:11px;min-width:0;margin:0 0 18px;padding:0 32px 0 0;flex-wrap:nowrap}
+#dashboardCard .dashboard-period-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:var(--primary-soft);color:var(--primary)}
+#dashboardCard .dashboard-period-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dashboardCard .dashboard-period-heading{min-width:0}
+#dashboardCard .dashboard-period-heading h3{font-size:16px;line-height:1.35;margin:0;color:var(--text);font-weight:700}
+#dashboardCard .dashboard-period-range{font-size:12px;line-height:1.5;color:var(--muted);margin:4px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#dashboardCard .dashboard-period-hours{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin:0 0 16px;padding:0;font-variant-numeric:tabular-nums}
+#dashboardCard .dashboard-period-hours strong{font-size:34px;font-weight:800;line-height:1.2;color:var(--qjl-home-hours,var(--text));letter-spacing:-.7px}
+#dashboardCard .dashboard-period-hours small{font-size:17px;font-weight:500;line-height:1.4;color:var(--muted)}
+#dashboardCard .hours-meter{height:8px;flex:none;border-radius:99px;overflow:hidden;margin:0;background:var(--qjl-home-track,var(--line))}
+#dashboardCard .hours-meter>span{display:block;height:100%;border-radius:inherit;transition:width .22s ease;background:var(--qjl-home-fill,var(--primary))}
+#dashboardCard .dashboard-period-remaining{font-size:13px;font-weight:650;line-height:1.45;color:var(--primary);margin:12px 0 0;padding:0}
+#dashboardCard .dashboard-period-days{display:block;font-size:12px;line-height:1.45;color:var(--muted);font-weight:500;margin-top:auto;padding-top:12px}
+#dashboardCard .dashboard-period-check{position:absolute;right:18px;top:20px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:var(--dashboard-done);color:var(--card);padding:0}
+#dashboardCard .dashboard-period-check svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+#dashboardCard .dashboard-period.is-complete{border-color:var(--dashboard-done);background-image:linear-gradient(var(--dashboard-done-soft),var(--dashboard-done-soft))}
+#dashboardCard .dashboard-period.is-complete .hours-meter>span{background:var(--dashboard-done-fill)}
+#dashboardCard .dashboard-period.is-complete .dashboard-period-icon{background:var(--dashboard-done-soft);color:var(--dashboard-done)}
+#dashboardCard .dashboard-period[data-state=partial] .dashboard-period-remaining,#dashboardCard .dashboard-period[data-state=error] .dashboard-period-remaining{color:var(--muted)}
+#dashboardCard [hidden]{display:none!important}
+/* Holiday ornaments stay decorative, away from headings and completion marks. */
+html[data-seasonal] #dashboardCard .hours-card::after{top:auto;bottom:10px;right:10px;--ornament-size:44px;opacity:.18}
+#filterCard:has(#filterEmpty:not(.hidden)){min-height:0}
+@media(max-width:899px){
+ #dashboardCard .dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #dashboardCard .dashboard-period{padding:14px 12px;min-height:164px;border-radius:16px}
+ #dashboardCard .dashboard-period-head{gap:8px;margin-bottom:12px;padding-right:16px;align-items:flex-start}
+ #dashboardCard .dashboard-period-icon{flex-basis:28px;width:28px;height:28px;border-radius:8px}
+ #dashboardCard .dashboard-period-icon svg{width:18px;height:18px}
+ #dashboardCard .dashboard-period-heading h3{font-size:13px}
+ #dashboardCard .dashboard-period-range{font-size:10px;line-height:1.4;margin-top:3px}
+ #dashboardCard .dashboard-period-hours{gap:4px;margin-bottom:12px}
+ #dashboardCard .dashboard-period-hours strong{font-size:25px}
+ #dashboardCard .dashboard-period-hours small{font-size:13px}
+ #dashboardCard .dashboard-period-remaining{font-size:12px;margin-top:10px}
+ #dashboardCard .dashboard-period-days{font-size:10px;padding-top:10px}
+ #dashboardCard .dashboard-period-check{width:21px;height:21px;right:10px;top:12px}
+ #dashboardCard .dashboard-period-check svg{width:15px;height:15px}
+ #dashboardCard .dashboard-today{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto 24px;column-gap:10px;row-gap:10px;align-items:center;min-height:0;padding:14px}
+ #dashboardCard .dashboard-today .dashboard-period-head{grid-column:1;grid-row:1;margin:0;padding:0;align-items:center}
+ #dashboardCard .dashboard-today .dashboard-period-heading h3{font-size:14px}
+ #dashboardCard .dashboard-today .dashboard-period-range{font-size:12px}
+ #dashboardCard .dashboard-today .dashboard-period-hours{grid-column:2;grid-row:1;flex-wrap:nowrap;justify-content:flex-end;margin:0}
+ #dashboardCard .dashboard-today .dashboard-period-check{position:static;grid-column:3;grid-row:1;width:24px;height:24px;justify-self:end}
+ #dashboardCard .dashboard-today .hours-meter{grid-column:1/-1;grid-row:2}
+ #dashboardCard .dashboard-today .dashboard-period-remaining{grid-column:1/-1;grid-row:3;margin:0}
+ #dashboardCard .dashboard-today:not(.is-complete){grid-template-columns:minmax(0,1fr) auto}
+ #dashboardCard .dashboard-today .dashboard-period-icon{width:32px;height:32px;flex-basis:32px}
+ #dashboardCard .dashboard-today .dashboard-period-hours strong{font-size:26px}
+ #dashboardCard .dashboard-today::after{display:none}
+}
+@media(max-width:359px){
+ #dashboardCard .dashboard-period{padding:12px 10px}
+ #dashboardCard .dashboard-period-head{gap:6px}
+ #dashboardCard .dashboard-period:not(.dashboard-today) .dashboard-period-icon{display:none}
+ #dashboardCard .dashboard-period-hours strong{font-size:23px}
+ #dashboardCard .dashboard-period-hours small{font-size:12px}
+ #dashboardCard .dashboard-today{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){#dashboardCard .dashboard-period,#dashboardCard .hours-meter>span{transition:none}}
+/* A slow month read must not mask the already-updated day/week values. */
+#dashboardCard[aria-busy=true]:not([data-cached=true]) .dashboard-period strong{color:var(--qjl-home-hours,var(--text));background:none;animation:none;min-width:0;border-radius:0}
+#dashboardCard[aria-busy=true]:not([data-cached=true]) .dashboard-period p{color:var(--muted);background:none;animation:none;min-width:0;border-radius:0}
+#dashboardCard[aria-busy=true]:not([data-cached=true]) .dashboard-period .dashboard-period-remaining{color:var(--primary)}
+#dashboardCard[aria-busy=true]:not([data-cached=true]) .dashboard-period[data-state=partial] .dashboard-period-remaining,#dashboardCard[aria-busy=true]:not([data-cached=true]) .dashboard-period[data-state=error] .dashboard-period-remaining{color:var(--muted)}
+#dashboardCard .hours-card>.dashboard-period-check{color:#fff;background:#137a42}
+@media(max-width:899px){#dashboardCard .dashboard-period:not(.dashboard-today) .dashboard-period-head{padding-right:24px}}
+@media(max-width:359px){#dashboardCard .dashboard-today .dashboard-period-icon{display:none}}

@@ -1,3 +1,17 @@
+# Quick Jira Log V1.46.0 — Day, Week & Month Dashboard
+
+| Phiên bản | Mục tiêu / chức năng | Kỹ thuật / dữ liệu | Điều kiện hoàn thành / trạng thái |
+| --- | --- | --- | --- |
+| V1.45.2 | Datepicker DD/MM/YYYY | ZIP Boss cung cấp | Baseline |
+| V1.46.0 | Dashboard 3 kỳ theo thiết kế, check-only, mục tiêu lịch công ty, tháng | Reader Jira ≤3 khoảng không trùng, module read-only, scope/account guards, không migration | Source và kiểm thử tự động hoàn tất; chờ deploy/nghiệm thu thật |
+| V1.46.1 | Company Calendar Import & Review | Đề xuất CSV + xem trước dữ liệu/xung đột, sau nghiệm thu dashboard | Chưa duyệt/chưa triển khai |
+
+Đề xuất CSV từng mang V1.45.3 chưa được xây dựng. Bản hiện tại là phạm vi dashboard Boss chốt, không tự triển khai ý tưởng khác.
+
+---
+
+## Lịch sử roadmap
+
 # Quick Jira Log V1.45.2 — Day-Month-Year Datepickers
 
 | Phiên bản | Nội dung | Trạng thái |

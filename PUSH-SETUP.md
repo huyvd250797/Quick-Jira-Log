@@ -1,3 +1,9 @@
+# V1.46.0 — Dashboard
+
+Nâng từ V1.45.2: không cần migration mới. Giữ database, lịch công ty, VAPID và cron. Bản này không thay lịch thông báo. Chỉ deploy source và cập nhật app/PWA.
+
+---
+
 # V1.45.1 — giao diện modal
 
 Nâng từ V1.45.0: không cần migration mới, giữ nguyên cấu hình Supabase/VAPID/cron và lịch công ty. Chỉ deploy source mới. Phần bên dưới là lịch sử cài đặt push/lịch công ty.

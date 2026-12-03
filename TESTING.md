@@ -1,3 +1,13 @@
+# V1.46.0 — Dashboard day/week/month
+
+- `npm test`, `npm run test:dashboard-progress`, node --check source JS, HTML IDs/script order.
+- Test model: 24/11 nghỉ → tuần 32h, tháng 160h; nghỉ thêm/làm bù cuối tuần, all-rest, manual rest-day hours, OT và unknown, partial, dedup, giao tháng/năm/nhuận (108 read scopes), ≤31 ngày/request.
+- Test controller gốc: đọc ngày/tuần xong trước tháng, không mất dữ liệu khi tháng lỗi, no stale response account/calendar, báo partial và không check OT chưa xác định, lỗi lịch không dùng mục tiêu giả.
+- Giữ test hồi quy datepicker, modal Tổng hợp, Jira/API/quyền/OT và các SQL nhắc lịch. Không sửa SQL/push hoặc ghi dữ liệu thật để kiểm thử.
+- Kiểm tra trực quan không chạy được do thiếu `/usr/lib/chromium/chromium`; không báo đã QA browser. Chưa deploy và chưa benchmark Jira production.
+
+---
+
 # V1.45.2 — date presentation
 
 - `npm test`: giữ bộ hồi quy toàn app và thêm `tests/date-fields-tests.cjs`.

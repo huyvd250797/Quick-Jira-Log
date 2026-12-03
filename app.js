@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.45.2';
+const APP_VERSION = '1.46.0';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -874,6 +874,8 @@ function setLoggedOut({preserveResume=false}={}) {
   window.QuickJiraResume?.logout({preserve:preserveResume});
   state.dashboardSeq += 1;
   state.dashboardDate = '';
+  state.dashboardUpdated = 0;
+  resetDashboardCompletion();
   $('dashboardCard').classList.add('hidden');
   setPasswordVisible(false);
   invalidateHistoryCache();
@@ -1820,52 +1822,55 @@ function historyIsPartial(data) {
   return !!(data.skipped?.length || data.truncated || data.sourceDetails?.metadataError || data.sourceDetails?.overtimeUnavailable);
 }
 
+function dashboardPeriodLabel(range){return range.start===range.end?summaryDateLabel(range.start):`${range.start.slice(8)}/${range.start.slice(5,7)} – ${summaryDateLabel(range.end)}`;}
+function renderDashboardPeriod(kind,metric,{loading=false,error=false}={}){
+  const prefix='dashboard'+kind,card=$(prefix+'Card'),status=loading?'loading':error?'error':metric.status;
+  card.dataset.state=status;card.classList.toggle('is-complete',status==='complete');
+  $(prefix+'Check').hidden=status!=='complete';
+  $(prefix).textContent=loading||error?'—':QuickJiraCalendar.displayDuration(metric.minutes);
+  $(prefix+'Target').textContent=metric.target?'/ '+QuickJiraCalendar.displayDuration(metric.target):kind==='Today'?'· Ngày nghỉ':'/ —';
+  $(prefix+'Bar').style.width=`${loading||error?0:metric.percent}%`;
+  const meter=$(prefix+'Bar').parentElement;meter.setAttribute('aria-valuenow',String(Math.round(loading||error?0:metric.percent)));meter.setAttribute('aria-valuetext',loading?'Đang tải':error?'Chưa tải được':metric.partial?'Dữ liệu tạm tính':`${QuickJiraCalendar.displayDuration(metric.minutes)} / ${QuickJiraCalendar.displayDuration(metric.target)}`);
+  const remaining=$(prefix+'Remaining');remaining.hidden=status==='complete';
+  remaining.textContent=loading?'Đang tải…':error?'Chưa tải được dữ liệu':metric.partial?'Tạm tính · Dữ liệu chưa đầy đủ':!metric.target?(kind==='Today'?'Ngày nghỉ':'Không có ngày làm việc'):`Còn thiếu ${QuickJiraCalendar.displayDuration(metric.remaining)}`;
+  const days=$(prefix+'Days');days.hidden=kind==='Today';days.textContent=`${metric.workingDays} ngày làm việc${kind==='Week'&&metric.holidayDays?' · '+metric.holidayDays+' ngày nghỉ':''}`;
+}
+function resetDashboardCompletion(){for(const kind of ['Today','Week','Month']){$('dashboard'+kind+'Check').hidden=true;$('dashboard'+kind+'Card').classList.remove('is-complete');}}
 async function refreshDashboard({ force = false } = {}) {
-  if (!state.user) return;
-  const seq = ++state.dashboardSeq;
-  const date = vietnamToday();
-  const range = QuickJiraUi.weekRange(date);
-  $('dashboardCard').classList.remove('hidden');
-  $('dashboardCard').dataset.cached=String(state.dashboardDate===date&&state.dashboardUpdated>0);
-  $('refreshDashboardBtn').disabled = true;
-  $('dashboardState').textContent = 'Đang cập nhật giờ từ Jira…';
-  $('dashboardCard').setAttribute('aria-busy', 'true');
-  // Never present old values as the totals for a new day/week.
-  if (state.dashboardDate !== date) {
-    $('dashboardToday').textContent = '—'; $('dashboardWeek').textContent = '—';
-    $('dashboardTodayRemaining').textContent = 'Đang tải…'; $('dashboardWeekRemaining').textContent = 'Đang tải…';
-    $('dashboardTodayBar').style.width = '0%'; $('dashboardWeekBar').style.width = '0%';
-    $('dashboardWeekend').textContent = '';
+  if(!state.user)return;
+  const seq=++state.dashboardSeq,user=state.user,date=vietnamToday(),revision=state.historyRevision;
+  const current=()=>seq===state.dashboardSeq&&state.user===user&&state.historyRevision===revision&&vietnamToday()===date;
+  const model=QuickJiraDashboardProgress,ranges=model.ranges(date),monthParts=model.monthParts(date);
+  $('dashboardCard').classList.remove('hidden');$('dashboardCard').dataset.cached='false';$('dashboardCard').setAttribute('aria-busy','true');
+  $('refreshDashboardBtn').disabled=true;$('dashboardState').textContent='Đang cập nhật giờ từ Jira…';resetDashboardCompletion();
+  $('dashboardRange').textContent=`${summaryDateLabel(date)} · Giờ Việt Nam`;
+  for(const [kind,range]of [['Today',ranges.day],['Week',ranges.week],['Month',ranges.month]]){
+    $('dashboard'+kind+'Range').textContent=dashboardPeriodLabel(range);
+    $('dashboard'+kind).textContent='—';$('dashboard'+kind+'Target').textContent='/ —';$('dashboard'+kind+'Bar').style.width='0%';$('dashboard'+kind+'Remaining').hidden=false;$('dashboard'+kind+'Remaining').textContent='Đang tải…';$('dashboard'+kind+'Days').textContent='';
   }
-  try {
-    await window.QuickJiraCompanyCalendar?.ensureReady();
-    const data = await fetchHistoryRange(range, '', force);
-    if (seq !== state.dashboardSeq || !state.user) return;
-    const summary = QuickJiraUi.workSummary(data.items || [], date);
-    const partial = historyIsPartial(data);
-    state.dashboardDate = date;
-    state.dashboardUpdated = Date.now();
-    $('dashboardToday').textContent = QuickJiraCalendar.displayDuration(summary.daily);
-    $('dashboardTodayTarget').textContent = summary.dayTarget ? '/ 8h' : '· Ngày nghỉ';
-    $('dashboardWeek').textContent = QuickJiraCalendar.displayDuration(summary.weekly);
-    $('dashboardWeek').nextElementSibling.textContent = '/ '+QuickJiraCalendar.displayDuration(summary.weekTarget);
-    $('dashboardTodayBar').style.width = `${summary.dayTarget ? Math.min(100, summary.daily / 480 * 100) : 0}%`;
-    $('dashboardWeekBar').style.width = `${(summary.weekTarget ? Math.min(100, summary.weekly / summary.weekTarget * 100) : 0)}%`;
-    $('dashboardTodayRemaining').textContent = partial ? 'Tạm tính · cần kiểm tra dữ liệu' : !summary.dayTarget ? 'Không đặt mục tiêu giờ vào ngày nghỉ' : summary.dayRemaining ? `Cần log thêm ${QuickJiraCalendar.displayDuration(summary.dayRemaining)}` : summary.daily > 480 ? `Đã đủ 8h · vượt ${QuickJiraCalendar.displayDuration(summary.daily - 480)}` : 'Đã đủ 8h hôm nay';
-    $('dashboardWeekRemaining').textContent = partial ? 'Tạm tính · cần kiểm tra dữ liệu' : summary.weekRemaining ? `Cần log thêm ${QuickJiraCalendar.displayDuration(summary.weekRemaining)}` : summary.weekly > summary.weekTarget ? `Đã đủ mục tiêu · vượt ${QuickJiraCalendar.displayDuration(summary.weekly - summary.weekTarget)}` : 'Đã đủ mục tiêu giờ trong tuần';
-    $('dashboardWeekend').textContent = summary.weekend ? `Ngày nghỉ: ${QuickJiraCalendar.displayDuration(summary.weekend)} · theo dõi riêng` : '';
-    $('dashboardRange').textContent = `${date.split('-').reverse().join('/')} · Tuần ${range.start.split('-').reverse().join('/')} – ${range.end.split('-').reverse().join('/')}`;
-    $('dashboardState').textContent = partial ? 'Dữ liệu chưa đầy đủ; các tổng giờ chỉ là tạm tính. Bấm cập nhật để thử lại.' : `Cập nhật ${new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }).format(new Date())} · Mục tiêu theo lịch công ty · Giờ Việt Nam`;
-  } catch (error) {
-    if (seq !== state.dashboardSeq || !state.user) return;
-    $('dashboardToday').textContent = '—'; $('dashboardWeek').textContent = '—';
-    $('dashboardTodayRemaining').textContent = 'Chưa xác định giờ còn thiếu'; $('dashboardWeekRemaining').textContent = 'Chưa xác định giờ còn thiếu';
-    $('dashboardTodayBar').style.width = '0%'; $('dashboardWeekBar').style.width = '0%';
-    $('dashboardWeekend').textContent = '';
-    $('dashboardState').textContent = `Chưa tải được tổng giờ. ${error.message}`;
-  } finally {
-    if (seq === state.dashboardSeq) { $('refreshDashboardBtn').disabled = false; $('dashboardCard').setAttribute('aria-busy', 'false');window.QuickJiraResume?.schedule(); }
-  }
+  try{
+    await window.QuickJiraCompanyCalendar?.ensureReady();if(!current())return;
+    const calendarRevision=window.QuickJiraCompanyCalendar?.getRevision?.();
+    const isCurrent=()=>current()&&calendarRevision===window.QuickJiraCompanyCalendar?.getRevision?.();
+    for(const [kind,range]of [['Today',ranges.day],['Week',ranges.week],['Month',ranges.month]])renderDashboardPeriod(kind,model.period([],range),{loading:true});
+    // Start all independent reads together; only week completion is needed for today's/week's first paint.
+    const weekRead=fetchHistoryRange(ranges.week,'',force);
+    const restRead=Promise.all(monthParts.map(range=>fetchHistoryRange(range,'',force)));
+    const monthRead=Promise.all([weekRead,restRead]);monthRead.catch(()=>{});
+    let weekResult=null,weekError=null;
+    try{weekResult=await weekRead;if(!isCurrent())return;
+      for(const [kind,range]of [['Today',ranges.day],['Week',ranges.week]])renderDashboardPeriod(kind,model.period(weekResult.items||[],range,{complete:!historyIsPartial(weekResult)}));
+      state.dashboardDate=date;state.dashboardUpdated=Date.now();
+    }catch(e){weekError=e;if(!isCurrent())return;for(const [kind,range]of [['Today',ranges.day],['Week',ranges.week]])renderDashboardPeriod(kind,model.period([],range),{error:true});}
+    let monthPartial=false,monthError=null;
+    try{const [week,rest]=await monthRead;if(!isCurrent())return;const sources=[week,...rest];monthPartial=sources.some(historyIsPartial);
+      const metric=model.period(sources.flatMap(x=>x.items||[]),ranges.month,{complete:!monthPartial});monthPartial=metric.partial;renderDashboardPeriod('Month',metric);
+    }catch(e){monthError=e;if(!isCurrent())return;renderDashboardPeriod('Month',model.period([],ranges.month),{error:true});}
+    if(!isCurrent())return;
+    const partial=monthPartial||(weekResult&&model.period(weekResult.items||[],ranges.week,{complete:!historyIsPartial(weekResult)}).partial);
+    $('dashboardState').textContent=weekError?'Chưa tải được giờ. '+weekError.message:monthError?'Ngày/tuần đã cập nhật; tháng chưa tải được. Bấm cập nhật để thử lại.':partial?'Dữ liệu chưa đầy đủ · Chưa xác nhận đủ giờ. Bấm cập nhật để thử lại.':`Cập nhật ${new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}).format(new Date())} · Giờ Việt Nam`;
+  }catch(error){if(!current())return;for(const [kind,range]of [['Today',ranges.day],['Week',ranges.week],['Month',ranges.month]]){renderDashboardPeriod(kind,model.period([],range),{error:true});$('dashboard'+kind+'Target').textContent='/ —';$('dashboard'+kind+'Days').textContent='';}$('dashboardState').textContent='Chưa tải được giờ. '+error.message;}
+  finally{if(seq===state.dashboardSeq){$('refreshDashboardBtn').disabled=false;$('dashboardCard').setAttribute('aria-busy','false');window.QuickJiraResume?.schedule();}}
 }
 
 function calendarAppearance(item) {

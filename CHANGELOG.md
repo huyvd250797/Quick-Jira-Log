@@ -1,3 +1,13 @@
+# V1.46.0 — Day, Week & Month Dashboard
+
+- Ba thẻ ngày/tuần/tháng theo thiết kế đã chốt; mobile Hôm nay dạng hàng gọn, số giờ bên phải; dấu ✓ không có chữ hoàn thành, không có dòng giải thích trừ giờ.
+- Mục tiêu dựa trên lịch nghỉ mặc định và cấu hình công ty; thêm thống kê tháng với đọc dữ liệu thật, OT xác nhận, partial/error/rest rõ ràng.
+- Chia phạm vi đọc không trùng, tuần hiển thị trước tháng; guard tài khoản/history/calendar revision, cache resume không xác nhận hoàn thành.
+- Thu gọn khối Sub-task trống; giữ themes/countdown/datepicker/quyền và luồng Jira.
+- Nâng version/cache/worker 1.46.0. Không đổi API ghi, SQL/migration, push hoặc cấu hình database. Không cần migration mới.
+
+---
+
 # V1.45.2 — Day-Month-Year Datepickers
 
 - Đồng nhất ô ngày thành DD/MM/YYYY bằng lớp trình bày chung; date/time dùng DD/MM/YYYY HH:mm, giữ giây khi có.
