@@ -1,3 +1,15 @@
+# Quick Jira Log V1.46.1 — Desktop Dashboard Footer Alignment
+
+| Phiên bản | Nội dung | Trạng thái |
+| --- | --- | --- |
+| V1.46.0 | Dashboard ngày/tuần/tháng | ZIP baseline Boss cung cấp |
+| V1.46.1 | PC: ngày làm việc cùng hàng với Còn thiếu, căn phải; mobile giữ nguyên | Source và kiểm tra tự động hoàn tất; chờ deploy/nghiệm thu thật |
+| V1.46.2 | Company Calendar Import & Review | Đề xuất, chưa triển khai |
+
+Không cần migration mới. Đề xuất import trước đây chưa được xây dựng.
+
+---
+
 # Quick Jira Log V1.46.0 — Day, Week & Month Dashboard
 
 | Phiên bản | Mục tiêu / chức năng | Kỹ thuật / dữ liệu | Điều kiện hoàn thành / trạng thái |

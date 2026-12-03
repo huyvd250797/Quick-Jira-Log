@@ -1,3 +1,9 @@
+# V1.46.1 — desktop footer alignment
+
+Chạy tests/run-tests.js, tests/dashboard-progress-tests.cjs và kiểm tra cấu trúc HTML: nhãn ngày làm việc cùng footer với Còn thiếu. Thay đổi layout nằm trong media min-width:900px; mobile dùng display:contents để giữ flex layout cũ. Không đổi công thức/dữ liệu/backend/SQL. Chưa kiểm tra hình học trên browser thật do thiếu Chromium executable.
+
+---
+
 # V1.46.0 — Dashboard day/week/month
 
 - `npm test`, `npm run test:dashboard-progress`, node --check source JS, HTML IDs/script order.

@@ -71,3 +71,11 @@ html[data-seasonal] #dashboardCard .hours-card::after{top:auto;bottom:10px;right
 #dashboardCard .hours-card>.dashboard-period-check{color:#fff;background:#137a42}
 @media(max-width:899px){#dashboardCard .dashboard-period:not(.dashboard-today) .dashboard-period-head{padding-right:24px}}
 @media(max-width:359px){#dashboardCard .dashboard-today .dashboard-period-icon{display:none}}
+
+/* V1.46.1: desktop footer only; display:contents preserves existing mobile flex layout. */
+#dashboardCard .dashboard-period-footer{display:contents}
+@media(min-width:900px){
+ #dashboardCard .dashboard-period-footer{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;min-width:0}
+ #dashboardCard .dashboard-period-footer .dashboard-period-remaining{margin:0;min-width:0;overflow-wrap:anywhere}
+ #dashboardCard .dashboard-period-footer .dashboard-period-days{margin:0 0 0 auto;padding:0;text-align:right;flex:0 1 auto;min-width:0}
+}

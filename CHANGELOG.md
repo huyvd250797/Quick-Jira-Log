@@ -1,3 +1,13 @@
+# Quick Jira Log V1.46.1 — Desktop Dashboard Footer Alignment
+
+Nâng cấp từ ZIP V1.46.0 Boss cung cấp. Chỉ chỉnh trên PC (viewport từ 900px): số ngày làm việc của thẻ Tuần này/Tháng này nằm cùng hàng với Còn thiếu và căn lề phải. Khi đã đủ giờ và dòng Còn thiếu ẩn, số ngày làm việc vẫn nằm bên phải. Dòng dài được phép xuống dòng để không chồng chữ.
+
+Mobile dưới 900px giữ bố cục hiện tại: footer dùng display:contents, các phần tử tiếp tục tham gia flex layout cũ. Không đổi thẻ Hôm nay, công thức tính giờ, mục tiêu/lịch nghỉ, số liệu Jira hay thông báo.
+
+**Không cần chạy migration mới.** Giữ toàn bộ database, biến môi trường, VAPID và cron. Deploy source, cập nhật app/PWA để dùng cache/worker V1.46.1.
+
+---
+
 # V1.46.0 — Day, Week & Month Dashboard
 
 - Ba thẻ ngày/tuần/tháng theo thiết kế đã chốt; mobile Hôm nay dạng hàng gọn, số giờ bên phải; dấu ✓ không có chữ hoàn thành, không có dòng giải thích trừ giờ.
