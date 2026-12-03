@@ -1,9 +1,6 @@
-# V1.48.0 — Release validation
+# V1.48.1 — Release validation
 
-PASS: npm test toàn bộ chuỗi hồi quy nền + picker mới.
-PASS bổ sung sau thay đổi cuối: subtask-quick-tests.cjs, subtask-suggestions-tests.cjs, subtask-breadcrumb-tests.cjs, jira-search-tests.js, jira-type-icon-tests.js, jira-create-ui-tests.js.
-PASS syntax: subtask-quick.js, lib/subtask-picker.js, handlers/jira-search.js.
-
-Tests mới kiểm tra giới hạn10, ghim độc lập, chuyển dữ liệu cũ, escape HTML, xóa/hoàn tác, kết quả tìm không có xóa, dự án, kết quả cũ đổi tài khoản, mã tiền tố, viết tắt, exact hit, link Jira, chặn injection/offset, bỏ subtask, breadcrumb Epic Link thật và thiếu quyền cấp trên.
-
-Giới hạn: chưa tạo/đọc thử trên Jira production, chưa chạy trình duyệt thực để kiểm tra swipe, popover/bottom sheet và bố cục PC/mobile. Tests UI dùng DOM fixture. Binary Chromium không có trong môi trường. Tốc độ và kết quả tìm Summary phụ thuộc Jira thực tế. App static + Node API không có build command riêng; chưa chạy build/deploy Vercel. Không cần migration hoặc dependency mới.
+PASS npm test toàn bộ chuỗi hồi quy, gồm picker, suggestions và breadcrumb.
+Tests gợi ý xác minh: mã thường→hoa, link Jira, mã đầy đủ đọc trực tiếp dù request còn dự án cũ khác; tiền tố dự án/số; tìm tên literal; Subtask có lý do không thể chọn cha; tách tài khoản và bỏ kết quả cũ.
+Tests UI trạng thái: ghim/xóa/hoàn tác, tìm không gửi project. CSS và markup: nút clear trong input wrapper, pin active specificity riêng, tab kiểu lịch. Chưa có kiểm tra computed CSS hoặc swipe thực tế trong trình duyệt.
+Không có command build riêng (static + Node API). Chưa chạy deploy Vercel, chưa kiểm tra Jira production; không khẳng định đã tái hiện lỗi production. Không cần migration mới.

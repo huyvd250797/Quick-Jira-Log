@@ -1,3 +1,21 @@
+# Quick Jira Log V1.48.1 — Global Quick Search & Picker Polish
+
+## Nội dung phiên bản
+- Bỏ combobox dự án và lọc dự án ẩn. Gần đây/Đã ghim hiện các dự án theo tài khoản.
+- Mã đầy đủ hoặc URL /browse/ đọc trực tiếp qua issue API, chuẩn hóa chữ hoa; không phụ thuộc dự án lưu hoặc chỉ mục tìm kiếm. Subtask có thông báo không thể làm cha; lỗi quyền/mạng không được coi là kết quả rỗng.
+- Tìm tiền tố mã dự án và số (EPU, EPU01-29); tên tìm theo Summary của Jira. Viết tắt EPU-29 tìm các dự án Jira có mã bắt đầu EPU, không tự chọn một dự án. Mỗi kết quả giữ mã dự án thật.
+- Sao ghim vàng ở cả bình thường/hover/nhấn/dark mode, ghi đè đúng kiểu icon chung. Tab active dùng nền card/chữ primary/viền primary tương tự bộ chọn lịch, không dùng nền primary nhạt kèm chữ trắng.
+- Nút xóa từ khóa nằm trong ô nhập bên phải, chỉ icon không nền; hiện khi hover/focus ô nhập. Bấm xóa toàn bộ và quay về tab trước.
+- Giữ xóa gần đây/hoàn tác/swipe, ghim độc lập và breadcrumb.
+
+Không cần migration mới hoặc biến môi trường/dependency mới. Hướng dẫn triển khai cũ ở bên dưới. Chưa push/deploy.
+
+Giới hạn: chưa thử trực tiếp tài khoản Jira sản xuất hoặc kiểm tra trình duyệt PC/mobile. Số liệu/gợi ý còn phụ thuộc quyền và cấu hình tìm kiếm Jira. Không khẳng định đã tái hiện lỗi production bằng tài khoản thật.
+
+Tiếp theo đề xuất V1.49.0 — Batch Subtasks & Templates (chưa triển khai).
+
+---
+
 # Quick Jira Log V1.48.0 — Project-Aware Subtask Picker
 
 ## Đã triển khai

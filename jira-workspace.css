@@ -186,3 +186,19 @@ html[data-theme=dark] :is(#jiraSearchDialog,#jiraCreateDialog,#jiraQuickEditDial
 @media(pointer:coarse){.subtask-remove{display:none}.subtask-delete-action{position:absolute;right:0;top:0;height:100%;width:76px;display:block;background:#bc3445;color:white;border:0}.subtask-swipe.is-swiped .subtask-parent-row{transform:translateX(-76px)}}
 @media(max-width:600px){#subtaskPathDialog{margin:auto auto 12px;max-height:75dvh}.subtask-parent-row{padding:10px;gap:8px}.subtask-item-main{padding-right:0}.subtask-pin{min-width:40px}.subtask-status{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.subtask-parent-row{transition:none}}
+/* V1.48.1: explicit states beat shared icon hover/dark-theme rules. */
+#subtaskQuickDialog .subtask-pin.icon-btn.is-pinned,
+#subtaskQuickDialog .subtask-pin.icon-btn.is-pinned:hover,
+#subtaskQuickDialog .subtask-pin.icon-btn.is-pinned:active,
+#subtaskQuickDialog .subtask-pin.icon-btn.is-pinned:focus-visible {color:#f6c945;background:transparent;-webkit-text-fill-color:#f6c945;}
+#subtaskQuickDialog #subtaskQuickTabs{padding:4px;gap:4px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--line)}
+#subtaskQuickDialog #subtaskQuickTabs button{border:1px solid transparent;background:transparent;color:var(--muted);font-weight:800}
+#subtaskQuickDialog #subtaskQuickTabs button[aria-selected=true]{background:var(--card);color:var(--primary);border-color:var(--primary);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+#subtaskQuickDialog #subtaskQuickTabs button:hover{color:var(--primary)}
+.subtask-search-input{position:relative;flex:1;min-width:0}
+#subtaskQuickDialog #subtaskQuickQuery{width:100%;padding-right:42px;box-sizing:border-box}
+#subtaskQuickDialog #subtaskQuickQuery::-webkit-search-cancel-button{appearance:none;-webkit-appearance:none}
+#subtaskQuickDialog #subtaskQuickClear{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:0;background:transparent;color:var(--muted);box-shadow:none;font-size:22px;cursor:pointer;visibility:hidden;opacity:0;pointer-events:none}
+#subtaskQuickDialog .subtask-search-input:hover #subtaskQuickClear,
+#subtaskQuickDialog .subtask-search-input:focus-within #subtaskQuickClear{visibility:visible;opacity:1;pointer-events:auto}
+#subtaskQuickDialog #subtaskQuickClear:hover{color:var(--text);background:transparent}
