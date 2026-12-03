@@ -1,3 +1,19 @@
+# Quick Jira Log V1.48.4 — Advanced Subtask Filters & Modal Scroll Lock
+
+## Đã triển khai
+- Khóa cuộn body/root, giữ vị trí trước khi mở picker; cuộn trong nội dung modal. Giữ khóa qua modal đường dẫn, chuyển sang tạo subtask và xác nhận; khôi phục style/scroll khi đóng modal cuối cùng.
+- Bộ lọc nâng cao mặc định thu gọn, mọi giá trị trống. Mỗi lần đóng/mở picker đều reset, không lưu bộ lọc lên thiết bị.
+- Dự án: input combobox gợi ý native datalist theo mã/tên, giá trị là mã Jira. Issue Type: chọn từ Jira. Reporter/Assignee: gõ để gợi ý tên/username, giá trị username. Không thay đổi tài khoản xác thực.
+- Mở bộ lọc mới tải options; người dùng tìm gợi ý sau 300ms, bỏ kết quả cũ khi đổi tài khoản/đóng modal. Có Xóa bộ lọc và số lượng bộ lọc đang dùng trên tiêu đề khi thu gọn.
+- Các bộ lọc kết hợp AND trên Jira, áp dụng cho tìm theo tên, mã, link và tìm chỉ bằng bộ lọc không cần từ khóa. Task cha vẫn loại Subtask. Khi có bộ lọc, exact key cũng được kiểm tra theo bộ lọc.
+- Khi bật bộ lọc, hiện kết quả tìm tương ứng thay cho Gần đây/Đã ghim; không thay đổi lịch sử/ghim. Đóng bộ lọc giữ tiêu chí đến khi xóa hoặc đóng modal.
+
+Không cần migration mới, biến môi trường hoặc dependency mới. Chưa push/deploy; chưa kiểm tra trực quan PC/mobile và Jira production. Tests dùng DOM/scroll fixture và HTTP Jira giả lập.
+
+Tiếp theo đề xuất V1.49.0 — Batch Subtasks & Templates (chưa triển khai).
+
+---
+
 # Quick Jira Log V1.48.3 — Hierarchical Breadcrumb Icons
 
 ## Nội dung

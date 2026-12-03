@@ -213,3 +213,14 @@ html[data-theme=dark] :is(#jiraSearchDialog,#jiraCreateDialog,#jiraQuickEditDial
 .subtask-path-node>div{min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;line-height:1.5}
 .subtask-path-node strong{color:var(--primary);font-size:13px}.subtask-path-node span{font-size:14px}
 @media(max-width:600px){.subtask-path-node{margin-inline-start:calc(var(--path-depth) * 12px);padding:8px;gap:8px}}
+
+/* V1.48.4 contained scrolling and optional advanced filters */
+#subtaskQuickDialog[open]{display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none}
+#subtaskQuickDialog>.jira-search-head{flex:none}
+#subtaskQuickDialog .subtask-picker-body{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#subtaskAdvancedFilters{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+#subtaskFilterSummary{cursor:pointer;color:var(--primary);font-weight:700;min-height:28px;line-height:28px}
+.subtask-filter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+#subtaskQuickDialog .subtask-filter-grid input,#subtaskQuickDialog .subtask-filter-grid select{width:100%;box-sizing:border-box;min-height:46px}
+#subtaskQuickDialog .subtask-filter-grid select{line-height:normal;padding-block:0!important}
+@media(max-width:600px){.subtask-filter-grid{grid-template-columns:1fr}}
