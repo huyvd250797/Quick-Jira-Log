@@ -1,6 +1,8 @@
-# V1.48.1 — Release validation
+# V1.48.2 — Release validation
 
-PASS npm test toàn bộ chuỗi hồi quy, gồm picker, suggestions và breadcrumb.
-Tests gợi ý xác minh: mã thường→hoa, link Jira, mã đầy đủ đọc trực tiếp dù request còn dự án cũ khác; tiền tố dự án/số; tìm tên literal; Subtask có lý do không thể chọn cha; tách tài khoản và bỏ kết quả cũ.
-Tests UI trạng thái: ghim/xóa/hoàn tác, tìm không gửi project. CSS và markup: nút clear trong input wrapper, pin active specificity riêng, tab kiểu lịch. Chưa có kiểm tra computed CSS hoặc swipe thực tế trong trình duyệt.
-Không có command build riêng (static + Node API). Chưa chạy deploy Vercel, chưa kiểm tra Jira production; không khẳng định đã tái hiện lỗi production. Không cần migration mới.
+PASS npm test toàn bộ chuỗi kiểm tra hồi quy.
+PASS node tests/subtask-api-integration-tests.cjs sau bổ sung kiểm tra mặc định màu lịch: HTTP qua router/session/handler thật, Jira fetch giả lập có Authorization; exact lowercase key, breadcrumb Epic Link, từ khóa tiền tố, numeric prefix, chưa đăng nhập/phiên hết hạn. Kiểm tra default màu true và tôn trọng explicit false/true.
+PASS các kiểm tra tìm kiếm, picker và breadcrumb trước đó trong npm test.
+
+Lỗi gốc: handler trả tham chiếu hàm cho hai action mới thay vì gọi, response bị thiếu issues/path. Test HTTP mới sẽ thất bại với handler cũ. Client có kiểm tra Array.isArray trước dùng response.
+Giới hạn: chưa thử Jira production/không có tài khoản Jira để xác minh live. Chưa kiểm tra trực quan PC/mobile. Dự án static + Node API không có build command riêng; chưa deploy Vercel. Không cần migration mới.

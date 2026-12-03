@@ -1,3 +1,21 @@
+# Quick Jira Log V1.48.2 — Subtask Search API & Breadcrumb Repair
+
+## Sửa lỗi gốc
+Hai action subtask-suggestions/subtask-breadcrumb ở handler trước chọn tham chiếu hàm nhưng không gọi. Khi JSON hóa kết quả, response chỉ còn ok=true, thiếu issues/path. Bản này gọi đúng action(req.query,auth). Thêm test tích hợp HTTP qua api/index.js có phiên đăng nhập, kiểm tra kết quả issues/path thực sự trả về.
+
+## Hành vi
+- Mã đầy đủ/link Jira đọc trực tiếp; chuẩn hóa chữ thường/hoa.
+- Tìm tên theo từng từ với tiền tố (ví dụ tuyển → tuyển*), không bắt khớp nguyên cụm như trước; không cam kết sửa lỗi chính tả hoặc substring ở giữa từ do giới hạn chỉ mục Jira.
+- Giữ tìm mã dự án/tiền tố số và phân trang. Kết quả thực tế theo quyền tài khoản Jira.
+- Breadcrumb đọc parent/Epic Link thực tế; thiếu quyền cấp trên có cảnh báo. Client kiểm tra cấu trúc response thay vì lỗi map kỹ thuật.
+- Màu theo dự án của lịch mặc định bật khi chưa có lựa chọn lưu. Nếu đã chủ động lưu tắt, vẫn tôn trọng lựa chọn đó; nút màu vẫn cho bật/tắt như trước. Không thay đổi worklog, ngày hoặc giờ.
+
+Không cần migration mới hoặc biến môi trường mới. Chưa push/deploy. Kiểm tra: xem RELEASE-VALIDATION.md. Chưa kiểm thử tài khoản Jira production hoặc visual PC/mobile; test HTTP dùng Jira giả lập nhưng đi qua router, session và handler thật.
+
+Tiếp theo đề xuất V1.49.0 — Batch Subtasks & Templates (chưa triển khai).
+
+---
+
 # Quick Jira Log V1.48.1 — Global Quick Search & Picker Polish
 
 ## Nội dung phiên bản

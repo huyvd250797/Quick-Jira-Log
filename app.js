@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.48.1';
+const APP_VERSION = '1.48.2';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -43,7 +43,7 @@ const state = {
   historyLoading: false,
   historyView: 'calendar',
   calendarMode: 'week',
-  projectColors: readStorage(STORAGE.projectColors, false) === true,
+  projectColors: readStorage(STORAGE.projectColors, true) === true,
   projectPalette: {},
   previousProjectPalette: readStorage(STORAGE.projectPaletteHistory, {}) || {},
   calendarFullscreen: false,
