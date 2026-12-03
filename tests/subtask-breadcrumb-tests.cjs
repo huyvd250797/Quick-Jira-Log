@@ -1,0 +1,5 @@
+'use strict';
+const assert=require('assert/strict'),jira=require('../lib/jira'),tree=require('../lib/jira-working-tree');
+const rows={'EPU-2':{key:'EPU-2',fields:{summary:'Task',project:{key:'EPU'},issuetype:{name:'Task'},customfield_10000:'EPU-1'}},'EPU-1':{key:'EPU-1',fields:{summary:'Epic',project:{key:'EPU'},issuetype:{name:'Epic'}}}};
+let blocked=false;tree.metadata=async()=>({link:'customfield_10000'});jira.jiraFetch=async path=>{const key=decodeURIComponent(path.match(/issue\/([^?]+)/)[1]);return blocked&&key==='EPU-1'?{response:{ok:false,status:403}}:{response:{ok:true,status:200},data:rows[key]};};const {breadcrumb}=require('../lib/subtask-picker');
+(async()=>{let d=await breadcrumb({key:'EPU-2'},{});assert.deepEqual(d.path.map(x=>x.key),['EPU-1','EPU-2']);blocked=true;d=await breadcrumb({key:'EPU-2'},{});assert.deepEqual(d.path.map(x=>x.key),['EPU-2']);assert(d.warning);await assert.rejects(()=>breadcrumb({key:'../x'},{}));console.log('PASS breadcrumb: actual Epic Link, parent chain order, denied ancestor remains partial, invalid key rejected.');})().catch(e=>{console.error(e);process.exitCode=1;});

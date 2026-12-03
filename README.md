@@ -1,3 +1,25 @@
+# Quick Jira Log V1.48.0 — Project-Aware Subtask Picker
+
+## Đã triển khai
+- Chọn dự án trước khi tìm; nhớ dự án theo tài khoản/thiết bị.
+- Hai tab Gần đây (10 task cha vừa truy cập gần nhất, không trùng) và Đã ghim (độc lập giới hạn gần đây).
+- Sao nằm bên trái, vàng khi đã ghim. Xóa Gần đây không bỏ ghim và không xóa dữ liệu Jira. PC nút ×, thiết bị cảm ứng vuốt trái rồi bấm Xóa; có Hoàn tác.
+- Kết quả tìm thay danh sách tab, không có nút xóa. Xóa từ khóa quay lại tab trước đó. Gợi ý sau 300ms, tối đa 10/trang, Xem thêm và bàn phím lên/xuống/Enter.
+- Mã số ngắn tìm tiền tố (EPU01-29 gồm 29, 290–299, 2900–2999...). Mã có ít nhất 4 chữ số ưu tiên đúng một task nếu tồn tại, nếu không tiếp tục tìm tiền tố. Tên tìm cụm từ trong Summary theo khả năng tìm kiếm Jira; không hứa sửa lỗi chính tả. Nhập EPU-29 được đổi thành EPU01-29 chỉ khi dự án chọn EPU01 có tiền tố EPU. Không đổi dự án ngầm.
+- Icon ưu tiên dữ liệu Jira, fallback Task check xanh/Story cờ xanh lá/Bug vòng tròn đỏ; loại chưa biết dùng icon trung tính.
+- Breadcrumb rút gọn, bấm xem đường dẫn thật trong hộp nổi PC/bảng dưới mobile. Đọc parent/Epic Link; không suy diễn phân cấp từ liên kết thường hoặc BigPicture. Quyền hạn/chưa đọc được được báo rõ.
+- Gần đây/ghim lưu trên trình duyệt theo tài khoản, không đồng bộ thiết bị. Nâng dữ liệu ghim bản 1.47.0; các ghim đã bị loại khỏi dữ liệu cũ không thể khôi phục tự động.
+
+## Nâng cấp và xác minh
+Không cần chạy migration mới, không có biến môi trường/dependency mới. Cập nhật source trên repo đang nối Vercel. README hướng dẫn triển khai chi tiết cũ giữ bên dưới. Chưa push/deploy.
+
+npm test và kiểm tra mới: xem RELEASE-VALIDATION.md. Chưa thử trên Jira sản xuất hoặc kiểm tra trực quan PC/mobile. Jira là nơi quyết định quyền và kết quả; bộ lọc tên/tốc độ còn phụ thuộc máy chủ Jira.
+
+## Phiên bản tiếp theo đề xuất
+V1.49.0 — Batch Subtasks & Templates: tạo nhiều dòng và mẫu công việc; chưa triển khai, chờ Boss chọn.
+
+---
+
 # Quick Jira Log V1.47.0 — Quick Personal Subtasks
 
 Tạo subtask từ task cha: tự xác định dự án, Summary hiện ngay khi tải cấu hình; Sub-task Type nhớ theo tài khoản/dự án; Reporter là người đăng nhập, tự gán Assignee khi có quyền. Trường bổ sung nằm trong nhóm Thông tin khác; trường bắt buộc thiếu mặc định tự mở. Giữ nguyên kiểm tra quyền và metadata phía server.

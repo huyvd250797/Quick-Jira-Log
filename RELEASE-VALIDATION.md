@@ -1,10 +1,9 @@
-# V1.47.0 — Kiểm tra phát hành
+# V1.48.0 — Release validation
 
-- npm test: PASS toàn bộ chuỗi kiểm tra hồi quy từ V1.46.1.
-- node tests/jira-create-tests.js: PASS kiểm tra API, quyền, quan hệ cha/con, mặc định, replay và kết quả chưa rõ.
-- node tests/jira-create-ui-tests.js: PASS form động, tạo trực tiếp từ cha, tạo tiếp cùng cha, hủy, thoát và kết quả không xác định (DOM fixture).
-- node tests/subtask-quick-tests.cjs: PASS tách tài khoản, escape nội dung, link Jira, loại subtask khỏi kết quả cha và bỏ kết quả cũ sau đổi tài khoản.
-- node --check jira-create.js và subtask-quick.js: PASS.
-- Dự án static + Node API không có lệnh build riêng; không tuyên bố production build Vercel đã chạy.
-- Chưa kiểm tra trực quan trên trình duyệt hoặc tạo trên Jira sản xuất. Chromium binary chưa có trong môi trường. Cần kiểm tra PC/mobile và trường bắt buộc riêng của Jira sau deploy.
-- Không thay đổi backend hoặc SQL; không cần migration mới. Chưa push/deploy.
+PASS: npm test toàn bộ chuỗi hồi quy nền + picker mới.
+PASS bổ sung sau thay đổi cuối: subtask-quick-tests.cjs, subtask-suggestions-tests.cjs, subtask-breadcrumb-tests.cjs, jira-search-tests.js, jira-type-icon-tests.js, jira-create-ui-tests.js.
+PASS syntax: subtask-quick.js, lib/subtask-picker.js, handlers/jira-search.js.
+
+Tests mới kiểm tra giới hạn10, ghim độc lập, chuyển dữ liệu cũ, escape HTML, xóa/hoàn tác, kết quả tìm không có xóa, dự án, kết quả cũ đổi tài khoản, mã tiền tố, viết tắt, exact hit, link Jira, chặn injection/offset, bỏ subtask, breadcrumb Epic Link thật và thiếu quyền cấp trên.
+
+Giới hạn: chưa tạo/đọc thử trên Jira production, chưa chạy trình duyệt thực để kiểm tra swipe, popover/bottom sheet và bố cục PC/mobile. Tests UI dùng DOM fixture. Binary Chromium không có trong môi trường. Tốc độ và kết quả tìm Summary phụ thuộc Jira thực tế. App static + Node API không có build command riêng; chưa chạy build/deploy Vercel. Không cần migration hoặc dependency mới.

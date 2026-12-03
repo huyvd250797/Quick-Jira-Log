@@ -157,7 +157,7 @@ window.QuickJiraSearch=(()=>{
       const url=new URL(item.url);if(url.origin!=='https://task.ascvn.com.vn'||url.pathname!==`/browse/${encodeURIComponent(key)}`)throw Error('Liên kết Jira không hợp lệ.');
       if(opening){detailStack=[];detailOrigin=origin;}else if(back)detailStack.pop();else if(!replace&&detailContext?.issue.key!==key){detailStack.push(detailContext.issue.key);detailStack=detailStack.slice(-20);}
       detailContext={issue:item,tab:'description',parts:{subtasks:emptyPart(),worklogs:emptyPart()}};
-      $('jiraIssueOpenLink').href=url.href;renderDetail();
+      $('jiraIssueOpenLink').href=url.href;renderDetail();if(!item.issueType?.subtask)window.QuickSubtaskPicker?.remember(item);
       recentTypes[key]=item.issueType;recent=[key,...recent.filter(x=>x!==key)].slice(0,10);const persisted=writeRecent();renderRecent();if(!persisted)$('jiraSearchState').textContent='Mục vừa xem được giữ trong phiên này; trình duyệt chưa cho phép lưu trên thiết bị.';
       if(!peek.open)peek.showModal();$('jiraIssuePeekCloseBtn').focus({preventScroll:true});
     }catch(e){if(token!==generation)return;if(peek.open)detailMessage(e.message,()=>openIssue(key,{back,replace}));else{$('jiraSearchState').textContent=e.message;$('jiraSearchState').classList.add('is-error');lastRetry=()=>openIssue(key);$('jiraSearchRetryBtn').hidden=false;}}});

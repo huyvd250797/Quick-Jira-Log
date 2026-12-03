@@ -20,6 +20,8 @@ const handlers = Object.freeze({
   'jira-type-icon': require('../handlers/jira-working-tree'),
   'jira-working-tree': require('../handlers/jira-working-tree'),
   'jira-search': require('../handlers/jira-search'),
+  'subtask-suggestions': require('../handlers/jira-search'),
+  'subtask-breadcrumb': require('../handlers/jira-search'),
   'jira-saved-filters': require('../handlers/jira-filters'),
   'jira-filter-issues': require('../handlers/jira-filters'),
   'jira-search-options': require('../handlers/jira-search'),

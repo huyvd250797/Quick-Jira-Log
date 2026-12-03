@@ -173,3 +173,16 @@ html[data-theme=dark] :is(#jiraSearchDialog,#jiraCreateDialog,#jiraQuickEditDial
 @media(max-width:600px){.subtask-dashboard-entry{font-size:12px;padding:8px}.jira-create-footer{flex-wrap:wrap;gap:8px}.jira-create-footer button{min-height:44px}.subtask-picker-body{padding:14px}}
 
 #jiraCreateDialog.jira-preset-parent{height:auto;max-height:90dvh}#jiraCreateDialog.jira-preset-parent #jiraCreateContent{min-height:0}
+
+/* V1.48.0 project-scoped quick picker */
+#subtaskQuickProject{width:100%;min-height:48px;padding:0 14px;line-height:normal;margin:6px 0 16px}
+#subtaskQuickTabs{display:flex;gap:6px;margin-top:16px}#subtaskQuickTabs[hidden]{display:none}
+#subtaskQuickTabs button{flex:1;min-height:42px;background:transparent;color:inherit;border:1px solid var(--border,#33465e);border-radius:10px}#subtaskQuickTabs [aria-selected=true]{background:var(--primary,#2357aa);color:white}
+.subtask-swipe{position:relative;overflow:hidden;border-radius:12px;margin:10px 0;touch-action:pan-y}
+.subtask-parent-row{position:relative;z-index:1;margin:0;padding:12px;background:var(--panel,#152336);border:1px solid var(--border,#33465e);border-radius:12px;transition:transform .18s ease;align-items:flex-start}
+.subtask-item-main{flex:1;min-width:0;padding-right:18px}.subtask-choose{width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer}.subtask-choose.is-active{outline:2px solid var(--primary,#2357aa);border-radius:6px}.subtask-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex-basis:100%;font-size:14px;line-height:1.5}.subtask-status{font-size:11px;opacity:.8}
+.subtask-pin{flex:none;color:var(--muted,#9aaac0);font-size:25px}.subtask-pin.is-pinned{color:#f6c945}.subtask-remove{position:absolute;right:5px;top:3px;border:0;background:transparent;color:inherit;min-width:28px;min-height:28px;font-size:20px;cursor:pointer}.subtask-breadcrumb{font-size:12px;color:var(--muted,#9aaac0);background:transparent;border:0;padding:8px 0 0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;cursor:pointer}.subtask-delete-action{display:none}
+#subtaskPathDialog{width:min(560px,calc(100vw - 24px));max-height:80dvh;border:1px solid var(--border,#33465e);border-radius:16px;background:var(--panel,#152336);color:var(--text,#e6edf7);padding:0}#subtaskPathText{padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}#subtaskPathDialog::backdrop{background:rgba(0,0,0,.55)}
+@media(pointer:coarse){.subtask-remove{display:none}.subtask-delete-action{position:absolute;right:0;top:0;height:100%;width:76px;display:block;background:#bc3445;color:white;border:0}.subtask-swipe.is-swiped .subtask-parent-row{transform:translateX(-76px)}}
+@media(max-width:600px){#subtaskPathDialog{margin:auto auto 12px;max-height:75dvh}.subtask-parent-row{padding:10px;gap:8px}.subtask-item-main{padding-right:0}.subtask-pin{min-width:40px}.subtask-status{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.subtask-parent-row{transition:none}}
