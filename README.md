@@ -1,3 +1,19 @@
+# Quick Jira Log V1.47.0 — Quick Personal Subtasks
+
+Tạo subtask từ task cha: tự xác định dự án, Summary hiện ngay khi tải cấu hình; Sub-task Type nhớ theo tài khoản/dự án; Reporter là người đăng nhập, tự gán Assignee khi có quyền. Trường bổ sung nằm trong nhóm Thông tin khác; trường bắt buộc thiếu mặc định tự mở. Giữ nguyên kiểm tra quyền và metadata phía server.
+
+Tạo subtask nhanh từ Dashboard/Tra cứu: tìm task cha bằng mã/tên/link Jira, danh sách gần đây và ghim lưu riêng trên trình duyệt theo tài khoản. Task cha luôn được server kiểm tra lại. Không đồng bộ danh sách ghim giữa thiết bị.
+
+Tạo & tiếp tục giữ task cha; tạo trực tiếp từ form subtask, không cần popup xác nhận thứ hai. Kết quả chưa xác định không tự gửi lại. Tạo công việc thông thường giữ luồng xác nhận cũ.
+
+Không cần chạy migration mới. Nâng cấp source trên GitHub/Vercel như các bản trước. Không thêm biến môi trường hoặc dependency.
+
+Kiểm tra: xem RELEASE-VALIDATION.md. Chưa kiểm thử trên Jira sản xuất; cần xác nhận quyền Assignee và các trường riêng trên Create Screen thực tế.
+
+Tiếp theo đề xuất V1.48.0 — Batch Subtasks & Templates: tạo nhiều dòng và mẫu công việc (chưa triển khai).
+
+---
+
 # Quick Jira Log V1.46.1 — Desktop Dashboard Footer Alignment
 
 Nâng cấp từ ZIP V1.46.0 Boss cung cấp. Chỉ chỉnh trên PC (viewport từ 900px): số ngày làm việc của thẻ Tuần này/Tháng này nằm cùng hàng với Còn thiếu và căn lề phải. Khi đã đủ giờ và dòng Còn thiếu ẩn, số ngày làm việc vẫn nằm bên phải. Dòng dài được phép xuống dòng để không chồng chữ.

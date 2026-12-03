@@ -155,3 +155,21 @@ html[data-theme=dark] :is(#jiraSearchDialog,#jiraCreateDialog,#jiraQuickEditDial
 #jiraEpicCreate{box-sizing:border-box;flex:0 0 44px;height:44px;min-height:44px;max-height:44px;border-radius:10px}
 #jiraEpicCreate svg{width:20px;height:20px}
 .jira-meta-icon{display:inline-flex;align-items:center;gap:7px;min-width:0}.jira-meta-icon img{flex:none}
+
+/* V1.47.0: compact parent-first subtask forms */
+.jira-preset-parent .jira-create-scope:has(#jiraCreateType option:only-child){display:none}
+.jira-preset-parent #jiraCreateContent>section:first-child:has(#jiraCreateType option:only-child){display:none}
+.jira-preset-parent #jiraCreateEmpty{display:none}
+.subtask-extra{border-top:1px solid var(--border,#30445d);padding-top:14px;margin-top:14px}
+.subtask-extra>summary{cursor:pointer;font-weight:600;padding:8px 0}
+.subtask-extra .jira-create-field{margin-top:14px}
+#subtaskQuickDialog{width:min(680px,calc(100vw - 24px));max-height:85dvh;padding:0;border:1px solid var(--border,#30445d);border-radius:18px;background:var(--panel,#152336);color:var(--text,#e6edf7)}
+#subtaskQuickDialog::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(5px)}
+.subtask-picker-body{padding:20px;overflow:auto;max-height:65dvh}
+.subtask-parent-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.subtask-parent-row>.jira-subtask{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.subtask-parent-row button{min-height:44px}
+.subtask-dashboard-entry{margin-left:auto}
+@media(max-width:600px){.subtask-dashboard-entry{font-size:12px;padding:8px}.jira-create-footer{flex-wrap:wrap;gap:8px}.jira-create-footer button{min-height:44px}.subtask-picker-body{padding:14px}}
+
+#jiraCreateDialog.jira-preset-parent{height:auto;max-height:90dvh}#jiraCreateDialog.jira-preset-parent #jiraCreateContent{min-height:0}

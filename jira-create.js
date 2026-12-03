@@ -3,6 +3,9 @@ window.QuickJiraCreate=(()=>{
  const $=id=>document.getElementById(id),dialog=$('jiraCreateDialog'),confirmation=$('jiraCreateConfirmDialog');
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let ctx=null,busy=false,pending=null,source=null;
+ const prefKey=()=>`qjl-subtask-type:${user()}:${ctx?.project||''}`;
+ let continueNext=false;
+ const isPrimary=f=>f.id==='summary'||/sub[\s_-]*task[\s_-]*type/i.test(f.label);
  const user=()=>String(state.user?.username||'').toLowerCase();
  const info=message=>$('jiraCreateState').textContent=message;
  let projectIndex=-1,projectMatches=[];
@@ -54,6 +57,14 @@ window.QuickJiraCreate=(()=>{
  }
  function renderFields(){const meta=ctx.meta,rank=f=>f.id==='summary'?0:/sub.?task.?type/i.test(f.label)?1:f.kind==='reporter'?2:f.kind==='assignee'?3:f.kind==='estimate'?4:f.id==='description'?5:6,visible=meta.fields.filter(f=>f.kind!=='unsupported'&&f.id!==meta.epic?.field).sort((a,b)=>rank(a)-rank(b));
   $('jiraCreateFields').innerHTML=visible.map(f=>`<div class="jira-create-field"><label for="${f.kind==='assignee'?'jiraCreateUserQuery':'jcf-'+esc(f.id)}">${esc(f.label)}${f.required?' *':''}</label>${inputHtml(f)}${f.hasDefault?'<p class="jira-search-note">Để trống để Jira áp dụng giá trị mặc định.</p>':''}${f.kind==='multi'?'<p class="jira-search-note">Có thể chọn nhiều giá trị.</p>':''}</div>`).join('');
+  if(ctx.presetParent){
+   const host=$('jiraCreateFields'),extra=document.createElement('details');extra.className='subtask-extra';
+   const summary=document.createElement('summary');summary.textContent='Thông tin khác · Mô tả, độ ưu tiên, trường bổ sung';extra.append(summary);
+   for(const field of visible){const node=$('jcf-'+field.id)|| (field.kind==='assignee'?$('jiraCreateUserQuery'):null),block=node?.closest?.('.jira-create-field');if(block&&!isPrimary(field)) {extra.append(block);if(field.required&&!field.hasDefault&&!['reporter','assignee'].includes(field.kind))extra.open=true;}}
+   host.append(extra);
+   for(const field of visible.filter(isPrimary)){if(field.kind==='select'){try{const id=JSON.parse(localStorage.getItem(prefKey())||'{}')[field.id];if(field.options.some(o=>o.id===id))$('jcf-'+field.id).value=id;}catch{} }}
+   const people=document.createElement('p');people.className='jira-search-note';people.textContent='Reporter: '+meta.reporterUsername+' · Assignee: '+(meta.canAssign?meta.reporterUsername:'Theo mặc định Jira');host.append(people);
+  }
   const unsupported=meta.fields.filter(f=>f.kind==='unsupported');$('jiraCreateUnsupported').textContent=unsupported.length?'Trường chưa hỗ trợ nhập trong app: '+unsupported.map(f=>f.label+(f.hasDefault?' (dùng mặc định Jira)':'')).join(', ')+'.':'';
   $('jiraCreateForm').hidden=false;$('jiraCreateParentGroup').hidden=!meta.type.subtask;
   if(meta.fields.some(f=>f.id==='description'&&f.kind==='textarea'))window.QuickJiraEditor?.mount($('jcf-description'));
@@ -69,6 +80,7 @@ window.QuickJiraCreate=(()=>{
    $('jiraCreateAssignMeBtn').disabled=!meta.canAssign;$('jiraCreateAssignMeBtn').onclick=()=>{if(!ctx||!meta.canAssign)return;ctx.person={username:meta.reporterUsername,displayName:state.user?.displayName||meta.reporterUsername};$('jiraCreateUserQuery').value=meta.reporterUsername;$('jiraCreateUserState').textContent='Đã chọn '+ctx.person.displayName;$('jiraCreateUsers').replaceChildren();};
    $('jiraCreateUserFindBtn').onclick=findUsers;$('jiraCreateUserQuery').addEventListener('input',()=>{ctx.person=null;$('jiraCreateUserState').textContent='Hãy bấm Tìm và chọn người từ kết quả.';});
    $('jiraCreateUserQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findUsers();}});
+   if(ctx.presetParent&&meta.canAssign)$('jiraCreateAssignMeBtn').onclick();
    $('jiraCreateUserClearBtn').onclick=()=>{ctx.person=null;$('jiraCreateUserQuery').value='';$('jiraCreateUserState').textContent='Chưa chọn: dùng mặc định Jira nếu có.';};
   }
  }
@@ -81,17 +93,21 @@ window.QuickJiraCreate=(()=>{
  }
  async function loadSubtaskContext(type=''){
   if(!ctx?.presetParent||busy||QuickJiraBusy.active||ctx.receipt)return;
-  clearSchema();await run('Đang chuẩn bị Subtask cho '+ctx.presetParent.key+'…',async current=>{
+  const draftSummary=ctx.meta?($('jcf-summary')?.value||''):'';
+  clearSchema();$('jiraCreateEmpty').hidden=true;$('jiraCreateForm').hidden=false;$('jiraCreateFields').innerHTML='<div class="jira-create-field"><label for="jcf-summary">Summary *</label><input id="jcf-summary" maxlength="255" placeholder="Nhập tên công việc"></div>';$('jcf-summary').value=draftSummary;
+  $('jiraCreateParentGroup').hidden=false;$('jiraCreateParentState').textContent=currentParentLabel();
+  await run('Đang chuẩn bị Subtask cho '+ctx.presetParent.key+'…',async current=>{
    try{
     const data=await get('jira-create-subtask-context',{key:current.presetParent.key,...(type?{type}:{})});if(ctx!==current)return;
     if(!data.parent||data.parent.key!==current.presetParent.key||data.parent.issueType?.subtask||!data.meta?.type?.subtask||data.meta.project!==data.parent.project.key)throw Error('Jira trả form không đúng công việc cha. Hãy tải lại.');
     current.presetParent=data.parent;current.project=data.parent.project.key;current.types=data.types;current.meta=data.meta;
     $('jiraCreateProject').value=current.project;$('jiraCreateProjectSelect').innerHTML=`<option value="${esc(current.project)}">${esc(current.project)} · ${esc(data.parent.project.name||'')}</option>`;$('jiraCreateProjectSelect').value=current.project;
     $('jiraCreateType').innerHTML=data.types.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');$('jiraCreateType').value=data.meta.type.id;
-    renderFields();chooseParent(data.parent);$('jiraCreateMetaRetryBtn').hidden=true;
+    const typed=$('jcf-summary')?.value||'';renderFields();$('jcf-summary').value=typed;chooseParent(data.parent);$('jcf-summary').focus({preventScroll:true});window.QuickSubtaskPicker?.remember(data.parent);$('jiraCreateMetaRetryBtn').hidden=true;
    }catch(e){if(ctx===current){errorInfo(e.message);$('jiraCreateMetaRetryBtn').hidden=false;}}
   });
  }
+ function currentParentLabel(){return ctx?.presetParent?ctx.presetParent.key+' · '+(ctx.presetParent.summary||''):'';}
  function chooseParent(item){if(!item)return;if(ctx.presetParent&&item.key!==ctx.presetParent.key)return;ctx.parent=item;$('jiraCreateParentState').textContent='Đã chọn '+item.key+' · '+item.summary;$('jiraCreateParents').replaceChildren();$('jiraCreateParentQuery').value=item.key;$('jiraCreateParentQuery').readOnly=!!(ctx.presetParent||ctx.presetEpic);$('jiraCreateParentFindBtn').hidden=!!(ctx.presetParent||ctx.presetEpic);}
  async function findParents(){if(!ctx?.meta)return;const q=$('jiraCreateParentQuery').value.trim();if(q.length<2){$('jiraCreateParentState').textContent='Nhập ít nhất 2 ký tự.';return;}
   await run('Đang tìm công việc cha…',async current=>{try{const data=await get('jira-create-parents',{project:current.project,q});if(ctx!==current)return;$('jiraCreateParents').replaceChildren();$('jiraCreateParentState').textContent=data.items.length?'Chọn công việc cha (tối đa 25 kết quả; nhập cụ thể hơn nếu cần).':'Không tìm thấy công việc cha phù hợp cùng dự án.';
@@ -122,8 +138,9 @@ window.QuickJiraCreate=(()=>{
    if(ctx.imageBatch.length)pending.fields={...fields,description:QuickJiraEditorImages.withoutPending(ctx.fullDescription,ctx.imageBatch)};
    const lines=[['Dự án',ctx.project],['Loại',ctx.meta.type.name],...(ctx.presetEpic?[['Epic',ctx.presetEpic.key]]:[]),...(pending.parent?[['Công việc cha',pending.parent]]:[]),...labels];
    $('jiraCreatePreview').innerHTML='<dl>'+lines.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')+'</dl>'+(fields.description&&window.QuickJiraContent?'<section class="jira-create-description-preview"><h3>Xem trước mô tả</h3><div class="jira-content">'+QuickJiraEditor.render($('jcf-description'),fields.description)+'</div></section>':'');
+   if(ctx.presetParent){const prefs={};for(const f of ctx.meta.fields.filter(isPrimary))if(fields[f.id]&&f.id!=='summary')prefs[f.id]=fields[f.id];try{localStorage.setItem(prefKey(),JSON.stringify(prefs));}catch{} return submit();}
    confirmation.showModal();$('jiraCreateCancelBtn').focus({preventScroll:true});
-  }catch(e){errorInfo(e.message);}
+  }catch(e){for(const d of $('jiraCreateFields').querySelectorAll?.('details')||[])d.open=true;errorInfo(e.message);}
  }
  function receipt(result){if(result.outcome==='confirmed')window.QuickJiraTree?.created(ctx?.presetEpic?.key||ctx?.parent?.key||ctx?.presetParent?.key);ctx.receipt=result;$('jiraCreateContent').hidden=true;$('jiraCreateReceipt').hidden=false;$('jiraCreateReceiptText').textContent=result.message;$('jiraCreateFooter').hidden=true;
   const valid=/^[A-Z][A-Z0-9_]*-\d+$/.test(result.key||'');$('jiraCreateOpenBtn').hidden=!valid;$('jiraCreateReceiptLink').hidden=!valid;if(valid)$('jiraCreateReceiptLink').href='https://task.ascvn.com.vn/browse/'+encodeURIComponent(result.key);
@@ -135,6 +152,7 @@ window.QuickJiraCreate=(()=>{
    if(['confirmed','unknown','accepted_unverified'].includes(data.outcome)){if(data.outcome==='confirmed'&&captured.imageBatch?.length){captured.imageJob={key:data.key,batch:captured.imageBatch,description:captured.fullDescription,initialDescription:body.fields.description.trim(),requestId:crypto.randomUUID()};try{await QuickJiraEditorImages.finishCreated(captured.imageJob);if(ctx!==captured)return;data.message='Đã tạo '+data.key+', đính kèm ảnh và hoàn thiện mô tả.';}catch(e){if(ctx===captured)receipt({...data,message:'Đã tạo '+data.key+'. '+e.message});return;}}receipt(data);showToast(data.message);if(data.outcome==='confirmed')openKey=data.key;}
    else errorInfo(data.message||'Jira từ chối tạo. Kiểm tra lại form.');
   }catch(e){if(ctx!==captured)return;const uncertain=e.code==='RESULT_UNKNOWN'||e.code!=='NOT_SENT'&&(!e.status||e.status>=500);if(uncertain)receipt({outcome:'unknown',message:'Chưa xác định kết quả gửi. Kiểm tra Jira trước khi tạo yêu cầu mới.'});else errorInfo(e.message+(e.status===409?' Bấm tải lại form để cập nhật cấu hình.':''));}});
+  if(ctx===current&&openKey&&continueNext&&!ctx.imageJob){const parent=ctx.presetParent;reset();await open({parent});return;}
   if(ctx===current&&openKey){dialog.close();await window.QuickJiraSearch?.openCreated(openKey);}
  }
  async function open({parent=null,epic=null}={}){if(!user()||busy||QuickJiraBusy.active)return;
@@ -144,12 +162,14 @@ window.QuickJiraCreate=(()=>{
   if(ctx?.receipt&&(parent||epic)){if(ctx.receipt.outcome!=='confirmed'&&!window.confirm('Lần tạo trước chưa xác định đầy đủ kết quả. Boss đã kiểm tra Jira và muốn mở form Subtask mới?'))return;reset();}
   if(epic&&ctx&&!ctx.receipt&&ctx.meta&&!window.confirm('Thay bản nháp đang nhập bằng công việc trong '+epic.key+'?'))return;
   if(parent||epic)reset();source=document.activeElement;
-  const fresh=!ctx;if(fresh)ctx={owner:user(),project:'',types:[],meta:null,parent:null,person:null,presetParent:parent,presetEpic:epic,receipt:null};
+  continueNext=false;const fresh=!ctx;if(fresh)ctx={owner:user(),project:'',types:[],meta:null,parent:null,person:null,presetParent:parent,presetEpic:epic,receipt:null};
   dialog.classList?.toggle('jira-preset-parent',!!(ctx.presetParent||ctx.presetEpic));$('jiraCreateProjectSelect').disabled=!!(ctx.presetParent||ctx.presetEpic);$('jiraCreateManualProject').hidden=!!(ctx.presetParent||ctx.presetEpic);$('jiraCreateTitle').textContent=ctx.presetParent?'Tạo Subtask · '+ctx.presetParent.key:ctx.presetEpic?'Tạo công việc · '+ctx.presetEpic.key:'Tạo công việc Jira';
   if(!dialog.open)dialog.showModal();$('jiraCreateCloseBtn').focus({preventScroll:true});
+  $('jiraCreateResetBtn').textContent=ctx.presetParent?'Hủy':'Xóa bản nháp';$('jiraCreateReviewBtn').textContent=ctx.presetParent?'Tạo subtask':'Xem lại & tạo';$('jiraCreateContinueBtn').hidden=!ctx.presetParent;
   if(fresh){if(parent)await loadSubtaskContext();else if(epic){ctx.project=epic.project.key;$('jiraCreateProject').value=ctx.project;await loadTypes();$('jiraCreateProjectSelect').disabled=true;$('jiraCreateManualProject').hidden=true;}else await loadProjects();}
  }
- function newDraft(){if(busy||QuickJiraBusy.active)return;const presetEpic=ctx?.presetEpic;const exists=ctx?.meta&&!ctx.receipt||ctx?.imageJob&&!ctx.imageJob.done;if(exists&&!window.confirm('Xóa thông tin trong bản nháp này?'))return;reset();void open(presetEpic?{epic:presetEpic}:{});}
+ function newDraft(){if(busy||QuickJiraBusy.active)return;const presetEpic=ctx?.presetEpic,presetParent=ctx?.presetParent;const exists=ctx?.meta&&!ctx.receipt||ctx?.imageJob&&!ctx.imageJob.done;if(exists&&!window.confirm('Xóa thông tin trong bản nháp này?'))return;reset();void open(presetParent?{parent:presetParent}:presetEpic?{epic:presetEpic}:{});}
+ $('jiraCreateContinueBtn').onclick=()=>{if(!ctx||busy||QuickJiraBusy.active)return;continueNext=true;return review({preventDefault(){}});};
  $('jiraCreateCloseBtn').onclick=()=>dialog.close();$('jiraCreateProjectBtn').onclick=loadTypes;$('jiraCreateProjectsRetryBtn').onclick=loadProjects;$('jiraCreateMetaRetryBtn').onclick=()=>ctx?.presetParent?loadSubtaskContext($('jiraCreateType').value):loadMeta();$('jiraCreateType').onchange=loadMeta;
  $('jiraCreateProjectSelect').onchange=()=>{if(ctx?.presetParent||ctx?.presetEpic)return;$('jiraCreateProject').value=$('jiraCreateProjectSelect').value;return loadTypes();};
  $('jiraCreateProjectQuery').addEventListener('input',suggestProjects);
@@ -160,7 +180,7 @@ window.QuickJiraCreate=(()=>{
  $('jiraCreateProject').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void loadTypes();}});
  $('jiraCreateProject').addEventListener('input',()=>{if(!ctx)return;clearSchema();ctx.types=[];$('jiraCreateType').innerHTML='<option value="">Tải lại loại cho dự án mới</option>';});
  $('jiraCreateParentFindBtn').onclick=findParents;$('jiraCreateParentQuery').addEventListener('input',()=>{if(ctx)ctx.parent=null;$('jiraCreateParentState').textContent='Hãy tìm và chọn lại công việc cha.';});$('jiraCreateParentQuery').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void findParents();}});
- $('jiraCreateForm').onsubmit=review;$('jiraCreateResetBtn').onclick=newDraft;$('jiraCreateCancelBtn').onclick=()=>confirmation.close();$('jiraCreateConfirmBtn').onclick=submit;confirmation.addEventListener('close',()=>{pending=null;});
+ $('jiraCreateForm').onsubmit=e=>{continueNext=false;return review(e);};$('jiraCreateResetBtn').onclick=()=>ctx?.presetParent?dialog.close():newDraft();$('jiraCreateCancelBtn').onclick=()=>confirmation.close();$('jiraCreateConfirmBtn').onclick=submit;confirmation.addEventListener('close',()=>{pending=null;});
  $('jiraCreateCheckedBtn').onclick=()=>{if(!ctx?.receipt)return;$('jiraCreateCheckedBtn').hidden=true;$('jiraCreateAnotherBtn').hidden=false;$('jiraCreateReceiptText').textContent+=' Đã xác nhận kiểm tra Jira; chỉ tạo lại nếu chưa có công việc.';};
  $('jiraCreateAnotherBtn').onclick=newDraft;$('jiraCreateOpenBtn').onclick=()=>{const key=ctx?.receipt?.key;if(key){dialog.close();void window.QuickJiraSearch?.openCreated(key);}};
  dialog.addEventListener('close',()=>{if(source?.isConnected)source.focus({preventScroll:true});});

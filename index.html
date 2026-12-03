@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Quick Jira Log" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Quick Jira Log · V1.46.1</title>
+  <title>Quick Jira Log · V1.47.0</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64-v1152.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v1152.png" />
@@ -59,7 +59,7 @@
       <div id="seasonalBootScene" class="seasonal-scene" aria-hidden="true"></div>
       <img class="boot-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" />
       <div class="boot-title">Quick Jira Log</div>
-      <div class="boot-version">V1.46.1</div>
+      <div class="boot-version">V1.47.0</div>
       <div class="boot-spinner" aria-hidden="true"></div>
       <div id="bootMessage" class="boot-message">Đang kiểm tra phiên Jira...</div>
     </div>
@@ -69,7 +69,7 @@
       <div id="seasonalHomeScene" class="seasonal-scene" aria-hidden="true"></div>
       <button id="brandRefreshBtn" class="logo-refresh-btn" type="button" aria-label="Làm mới dữ liệu, giữ phiên hiện tại" title="Làm mới dữ liệu"><img class="brand-icon brand-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" /></button>
       <div class="brand-copy">
-        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.46.1</span></div>
+        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.47.0</span></div>
       </div>
       <div class="brand-actions" aria-label="Thao tác ứng dụng">
         <button id="themeBtn" class="header-icon-btn theme-toggle" type="button" aria-label="Chuyển giao diện tối" title="Dark mode">
@@ -85,7 +85,7 @@
           <span class="header-tool-icon history" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M8 15h2M14 15h2M8 18h2"/></svg></span><span>Lịch</span>
         </button>
         <button id="settingsBtn" class="header-icon-btn hidden" type="button" aria-label="Cài đặt" title="Cài đặt">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.46.16-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.46.16.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2v-.48A1.7 1.7 0 0 0 12.38 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.47.06-.06A1.7 1.7 0 0 0 9.42 15a1.7 1.7 0 0 0-1.56-1.03H7.4v-2h.46A1.7 1.7 0 0 0 9.42 11a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.42-1.47.06.06A1.7 1.7 0 0 0 12.38 8a1.7 1.7 0 0 0 1.03-1.56V6h2v.44A1.7 1.7 0 0 0 16.44 8a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.42 1.42-.06.06A1.7 1.7 0 0 0 19.4 11a1.7 1.7 0 0 0 1.56 1.03h.44v2h-.44A1.7 1.7 0 0 0 19.4 15Z"/></svg>
         </button>
       </div>
     </section>
@@ -550,7 +550,7 @@
     </nav>
 
     <section id="resultCard" class="result hidden" aria-live="polite"></section>
-    <footer class="app-footer"><div>Quick Jira Log · Version 1.46.1 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
+    <footer class="app-footer"><div>Quick Jira Log · Version 1.47.0 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
     <dialog id="appUpdateBanner" class="app-update-modal hidden" aria-labelledby="appUpdateTitle" aria-describedby="appUpdateDescription">
       <div class="app-update-copy"><h2 id="appUpdateTitle">Có phiên bản Quick Jira Log mới</h2><p id="appUpdateDescription">Cập nhật để dùng phiên bản mới nhất. Ứng dụng sẽ tải lại sau khi cập nhật.</p></div>
       <p id="appUpdateStatus" class="app-update-status" role="status" aria-live="polite"></p>
@@ -720,6 +720,7 @@
   <script src="/jira-editor-images.js" defer></script>
   <script src="/jira-editor.js" defer></script>
   <script src="/jira-create.js" defer></script>
+  <script src="/subtask-quick.js" defer></script>
   <script src="/jira-subtask-edit.js" defer></script>
   <script src="/jira-search.js" defer></script>
   <script src="/lib/working-tree-state.js" defer></script>
@@ -801,6 +802,7 @@
   </dialog>
   <dialog id="jiraUpdateConfirmDialog" class="jira-action-dialog jira-action-confirm" aria-labelledby="jiraUpdateConfirmTitle"><header class="jira-search-head"><h2 id="jiraUpdateConfirmTitle">Xác nhận cập nhật Jira</h2></header><div class="jira-action-body"><p id="jiraUpdateConfirmSummary"></p><p class="jira-search-note">Chỉ gửi sau khi bấm xác nhận. Thông báo email và tự động hóa áp dụng theo Jira.</p></div><footer><button id="jiraUpdateCancelBtn" class="secondary" type="button">Quay lại</button><button id="jiraUpdateConfirmBtn" class="primary" type="button">Xác nhận gửi</button></footer></dialog>
   <dialog id="jiraFilePreviewDialog" class="jira-action-dialog jira-file-preview"><header class="jira-search-head"><h2 id="jiraFilePreviewTitle"></h2><button id="jiraFilePreviewCloseBtn" type="button" class="icon-btn" aria-label="Đóng ảnh">×</button></header><p id="jiraFilePreviewState" role="status"></p><div class="jira-file-image"><img id="jiraFilePreviewImage" alt="Ảnh đính kèm"></div></dialog>
+  <dialog id="subtaskQuickDialog" class="jira-create-dialog"><header class="jira-search-head"><h2>Tạo subtask nhanh</h2><button id="subtaskQuickClose" type="button" class="icon-btn" aria-label="Đóng">×</button></header><div class="subtask-picker-body"><label for="subtaskQuickQuery">Task cha · Mã, tên hoặc link Jira</label><div class="jira-action-find"><input id="subtaskQuickQuery" type="search" maxlength="160" placeholder="Nhập mã, tên hoặc dán link Jira"><button id="subtaskQuickFind" class="primary" type="button">Tìm</button></div><p id="subtaskQuickState" role="status"></p><h3>Đã ghim / Gần đây</h3><div id="subtaskQuickResults"></div></div></dialog>
   <dialog id="jiraCreateDialog" class="jira-action-dialog jira-create-dialog" aria-labelledby="jiraCreateTitle">
     <header class="jira-search-head"><div><h2 id="jiraCreateTitle">Tạo công việc Jira</h2><p>Nhập thông tin, xem lại rồi xác nhận tạo</p></div><button id="jiraCreateCloseBtn" class="icon-btn" type="button" aria-label="Đóng tạo công việc">×</button></header>
     <div class="jira-create-body">
@@ -815,7 +817,7 @@
         <a class="jira-create-native-link" href="https://task.ascvn.com.vn/secure/CreateIssue!default.jspa" target="_blank" rel="noopener noreferrer">Mở form tạo trên Jira ↗</a>
       </div>
     </div>
-    <footer id="jiraCreateFooter" class="jira-create-footer"><button id="jiraCreateResetBtn" class="text-btn" type="button">Xóa bản nháp</button><button id="jiraCreateReviewBtn" class="primary" type="submit" form="jiraCreateForm" disabled>Xem lại &amp; tạo</button></footer>
+    <footer id="jiraCreateFooter" class="jira-create-footer"><button id="jiraCreateResetBtn" class="text-btn" type="button">Xóa bản nháp</button><button id="jiraCreateContinueBtn" class="secondary" type="button" hidden>Tạo &amp; tiếp tục</button><button id="jiraCreateReviewBtn" class="primary" type="submit" form="jiraCreateForm" disabled>Xem lại &amp; tạo</button></footer>
   </dialog>
   <dialog id="jiraCreateConfirmDialog" class="jira-action-dialog jira-action-confirm" aria-labelledby="jiraCreateConfirmTitle"><header class="jira-search-head"><h2 id="jiraCreateConfirmTitle">Xác nhận tạo công việc</h2></header><div class="jira-action-body"><div id="jiraCreatePreview"></div><p class="jira-search-note">Chỉ tạo sau khi xác nhận; thông báo và workflow áp dụng theo Jira.</p></div><footer><button id="jiraCreateCancelBtn" class="secondary" type="button">Quay lại</button><button id="jiraCreateConfirmBtn" class="primary" type="button">Xác nhận tạo</button></footer></dialog>
   <dialog id="jiraSubtaskEditDialog" class="jira-action-dialog" aria-labelledby="jiraSubtaskEditTitle">
