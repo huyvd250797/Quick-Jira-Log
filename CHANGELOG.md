@@ -1,3 +1,17 @@
+# Quick Jira Log V1.48.3 — Hierarchical Breadcrumb Icons
+
+## Nội dung
+- Đường dẫn đầy đủ có icon Jira từng cấp (Epic/Story/Task/Bug...), mã và tên; cấp con thụt vào theo độ sâu từ trên xuống dưới.
+- Breadcrumb ngoài block tải đầy đủ mã các cấp cha, không chèn dấu ba chấm. Dài thì xuống dòng trên PC/mobile.
+- Đường dẫn đọc từ parent/Epic Link thực tế; không tự đoán cấp. Lỗi hoặc thiếu quyền được ghi rõ, không trình bày phần thiếu như đường dẫn hoàn chỉnh.
+- Giới hạn 3 lượt đọc đường dẫn đồng thời, dùng chung promise/cache trong phiên theo tài khoản giữa inline/modal. Kết quả cũ sau đổi tài khoản/từ khóa không ghi lên danh sách mới; lỗi cho phép thử lại.
+
+Không cần migration mới hoặc biến môi trường/dependency mới. Giữ nguyên backend tạo subtask, tìm kiếm và ngày/giờ/worklog. Chưa push/deploy. Kiểm tra xem RELEASE-VALIDATION.md; chưa visual QA hoặc thử Jira production.
+
+Đề xuất tiếp theo: V1.49.0 — Batch Subtasks & Templates (chưa triển khai).
+
+---
+
 # Quick Jira Log V1.48.2 — Subtask Search API & Breadcrumb Repair
 
 ## Sửa lỗi gốc

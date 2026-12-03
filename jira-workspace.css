@@ -202,3 +202,14 @@ html[data-theme=dark] :is(#jiraSearchDialog,#jiraCreateDialog,#jiraQuickEditDial
 #subtaskQuickDialog .subtask-search-input:hover #subtaskQuickClear,
 #subtaskQuickDialog .subtask-search-input:focus-within #subtaskQuickClear{visibility:visible;opacity:1;pointer-events:auto}
 #subtaskQuickDialog #subtaskQuickClear:hover{color:var(--text);background:transparent}
+
+/* V1.48.3: readable full keys and icon hierarchy */
+#subtaskQuickDialog .subtask-breadcrumb{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.6;display:block;width:100%;text-align:left}
+#subtaskPathText{white-space:normal;overflow:auto;max-height:60dvh;margin:0}
+.subtask-path-project{margin:0 0 14px;color:var(--muted);font-size:13px}
+.subtask-path-tree{padding:0;margin:0;list-style:none}
+.subtask-path-node{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;margin-inline-start:calc(var(--path-depth) * 20px);padding:10px 12px;border-inline-start:2px solid var(--line);background:var(--card);border-radius:6px;min-width:0}
+.subtask-path-node>.qjl-issue-type-icon{flex:none;margin-top:2px;width:20px;height:20px}
+.subtask-path-node>div{min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;line-height:1.5}
+.subtask-path-node strong{color:var(--primary);font-size:13px}.subtask-path-node span{font-size:14px}
+@media(max-width:600px){.subtask-path-node{margin-inline-start:calc(var(--path-depth) * 12px);padding:8px;gap:8px}}
