@@ -17,6 +17,7 @@ const {
 const {
   parseTimeSpent,
   scheduleForDate,
+  scheduleFromStart,
   jiraStarted,
   displaySegments,
   validateScheduledSegments,
@@ -112,7 +113,7 @@ async function performWorklog(body, session, perf) {
   try {
     if (startTime) {
       const start = hhmmToMinute(startTime);
-      plan = [{ start, end: start + minutes, minutes }];
+      plan = overtime ? [{ start, end: start + minutes, minutes }] : scheduleFromStart(minutes,start,windows);
     } else plan = scheduleForDate(minutes, overtime ? overtimeBusy(guard.occupied, overtimeStart) : guard.occupied, date, overtime);
     validateScheduledSegments(plan, guard.occupied, windows);
   } catch (error) {

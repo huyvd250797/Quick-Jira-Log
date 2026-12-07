@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.48.4';
+const APP_VERSION = '1.48.5';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -3729,6 +3729,13 @@ $('worklogForm').addEventListener('submit', async event => {
     overtimeStart: $('overtime').checked ? $('overtimeStart').value : '',
     ...(calendarSubmission ? { startTime: $('calendarStart').value } : {})
   };
+  // Keep a new multi-piece entry as one draggable draft until final confirmation.
+  if(calendarSubmission&&!payload.overtime){
+    const start=QuickJiraBatchPlan.minute(payload.startTime),duration=parseTimeSpentClient(payload.timeSpent);
+    if(start>=480&&start<720&&start+duration>720){
+      await window.QuickJiraBatch.prepareSingle(payload);return;
+    }
+  }
   const confirmed = await confirmLogAction({
     title: logAndNext ? 'Xác nhận Log & Next?' : 'Xác nhận Logwork?',
     message: 'Worklog sẽ được ghi lên Jira và có thể cập nhật trạng thái issue. Hãy kiểm tra nhanh trước khi xác nhận.',
@@ -3759,7 +3766,7 @@ $('worklogForm').addEventListener('submit', async event => {
   startLogProgress('single');
   try {
     const data = await api('/api?action=worklog', { method: 'POST', body: JSON.stringify({ ...payload, requestId }), requestId, onProgress: updateLogProgress });
-    if (calendarSubmission && (data.exactStart !== true || data.segments?.length !== 1 || data.segments[0].start !== payload.startTime)) throw new Error('Chưa xác nhận worklog đúng giờ đã chọn. Hãy tải lại lịch/Jira trước khi log lại.');
+    if (calendarSubmission && (data.exactStart !== true || !data.segments?.length || data.segments[0].start !== payload.startTime || data.segments.reduce((n,s)=>n+s.minutes,0)!==parseTimeSpentClient(payload.timeSpent))) throw new Error('Chưa xác nhận worklog đúng giờ đã chọn. Hãy tải lại lịch/Jira trước khi log lại.');
     if (payload.overtime && (data.overtime !== true || data.overtimeVerified !== true)) throw new Error('Chưa xác nhận Overtime trên Jira. Hãy tải lại lịch/Jira trước khi log lại.');
     finishLogProgress(true);
 

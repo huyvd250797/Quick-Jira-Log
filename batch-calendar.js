@@ -181,6 +181,31 @@ window.QuickJiraBatch=(()=>{
    void loadPreviewDetails(job, existing);
   }catch(e){showToast(e.message);}finally{preparing=false;controls.forEach(([el,disabled])=>{el.disabled=disabled;});$('bulkPreviewProgress').hidden=true;task();updateBulkTotal();}
  }
+ async function prepareSingle(payload){
+  if(busy()||job||state.calendarDrafts.size)return showToast('Lưu hoặc bỏ nháp hiện tại trước khi tạo lịch mới.');
+  preparing=true;const owner=state.user,calendarRevision=window.QuickJiraCompanyCalendar?.getRevision?.()??null;
+  const release=QuickJiraBusy.begin('Đang kiểm tra lịch qua giờ nghỉ trưa',{blocking:false});
+  try{
+   await window.QuickJiraCompanyCalendar?.ensureReady();
+   const readyRevision=window.QuickJiraCompanyCalendar?.getRevision?.()??null;
+   const date=payload.date,reviewDates=P.scope(date,'week').reviewDates,occupied=await readOccupied(reviewDates,owner);
+   if(owner!==state.user)throw Error('Tài khoản đã thay đổi.');
+   if((window.QuickJiraCompanyCalendar?.getRevision?.()??null)!==readyRevision)throw Error('Lịch công ty vừa thay đổi. Vui lòng xem trước lại.');
+   const duration=parseTimeSpentClient(payload.timeSpent),original={key:payload.key,project:payload.project,summary:state.currentIssueSummary||payload.key,description:payload.description,date,id:'new-single',start:payload.startTime,timeSpentSeconds:duration*60,minutes:duration,batchNew:true,overtime:false,overtimeKnown:true};
+   const existing=auditBlocks(reviewDates,occupied),fit=QuickJiraDrafts.fit(original,{date,start:payload.startTime},existing);
+   if(fit.problem)throw Error(fit.problem);
+   if(fit.changes[0]?.start!==payload.startTime)throw Error('Giờ bắt đầu nằm trong khoảng đã có worklog. Chọn giờ khác.');
+   const snapshot={bulkScroll:$('bulkItems').scrollTop,items:state.historyItems,date:$('historyDate').value,loaded:state.historyLoaded,view:state.historyView,mode:state.calendarMode,title:$('historyTitle').textContent,error:state.historyError,notice:state.historyNotice};
+   job={single:true,calendarRevision:window.QuickJiraCompanyCalendar?.getRevision?.()??calendarRevision,approved:{},removed:[],auto:false,mode:'day',dates:reviewDates,allocationDates:[date],reviewDates,sourceDate:date,occupied,snapshot,owner,unplaced:[],unused:0,status:{},requestIds:{},running:false,error:''};
+   state.calendarDrafts.clear();state.historyItems=[...existing,original];
+   const target={date,start:fit.changes[0].start,targetSeconds:duration*60,...(fit.segments?{segments:fit.segments}:{})};
+   state.calendarDrafts.set(QuickJiraDrafts.key(original),{original,target,status:'pending'});
+   closeCalendarLog({force:true});resetCalendarViewer();state.historyView='calendar';state.calendarMode='week';state.historyLoaded=true;state.historyError='';state.historyNotice='';$('historyDate').value=date;
+   $('historyTitle').textContent='Lịch sắp log';$('historyOverlay').classList.add('batch-preview');$('batchPreviewBar').hidden=false;renderWorklogHistory();
+   lockedControls.forEach(id=>{const el=$(id);if(el){el.dataset.batchDisabled=String(el.disabled);el.disabled=true;}});openOverlay('historyOverlay','closeHistoryBtn');update();void loadPreviewDetails(job,existing);
+   showToast('Đã ráp đủ thời lượng, bỏ qua nghỉ trưa. Có thể kéo nhóm để ráp lại trước khi xác nhận log.');
+  }catch(e){showToast(e.message);}finally{preparing=false;release();}
+ }
  function review(){if(!job||job.running)return;try{P.validate(plans(),job.occupied,job.dates);job.error='';}catch(e){job.error=e.message;}update();$('batchConfirmDialog').showModal();}
  function freeze(key){for(const x of state.historyItems)if(x.key===key){x.calendarReadOnly=!!job.status[key];x.batchStatus=job.status[key];}for(const d of state.calendarDrafts.values())if(d.original.key===key){d.original.calendarReadOnly=!!job.status[key];d.original.batchStatus=job.status[key];}}
  async function save(){
@@ -256,6 +281,7 @@ window.QuickJiraBatch=(()=>{
    for(const [key,status] of Object.entries(current.status)) if(status){state.bulkSelectedKeys.delete(key);state.bulkDrafts.delete(key);}
    const sent=new Set(Object.keys(current.status));state.filterIssues=state.filterIssues.filter(x=>!sent.has(x.key));renderFilterIssues();
    state.bulkCapacitySeq++;state.bulkCapacity={date:'',regularLoggedMinutes:0,loading:false,error:''};
+   if(current.single){renderWorklogHistory();openOverlay('historyOverlay','closeHistoryBtn');return;}
    renderBulkItems();showAnimated($('bulkCard'));openMobileEditor('bulkCard');openDesktopEditor('bulkCard');
    requestAnimationFrame(()=>{$('bulkItems').scrollTop=s.bulkScroll;});
    if(bulkPeriodMode()==='day') void loadBulkCapacity({force:true});
@@ -264,5 +290,5 @@ window.QuickJiraBatch=(()=>{
  $('batchPreviewSave').addEventListener('click',review);$('batchPreviewBack').addEventListener('click',back);$('batchConfirmSave').addEventListener('click',save);
  $('batchConfirmClose').addEventListener('click',()=>{if(!job?.running)$('batchConfirmDialog').close();});$('batchConfirmDialog').addEventListener('cancel',e=>{if(job?.running)e.preventDefault();});
  $('batchDraftClose').addEventListener('click',()=>$('batchDraftDialog').close());$('batchDraftRemove').addEventListener('click',removeDraft);
- return {prepare,review,back,save,update,validateDrop,proposeMove,proposeResize,stage,openDraft,removeDraft,clearOnLogout(){if(job){$('batchDraftDialog').close();$('historyTitle').textContent=job.snapshot.title;lockedControls.forEach(id=>{const el=$(id);if(el){el.disabled=el.dataset.batchDisabled==='true';delete el.dataset.batchDisabled;}});job.running=false;job=null;state.calendarDrafts.clear();$('historyOverlay').classList.remove('batch-preview');$('batchPreviewBar').hidden=true;$('batchConfirmDialog').close();}},get canSave(){return !!job&&!job.running&&plans().some(p=>!job.status[p.key]);},get active(){return !!job;},get running(){return busy();},get job(){return job;}};
+ return {prepare,prepareSingle,review,back,save,update,validateDrop,proposeMove,proposeResize,stage,openDraft,removeDraft,clearOnLogout(){if(job){$('batchDraftDialog').close();$('historyTitle').textContent=job.snapshot.title;lockedControls.forEach(id=>{const el=$(id);if(el){el.disabled=el.dataset.batchDisabled==='true';delete el.dataset.batchDisabled;}});job.running=false;job=null;state.calendarDrafts.clear();$('historyOverlay').classList.remove('batch-preview');$('batchPreviewBar').hidden=true;$('batchConfirmDialog').close();}},get canSave(){return !!job&&!job.running&&plans().some(p=>!job.status[p.key]);},get active(){return !!job;},get running(){return busy();},get job(){return job;}};
 })();

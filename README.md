@@ -1,3 +1,22 @@
+# Quick Jira Log V1.48.5 — Automatic Lunch-Break Logwork Split
+
+## Nội dung
+Sửa lỗi tạo worklog từ lịch khi chọn giờ bắt đầu và thời lượng đi qua 12:00. Trước đây server tạo một khoảng liên tục rồi chặn vì nằm ngoài 08:00–12:00 / 13:30–17:30.
+
+Giờ thường có startTime được chia tại nghỉ trưa, giữ nguyên giờ bắt đầu và đủ tổng phút. 08:00 + 8h → 08:00–12:00 và 13:30–17:30; 11:00 + 3h → 11:00–12:00 và 13:30–15:30. Không phải cứ >4h mới chia: thời lượng ngắn đi qua trưa cũng chia. Không đủ chỗ còn lại trong ngày thì từ chối với lý do; không tự chuyển ngày hoặc biến giờ thường thành OT. Giờ OT giữ cơ chế cũ.
+
+Từ form log trên lịch, trường hợp qua trưa mở lịch xem trước, chưa ghi Jira. Một nhóm bản nháp có nhiều phần, kéo phần nào cũng xử lý theo nhóm; nếu đến vị trí đủ khoảng liền mạch thì ráp một block (ví dụ nhóm3h kéo đến13:30). Nếu có worklog khác ở giữa thì dùng cơ chế ráp khoảng trống hiện có, luôn giữ đủ thời lượng; không đổi chỗ bắt đầu nếu đã bị chiếm.
+
+Bấm Xác nhận log trong lịch xem trước để ghi. Tận dụng luồng exactPlan hiện có: đối chiếu giờ trống, kiểm tra lịch công ty, xác minh Jira/OT, chống gửi lặp và xử lý lỗi từng tác vụ. Bỏ xem trước chưa log không ghi Jira.
+
+Lưu ý mô hình dữ liệu: nhóm là một công việc logic trong lịch xem trước. Sau xác nhận, Jira lưu mỗi khoảng thành worklog riêng (8h có hai worklog4h), vì worklog Jira không có khoảng nghỉ nội bộ. Cơ chế gộp nhóm chỉ trước khi xác nhận như luồng kéo tách/gộp hiện có; không tự gộp hai worklog độc lập sau khi lưu hoặc tải lại lịch.
+
+Không thay đổi database, không cần migration mới hoặc biến môi trường/dependency mới. Chưa push/deploy. Chưa thử Jira production hoặc visual PC/mobile. Xem RELEASE-VALIDATION.md.
+
+Tiếp theo đề xuất V1.49.0 — Batch Subtasks & Templates; chưa triển khai.
+
+---
+
 # Quick Jira Log V1.48.4 — Advanced Subtask Filters & Modal Scroll Lock
 
 ## Đã triển khai
