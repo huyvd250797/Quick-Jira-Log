@@ -8,15 +8,18 @@ const {enrichHistory}=require('../lib/worklogpro');
 const {readStatsOvertime}=require('../lib/stats-overtime');
 const {readLabel}=require('../lib/worklog-label');
 const {firstWorklog}=require('../lib/project-stats');
+const {resolveSubtaskTypeField,readSubtaskType}=require('../lib/subtask-type');
 const keyPattern=/^[A-Z][A-Z0-9_]*-\d+$/;
 function filters(q){
+ const author=String(q.author||'').trim();if(author.length>255||/[\x00-\x1f\x7f]/.test(author))throw new JiraError('Người logwork không hợp lệ.',400);
  const project=String(q.project||'').trim().toUpperCase(),from=String(q.from||''),to=String(q.to||''),all=q.all==='1',startAt=Number(q.startAt||0),op=String(q.op||'issues');
  if((project&&!/^[A-Z][A-Z0-9_]{0,99}$/.test(project))||(!all&&(!validDate(from)||!validDate(to)||to<from))||!Number.isSafeInteger(startAt)||startAt<0||!['issues','worklogs','overtime'].includes(op))throw new JiraError('Bộ lọc hoặc trang thống kê không hợp lệ.',400);
- return {project,from:all?'':from,to:all?'':to,all,startAt,op};
+ return {...(author?{author}:{}),...(q.analytics==='1'?{analytics:true}:{}),project,from:all?'':from,to:all?'':to,all,startAt,op};
 }
 async function issuePage(f,auth){
  // Scan visible issues, not the potentially truncated worklogDate/Author index.
- const params={jql:(f.project?`project = "${f.project}" `:'')+'ORDER BY id ASC',startAt:f.startAt,maxResults:100,fields:['summary','project','issuetype','worklog','timespent']};
+ const field=f.analytics?await resolveSubtaskTypeField(auth):{ok:false};
+ const params={jql:(f.project?`project = "${f.project}" `:'')+'ORDER BY id ASC',startAt:f.startAt,maxResults:100,fields:['summary','project','issuetype','worklog','timespent',...(f.analytics?['parent']:[]),...(field.ok?[field.id]:[])]};
  let r=await jiraFetch('/rest/api/2/search',{method:'POST',body:params,timeoutMs:6000},auth);
  if(r.response.status===400){params.fields=params.fields.filter(x=>x!=='worklog');r=await jiraFetch('/rest/api/2/search',{method:'POST',body:params,timeoutMs:6000},auth);}
  if([403,404,405].includes(r.response.status))r=await jiraFetch('/rest/api/2/search?'+new URLSearchParams({...params,fields:params.fields.join(',')}),{timeoutMs:6000},auth);
@@ -33,7 +36,7 @@ async function issuePage(f,auth){
   if(Array.isArray(embedded?.worklogs)&&embedded.startAt===0&&Number.isSafeInteger(embedded.total)&&embedded.total>=0&&embedded.worklogs.length===embedded.total&&!(embedded.total===0&&Number(i.fields.timespent)>0)){
    try{const page=normalizeWorklogs(embedded,{...f,startAt:0},i.key),bytes=Buffer.byteLength(JSON.stringify(page));if(bytes<=budget){worklogs=page;budget-=bytes;}}catch{}
   }
-  seen.add(i.key);return {key:i.key,project,summary:String(i.fields.summary||''),isSubtask:i.fields.issuetype.subtask,issueType:String(i.fields.issuetype.name||''),issueTypeId:String(i.fields.issuetype.id||''),...(worklogs?{worklogs}:{} )};
+  seen.add(i.key);return {...(f.analytics?{parentKey:i.fields.parent?.key||'',...readSubtaskType(i,field)}:{}),key:i.key,project,summary:String(i.fields.summary||''),isSubtask:i.fields.issuetype.subtask,issueType:String(i.fields.issuetype.name||''),issueTypeId:String(i.fields.issuetype.id||''),...(worklogs?{worklogs}:{} )};
  });
  return {issues,total:d.total,nextStartAt:f.startAt+issues.length,hasMore:f.startAt+issues.length<d.total};
 }
@@ -55,7 +58,7 @@ function normalizeWorklogs(d,f,key){
   const entry={id,key,authorId,authorName:String(a.displayName||a.name||authorId),authorUsername:String(a.name||a.accountId||authorId),date:date.date,start:String(w.started)};
   // Keep the all-time first entry before the reporting period filters hours.
   first=firstWorklog(first,entry);
-  seen.add(id);if(!f.all&&(date.date<f.from||date.date>f.to))continue;
+  seen.add(id);if(f.author&&![a.key,a.accountId,a.name].some(v=>String(v||'').toLowerCase()===f.author.toLowerCase()))continue;if(!f.all&&(date.date<f.from||date.date>f.to))continue;
   items.push({...entry,seconds,description:readLabel(w.comment).description,overtime:false,overtimeKnown:false});
  }
  const next=f.startAt+d.worklogs.length;

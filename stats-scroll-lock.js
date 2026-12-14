@@ -23,7 +23,8 @@ window.QuickJiraStatsScroll=(()=>{
   }return false;
  }
  function guard(e,dx,dy){if(!saved||e.target.closest?.('#backgroundTasks'))return;
-  if(!dialog.contains(e.target)||!canScroll(e.target,dx,dy)){if(e.cancelable)e.preventDefault();}
+  const active=e.target.closest?.('dialog[open]')||dialog;
+  if(!active.contains(e.target)||!canScroll(e.target,dx,dy)){if(e.cancelable)e.preventDefault();}
  }
  document.addEventListener('wheel',e=>guard(e,e.deltaX,e.deltaY),{capture:true,passive:false});
  document.addEventListener('touchstart',e=>{if(e.touches.length===1)touch={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});

@@ -1,3 +1,14 @@
+# Quick Jira Log — Roadmap hiện tại
+
+- V1.48.5: Automatic Lunch-Break Logwork Split — baseline giữ nguyên.
+- V1.49.0: Worklog Analytics & Quick Log After Create — triển khai trong source này, chờ Boss thử trên Jira thật.
+- Chưa triển khai: Batch Subtasks & Templates; không thuộc bản này.
+
+Phạm vi V1.49.0: lọc tác giả worklog xuyên dự án; giờ/man-day theo dự án; ẩn/hiện bộ lọc; một biểu đồ mỗi màn hình; đối soát công theo lịch công ty; công theo dự án/task cha/Sub-task Type/nhân sự; biến động kỳ tương đương và OT; Logwork ngay sau tạo subtask xác nhận.
+
+Các roadmap bên dưới là lịch sử, không đại diện phiên bản hiện tại.
+
+---
 # Quick Jira Log V1.48.5 — Automatic Lunch-Break Logwork Split
 
 ## Nội dung

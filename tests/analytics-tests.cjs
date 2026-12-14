@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),M=require('../lib/worklog-analytics'),UI=require('../lib/ui-tools');
+const row=(id,date,seconds,extra={})=>({id,key:'CAL-1',project:'CAL',authorId:'a',date,seconds,overtimeKnown:true,overtime:false,...extra});
+const logs=[row('1','2026-11-23',36000),row('2','2026-11-24',28800),row('3','2026-11-25',14400),row('4','2026-11-25',14400,{overtime:true})];
+assert.equal(M.group([...logs,logs[0]],'project')[0].seconds,93600,'Duplicates never inflate hours');
+const audit=M.audit(logs,{from:'2026-11-23',to:'2026-11-29'},d=>UI.weekRange(d).days.slice(0,5).includes(d)&&d!=='2026-11-24','2026-11-26');
+assert.equal(audit[0].missing,0);assert.equal(audit[1].target,0);assert.equal(audit[2].missing,14400,'OT does not fill regular hours');assert.equal(audit[3].missing,28800,'Overlog another day does not cancel deficit');assert.equal(audit[4].missing,null,'Future not missing');
+const unknown=M.audit([row('5','2026-11-23',28800,{overtimeKnown:false})],{from:'2026-11-23',to:'2026-11-23'},()=>true,'2026-11-23');assert.equal(unknown[0].missing,null);
+assert.equal(M.group([row('1','2026-11-23',28800,{isSubtask:true,parentKey:'CAL-10',subtaskType:'Testing'})],'parentKey')[0].id,'CAL-10');
+assert.equal(M.group([row('1','2026-11-23',28800,{subtaskType:'Testing'})],'subtaskType')[0].id,'Testing');
+assert.deepEqual(M.comparisonRange({from:'2026-12-01',to:'2026-12-31'},'2026-12-14'),{from:'2026-11-17',to:'2026-11-30',currentTo:'2026-12-14',count:14});assert.equal(M.comparisonRange({from:'2027-01-01',to:'2027-01-31'},'2026-12-14'),null);
+assert.throws(()=>M.audit([],{from:'2020-01-01',to:'2026-01-01'},()=>true,'2026-12-14'),/một năm/);
+console.log('Analytics: dedup, company leave/working goals, per-day deficits, OT/unknown/future exclusions, parent/type groups and equal elapsed periods passed.');

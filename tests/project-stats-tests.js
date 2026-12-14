@@ -7,13 +7,14 @@ const log=(id,author='a',started='2026-10-22T08:00:00.000+0700')=>({id:String(id
  process.env.APP_SESSION_SECRET='project-stats-v131-tests-secret-longer-than-32';delete process.env.WORKLOGPRO_OVERTIME_ATTRIBUTE_ID;
  const cookie=createSessionCookie({mode:'basic',username:'boss',password:'fixture',me:{name:'boss'}}).split(';')[0];
  global.fetch=async(url,opts={})=>{const u=new URL(url),p=u.pathname,m=opts.method||'GET';assert.equal(u.origin,'https://task.ascvn.com.vn');
+  if(p==='/rest/api/2/field')return Response.json([{id:'customfield_12345',name:'Sub-task Type'}]);
   if(p==='/rest/api/2/search'){
    const b=m==='POST'?JSON.parse(opts.body):Object.fromEntries(u.searchParams);queries.push(b);assert(!b.jql.includes('worklogDate'));assert(!b.jql.includes('worklogAuthor'));assert(!b.jql.includes('assignee'));
    if(mode==='unauth')return Response.json({}, {status:401});if(mode==='denied')return Response.json({}, {status:403});
    if(mode==='benchmark'){const start=Number(b.startAt);return Response.json({startAt:start,total:1000,issues:Array.from({length:100},(_,i)=>({key:'CAL-'+(start+i+1),fields:{summary:'Small log',project:{key:'CAL'},issuetype:{subtask:true},worklog:{startAt:0,total:1,worklogs:[log(start+i+10000)]}}}))});}
    if(mode==='no-worklog'&&b.fields.includes('worklog'))return Response.json({errorMessages:['unsupported worklog field']},{status:400});
    if(mode==='embedded'){return Response.json({startAt:0,total:6,issues:[
-    {key:'CAL-1',fields:{summary:'Complete',project:{key:'CAL'},issuetype:{subtask:true},worklog:{startAt:0,total:2,worklogs:[log(101),log(102,'b','2012-01-01T08:00:00.000+0700')]}}},
+    {key:'CAL-1',fields:{summary:'Complete',parent:{key:'CAL-99'},customfield_12345:{id:'10',value:'Testing'},project:{key:'CAL'},issuetype:{subtask:true},worklog:{startAt:0,total:2,worklogs:[log(101),log(102,'b','2012-01-01T08:00:00.000+0700')]}}},
     {key:'CAL-2',fields:{summary:'Empty',project:{key:'CAL'},issuetype:{subtask:true},worklog:{startAt:0,total:0,worklogs:[]}}},
     {key:'CAL-3',fields:{summary:'Partial',project:{key:'CAL'},issuetype:{subtask:true},worklog:{startAt:0,total:30,worklogs:[log(103)]}}},
     {key:'CAL-4',fields:{summary:'Missing',project:{key:'CAL'},issuetype:{subtask:true}}},
@@ -54,10 +55,13 @@ const log=(id,author='a',started='2026-10-22T08:00:00.000+0700')=>({id:String(id
 
  for(const ids of ['', '101,101', 'abc', '0', Array.from({length:51},(_,i)=>String(i+1)).join(',')])assert.equal((await request({op:'overtime',ids})).status,400);
  assert.equal(queries[0].maxResults,100);
+ const authorOnly=await request({op:'worklogs',key:'CAL-1',author:'A',ot:'0'});assert(authorOnly.data.items.length>0);assert(authorOnly.data.items.every(x=>x.authorId==='a'),'Filter actual worklog author, case insensitive');assert.equal(authorOnly.data.ids.length,3,'Retain pagination ids for other authors');
+ const absent=await request({op:'worklogs',key:'CAL-1',author:'nobody',ot:'0'});assert.equal(absent.data.items.length,0);assert.equal(absent.data.nextStartAt,3);
+ assert.equal((await request({author:'bad\nname'})).status,400);
  mode='big';const large=await request({op:'worklogs',key:'CAL-1',ot:'0'});assert.equal(large.data.items.length,500);assert.equal(large.data.nextStartAt,500);
  const tail=await request({op:'worklogs',key:'CAL-1',ot:'0',startAt:500});assert.equal(tail.data.items.length,1);assert(!tail.data.hasMore);assert.equal(aggregate([...large.data.items,...tail.data.items]).seconds,501*1800);mode='';
 
- mode='embedded';r=await request({project:'CAL'});assert.equal(r.status,200);assert.equal(r.data.issues[0].worklogs.items.length,1,'Embedded data is filtered by actual worklog date');
+ mode='embedded';const enriched=await request({project:'CAL',analytics:'1'});assert.equal(enriched.data.issues[0].parentKey,'CAL-99');assert.equal(enriched.data.issues[0].subtaskType,'Testing');assert(enriched.data.issues[0].subtaskTypeKnown);r=await request({project:'CAL'});assert.equal(r.status,200);assert.equal(r.data.issues[0].worklogs.items.length,1,'Embedded data is filtered by actual worklog date');
  assert.equal(r.data.issues[0].worklogs.firstWorklog.authorId,'b');assert.equal(r.data.issues[0].worklogs.firstWorklog.date,'2012-01-01','First entry survives period filter');assert.equal(r.data.issues[1].worklogs.firstWorklog,null);
  assert.equal(r.data.issues[0].worklogs.ids.length,2);assert(!r.data.issues[0].worklogs.hasMore);assert.equal(r.data.issues[1].worklogs.total,0);
  for(const i of r.data.issues.slice(2))assert.equal(i.worklogs,undefined,'Partial/missing/malformed fields must use paged GET');

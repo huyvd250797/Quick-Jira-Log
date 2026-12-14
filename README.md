@@ -1,3 +1,25 @@
+# Quick Jira Log V1.49.0 — Worklog Analytics & Quick Log After Create
+
+## Đã bổ sung
+- **Người logwork** trong Thống kê dự án: gõ tên/username, chọn tài khoản từ gợi ý Jira; để trống để xem tất cả. Lọc theo tác giả thực tế của worklog, không theo Reporter/Assignee. Phạm vi mặc định tất cả dự án, vẫn có tùy chọn một dự án.
+- Bảng theo dự án: số dự án đã log, giờ thường, OT, giờ chưa xác định OT, tổng giờ và man-day. Man-day = tổng giờ / 8, gồm OT; không phải số ngày có mặt. Chọn thành viên trong dữ liệu đã tải cập nhật cả KPI và bảng dự án.
+- Nút **Ẩn bộ lọc / Hiện bộ lọc** phía trên để tăng không gian danh sách. Ẩn không xóa điều kiện, không tự chạy lại truy vấn.
+- **Biểu đồ thống kê** mở toàn màn hình từ Thống kê dự án, mỗi lần một báo cáo, tối đa ba KPI: Đối soát công; Công triển khai (dự án/task cha/Sub-task Type/ma trận nhân sự × dự án); Biến động & OT. Bấm dòng/cột để xem worklog. Đóng bằng X, giữ bộ lọc và vị trí màn thống kê. Worklog bản thân mở form sửa hiện có; worklog người khác chỉ xem.
+- Đối soát công dùng lịch công ty và ngày lễ mặc định. Ngày nghỉ không đặt mục tiêu; ngày làm bù có mục tiêu 8h. OT không bù giờ thường, dư giờ một ngày không bù thiếu ngày khác. Chưa tính thiếu cho ngày tương lai; dữ liệu chưa đầy đủ/chưa rõ OT không kết luận đủ/thiếu.
+- Biểu đồ dùng dữ liệu thống kê đã tải, không quét lại khi đổi cách nhóm. Riêng **Tải kỳ so sánh** đọc thêm kỳ liền trước có số ngày bằng phần kỳ hiện tại đã trôi qua. Hủy đọc khi đóng/đổi tài khoản. Dữ liệu Jira có thể thay đổi trong lúc đọc, cần tải lại để đối chiếu.
+- Sau tạo subtask đã xác nhận, giữ màn kết quả và có **Logwork ngay**. App đọc lại đúng subtask, điền mã/dự án/summary vào form log hiện có. Chưa gửi log cho đến khi người dùng xác nhận theo luồng cũ. Kết quả tạo chưa xác định không cho log. Hủy form log vẫn có thể mở lại kết quả tạo trong phiên hiện tại.
+
+## Phạm vi và giới hạn
+Chỉ đọc dữ liệu tài khoản đăng nhập có quyền xem trên Jira Data Center. Quyền Browse Users ảnh hưởng gợi ý nhân sự; không dùng người được chọn làm tài khoản xác thực. Không thêm quyền quản trị hoặc mở rộng phạm vi Jira. Không suy ra hiệu suất nhân sự hay tiến độ dự án từ giờ log.
+
+Đối soát theo ngày giới hạn tối đa một năm mỗi lần; các báo cáo tổng giờ vẫn hỗ trợ khoảng ngày/toàn thời gian hiện có. Task cha lấy trường parent thực tế; dữ liệu cũ khôi phục thiếu metadata sẽ ghi chưa xác định, hãy chạy lại thống kê để lấy mới. Sub-task Type là custom field riêng, không thay bằng Issue Type; chưa đọc được trường sẽ ghi chưa xác định. Báo cáo có thể cần thời gian ở Jira nhiều công việc vì vẫn đọc phân trang đầy đủ, không dùng chỉ mục worklog có nguy cơ thiếu lịch sử.
+
+Không cần migration, biến môi trường hoặc dependency ứng dụng mới. Giữ nguyên cấu hình Vercel hiện tại. Source static + Node API không có lệnh production build riêng. Chưa push/deploy hoặc ghi dữ liệu trên Jira thật. Xem RELEASE-VALIDATION.md về kiểm tra thực tế.
+
+---
+
+## Lịch sử các phiên bản trước
+
 # Quick Jira Log V1.48.5 — Automatic Lunch-Break Logwork Split
 
 ## Nội dung

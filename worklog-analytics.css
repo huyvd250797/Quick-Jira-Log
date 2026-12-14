@@ -1,0 +1,35 @@
+.ps-enhanced-actions{display:flex;justify-content:flex-end;gap:10px;padding:10px 20px;border-bottom:1px solid var(--line,#30435c)}
+#psForm[hidden],[hidden].analytics-tools{display:none!important}
+#psProjectBreakdown{overflow-x:auto;margin:16px 0;border:1px solid var(--line,#30435c);border-radius:12px;padding:16px}
+#analyticsDialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:var(--card,#fff);color:var(--text,#e8eef8)}
+#analyticsDialog[open],#analyticsDetailDialog[open]{display:flex;flex-direction:column}
+#analyticsDialog .ps-head,#analyticsDetailDialog .ps-head{flex:none;display:flex;justify-content:space-between;align-items:center;padding:16px 24px;gap:16px;border-bottom:1px solid var(--line,#30435c)}
+.analytics-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line,#30435c)}
+.analytics-tools select{min-height:44px;max-width:100%;padding:8px 30px 8px 12px;line-height:1.4;height:auto}
+#analyticsBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px max(20px,calc((100vw - 1250px)/2)) 40px}
+#analyticsKpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 28px}
+#analyticsKpis>div{padding:18px;border:1px solid var(--line,#30435c);border-radius:12px}
+#analyticsKpis strong{display:block;font-size:clamp(20px,3vw,30px);margin-top:10px}
+#analyticsChart{overflow-x:auto;min-height:140px;padding:16px 0}
+.analytics-bar-row{display:grid;grid-template-columns:minmax(120px,1fr) 3fr 100px;align-items:center;text-align:left;gap:16px;width:100%;border:0;background:transparent;color:inherit;padding:14px 8px}
+.analytics-bar-row:hover,.analytics-log:hover{background:var(--primary-soft,#eaf2ff)}
+.analytics-track{height:14px;background:var(--line,#30435c);border-radius:10px;overflow:hidden}
+.analytics-track i{display:block;height:100%;background:var(--primary,#2357aa);min-width:2px}
+.analytics-days{display:flex;gap:8px;overflow-x:auto;margin:20px 0}
+.analytics-day{flex:1;min-width:58px;border:0;background:transparent;color:inherit;padding:4px}
+.analytics-day small{display:block;white-space:nowrap}
+.analytics-column{position:relative;height:180px;background:var(--bg,#eef2f7);margin:12px 8px;display:flex;align-items:flex-end}
+.analytics-column i{width:100%;background:var(--primary,#2357aa)}
+.analytics-column b{position:absolute;width:100%;border-top:2px dashed var(--text,#e8eef8)}
+.analytics-table{width:100%;border-collapse:collapse;white-space:nowrap}
+.analytics-table th,.analytics-table td{text-align:right;padding:12px;border-bottom:1px solid var(--line,#30435c)}
+.analytics-table th:first-child,.analytics-table td:first-child{text-align:left}
+.analytics-action{display:block;text-align:left;width:100%;padding:16px;margin:8px 0;color:inherit;background:transparent;border:1px solid var(--line,#30435c);border-radius:10px}
+#analyticsDetailDialog{width:min(1100px,94vw);max-height:90dvh;padding:0;overflow:hidden;background:var(--card,#fff);color:var(--text,#e8eef8);border:1px solid var(--line,#30435c);border-radius:18px}
+#analyticsDetailBody{overflow:auto;min-height:0;overscroll-behavior:contain;padding:20px}
+.analytics-log{display:flex;flex-direction:column;gap:8px;padding:16px;text-align:left;color:inherit;width:100%;background:transparent;border:1px solid var(--line,#30435c);border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
+#analyticsDialog::backdrop,#analyticsDetailDialog::backdrop{background:rgba(0,0,0,.7)}
+@media(max-width:600px){.ps-enhanced-actions{padding:10px;justify-content:stretch}.ps-enhanced-actions button{flex:1}.analytics-tools{padding:12px}.analytics-tools select{flex:1;min-width:130px}#analyticsKpis{gap:8px}#analyticsKpis>div{padding:10px}#analyticsKpis strong{font-size:20px}.analytics-bar-row{grid-template-columns:minmax(95px,1fr) 1fr 75px;gap:8px}#analyticsBody{padding:12px}#analyticsDetailDialog{width:96vw;max-height:94dvh}}
+
+.analytics-track{display:flex}.analytics-track i{min-width:0;flex:none}.analytics-track .analytics-ot{background:#dba74e}.analytics-track .analytics-unknown{background:#8d9aaa}.analytics-ot-key{color:#b98422}
+#analyticsDialog [hidden],#analyticsDetailDialog [hidden]{display:none!important}

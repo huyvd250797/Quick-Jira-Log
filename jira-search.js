@@ -226,5 +226,5 @@ window.QuickJiraSearch=(()=>{
   $('jiraRecentClearBtn').onclick=()=>{recent=[];recentTypes={};if(!writeRecent())$('jiraSearchState').textContent='Đã xóa khỏi phiên xem này; trình duyệt chưa cho phép cập nhật dữ liệu lưu trên thiết bị.';renderRecent();};
   for(const id of ['jiraSearchResults','jiraRecentList'])$(id).addEventListener('click',e=>{const button=e.target.closest('[data-jira-open]');if(button)void openIssue(button.dataset.jiraOpen);});
   if(typeof state!=='undefined'&&state.user)login(state.user);
-  return {login,logout,open,openIssue,openCreated:key=>openIssue(key),async refreshDetail(key,tab='description'){if(detailContext?.issue.key!==key)return;await openIssue(key,{replace:true});if(detailContext?.issue.key===key){const top=resultPane.scrollTop;items=items.map(x=>x.key===key?{...x,...detailContext.issue}:x);renderItems();resultPane.scrollTop=top;selectDetailTab(tab);}}};
+  return {login,logout,open,close:()=>{if(peek.open)peek.close();if(dialog.open)dialog.close();},openIssue,openCreated:key=>openIssue(key),async refreshDetail(key,tab='description'){if(detailContext?.issue.key!==key)return;await openIssue(key,{replace:true});if(detailContext?.issue.key===key){const top=resultPane.scrollTop;items=items.map(x=>x.key===key?{...x,...detailContext.issue}:x);renderItems();resultPane.scrollTop=top;selectDetailTab(tab);}}};
 })();
