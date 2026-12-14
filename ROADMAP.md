@@ -1,5 +1,18 @@
 # Quick Jira Log — Roadmap hiện tại
 
+| Phiên bản | Mục tiêu | Nội dung | Trạng thái |
+|---|---|---|---|
+| V1.49.0 | Worklog Analytics & Quick Log After Create | Biểu đồ, lọc người/dự án, Logwork ngay | Baseline |
+| V1.50.0 | Fast Timesheet Queries & Safe Stop | Timesheet lọc trên Jira, metadata theo kết quả, OT có sẵn, checkpoint; ngưng truy vấn và logwork, shared stop Supabase/Redis, chặn gửi lại chưa rõ kết quả | Source đã triển khai, chờ kiểm tra Jira thực tế |
+| V1.50.1 | Live Performance Diagnostics | Đo số request/thời gian từng bước và kiểm tra API WorklogPRO thực tế | Đề xuất, chưa triển khai |
+
+Điều kiện triển khai V1.50.0: chạy migration 009 trên Supabase, giữ cấu hình hiện tại, deploy source, kiểm tra timesheet/giờ/OT một người-một kỳ so với Jira. Nút ngưng không phải Undo cho phần đã hoàn tất. Không hứa thời gian cố định khi chưa đo server thực.
+
+Phần dưới là lịch sử roadmap.
+
+---
+# Quick Jira Log — Roadmap hiện tại
+
 - V1.48.5: Automatic Lunch-Break Logwork Split — baseline giữ nguyên.
 - V1.49.0: Worklog Analytics & Quick Log After Create — triển khai trong source này, chờ Boss thử trên Jira thật.
 - Chưa triển khai: Batch Subtasks & Templates; không thuộc bản này.

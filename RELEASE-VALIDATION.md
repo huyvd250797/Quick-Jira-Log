@@ -1,20 +1,27 @@
-# V1.49.0 — Release validation
+# V1.50.0 — Release validation
 
-Baseline: Quick-Jira-Log-V1.48.5-Automatic-Lunch-Break-Logwork-Split(2)(1).zip.
+Baseline: Quick-Jira-Log-V1.49.0-Worklog-Analytics-and-Quick-Log(1).zip.
 
 ## Đã chạy
-- npm ci thành công, 18 packages; không thêm dependency ứng dụng.
-- npm test thành công, exit 0: 84 chương trình kiểm tra, gồm bộ hồi quy hiện có và hai bộ analytics mới.
-- project-stats-tests.js: HTTP/session/API thật với Jira giả lập; lọc tác giả thực tế không phân biệt hoa/thường; giữ cursor/IDs phân trang cho cả worklog bị lọc; tác giả không có log trả 0; từ chối định danh chứa ký tự điều khiển; metadata parent/custom Sub-task Type; quyền lỗi/mất phiên và chỉ đọc.
-- analytics-tests.cjs: khử trùng worklog; mục tiêu nghỉ/làm theo lịch; OT không bù giờ thường; dư ngày khác không bù thiếu; chưa rõ OT/ngày tương lai không kết luận thiếu; nhóm cha/type; kỳ trước tương đương số ngày đã trôi qua; giới hạn đối soát từng ngày rõ ràng.
-- analytics-ui-tests.cjs (DOM fixture, không phải trình duyệt): lọc người/project/KPI; ẩn/hiện bộ lọc; đổi báo cáo; drilldown; escape HTML; handoff form sửa giữ ngày/giây/start ISO; audit ngày nghỉ; tải kỳ trước giữ author/filter; chặn Escape; dọn dữ liệu khi đổi tài khoản.
-- jira-create-ui-tests.js (DOM fixture): tạo subtask xác nhận giữ receipt, Logwork ngay đọc lại issue và điền đúng key/project; unknown không cho log; giữ an toàn review/cancel/continue/create hiện có.
-- node --check cho các JS sửa đổi; kiểm tra HTML không trùng ID, đủ script/style, một cặp đóng body/html.
+- Node v24.24.0; npm ci thành công (18 packages). Không thêm dependency ứng dụng.
+- npm test toàn bộ thành công, exit 0: 91 chương trình kiểm tra, gồm bộ hồi quy V1.49.0 và 7 bộ fast/stop/SQL mới.
+- stats-timesheet-tests.cjs qua HTTP/session/API thật, Jira giả lập: user/project/all-project plan, chia tháng, author identity, ngày Việt Nam/padding, parent/custom Sub-task Type, batch metadata chỉ result keys, OT có sẵn/unknown, malformed/duplicate/missing records, permission/unsupported fallback, auth và validation. Fixture 1.000 worklog có sẵn OT dùng tối đa 5 lượt gọi Jira; không gọi từng worklog. Đây là request-count benchmark, không phải số giây thực tế.
+- stats-fast-ui-tests.cjs (DOM fixture): chạy timesheet không quét toàn bộ issues, ghép một issue qua nhiều trang không nhân đôi giờ, bỏ đối chiếu OT đã biết, checkpoint/khôi phục kết quả không gọi lại, thử lại đúng trang thất bại, stop lập tức giữ dữ liệu tạm tính và giải phóng task.
+- operation-cancel-tests.cjs: abort GET truyền vào Jira không tự retry; dừng checkpoint ghi sau cancel/disconnect; owner isolation; API ngưng yêu cầu đăng nhập, origin hợp lệ và request ID hợp lệ.
+- cancel-rollback-tests.cjs qua HTTP handler thật: batch 6 đoạn, dừng sau khi 4 đoạn đang gửi; hai đoạn còn lại không POST, bốn đoạn vừa tạo được rollback, không chuyển trạng thái. Khi giả lập rollback thất bại, giữ resultUnknown và đúng remaining IDs, không báo chưa ghi gì.
+- operation-ui-tests.cjs (DOM fixture): nút ngưng ở trong modal/loading shield, kết hợp signal caller, abort GET/write, gửi đúng request ID, ngưng xếp batch, khóa phiên sau kết quả chưa rõ và xác nhận kiểm tra Jira để mở khóa. Loading guard cho phép thao tác nút ngưng.
+- cancel-store-tests.cjs: giả lập hai instance độc lập dùng Supabase chung, chỉ dùng server secret và hash định danh; cancel của một người không ảnh hưởng người khác.
+- cancel-sql-tests.cjs chạy PostgreSQL qua PGlite: migration 009 additive/idempotent, expiry/cleanup, owner isolation, validate ID/hash, RLS/private table và chỉ service_role có execute RPC.
+- Các bộ kiểm tra ngày nghỉ/lịch công ty, OT native/readback, idempotency, rollback, calendar split, biểu đồ, tạo subtask và quyền/xác thực trước đó đều được chạy trong npm test.
+- node --check các JS sửa đổi; HTML không trùng ID, đủ scripts/styles, đúng cặp đóng body/html. ZIP được đối chiếu source và CRC trước bàn giao.
 
-## Chưa xác minh
-- tests/browser/analytics.cjs đã bổ sung nhưng chưa chạy được: /usr/bin/chromium chỉ có launcher, thiếu /usr/lib/chromium/chromium. Tải Chromium bằng Playwright bị HTTP 403. Vì vậy chưa có kiểm chứng visual/layout/gesture trên Chromium, Safari hoặc iPhone thật.
-- Chưa chạy Jira production, không tạo/sửa worklog hoặc subtask trên Jira thật khi test.
-- Source static + Node API không có production build command riêng; không tuyên bố đã chạy Vercel production build. Chưa push/deploy.
+## Giới hạn xác minh
+- Chưa đo tải hoặc xác minh endpoint/tốc độ trên Jira công ty; WorklogPRO versions/permissions có thể khác fixture. API không hỗ trợ sẽ báo lý do và chuyển reader đầy đủ; không đảm bảo mọi phạm vi luôn nhanh.
+- Chưa chạy visual browser: môi trường có launcher Chromium nhưng thiếu binary; lần chuẩn bị Chromium trước đó bị HTTP 403. DOM fixture không thay thế kiểm chứng layout/Safari/iPhone.
+- Không tạo/sửa/xóa worklog trên Jira production khi test. Rollback được thử trên Jira giả lập qua handler thật.
+- Không chạy migration trên Supabase production. Không push/deploy. Source static + Node API không có production build command riêng.
 
-## Triển khai
-Không cần SQL migration hoặc biến môi trường mới. Dùng cấu hình Vercel cũ. Chạy lại thống kê để có metadata task cha/Sub-task Type mới thay vì dùng checkpoint bản cũ. Dữ liệu từng phần được đánh dấu tạm tính; quyền nhìn thấy Jira và Browse Users vẫn áp dụng.
+## Triển khai và stop semantics
+Chạy migrations/009_operation_cancellation.sql (TXT riêng cùng nội dung) trên Supabase trước deploy. Không cần chạy lại migration cũ hoặc reset DB. Dùng lại SUPABASE_URL và server secret hiện tại; Redis có sẵn được ưu tiên khi cấu hình.
+
+Stop không thu hồi được POST đã tới Jira. App ngưng chờ/gửi các nhóm tiếp theo; server kiểm tra shared flag trước phần tiếp theo khi kết nối/kho tín hiệu sẵn sàng. Chờ các lượt đang gửi có ID để đối chiếu/rollback trong scope hiện có. OT của worklog đã tạo vẫn được xác minh, tránh để lại dữ liệu sai. Nếu không biết kết quả, app khóa gửi tiếp và giữ cảnh báo cần kiểm tra Jira. Nếu chưa đồng bộ được tín hiệu ngưng giữa instance, app báo kiểm tra migration/Jira thay vì tuyên bố server đã dừng hoàn toàn.

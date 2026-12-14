@@ -140,6 +140,7 @@ async function performBulk(body, session, perf) {
     let completedSegments = 0;
     perf.report?.(40, `Đang ghi ${creationJobs.length} worklog`);
     const creationResults = await perf.step('createWorklogs', () => settleMapWithConcurrency(creationJobs, 4, async ({ item, segment }) => {
+      await perf.checkCancelled?.();
       const worklog = await createWorklog(item.key, {
         started: jiraStarted(date, segment.start),
         seconds: segment.minutes * 60,
@@ -171,10 +172,10 @@ async function performBulk(body, session, perf) {
   }
 
   perf.report?.(90, 'Đang cập nhật trạng thái các task');
-  const transitionResults = await perf.step('transitions', () => settleMapWithConcurrency(verified, 4, async (item) => ({
-    key: item.key,
-    ...(await transitionIssueToDone(item.key, session, issueMap.get(item.key)))
-  })));
+  const transitionResults = await perf.step('transitions', () => settleMapWithConcurrency(verified, 4, async (item) => {
+    try{await perf.checkCancelled?.();}catch(e){if(e.code==='OPERATION_CANCELLED')return {key:item.key,ok:false,message:'Đã ngưng trước khi chuyển trạng thái; giờ đã ghi vẫn giữ trên Jira.'};throw e;}
+    return {key:item.key,...(await transitionIssueToDone(item.key, session, issueMap.get(item.key)))};
+  }));
   const expiredSession = transitionResults.find(x => x.status === 'rejected' && x.reason instanceof JiraError && x.reason.status === 401);
   if (expiredSession && !body.exactPlan) throw expiredSession.reason;
   const transitions = transitionResults.map((result, index) => result.status === 'fulfilled'
@@ -218,6 +219,7 @@ module.exports = async function handler(req, res) {
     const body = await perf.step('readRequest', () => readJson(req, 96 * 1024));
     perf.report = createProgressChannel(req, res);
     const requestId = normalizeRequestId(body.requestId || req.headers['x-request-id']);
+    perf.checkCancelled=require('../lib/operation-cancel').watch(req,res,session,requestId);
     const result = await runIdempotent('bulk-worklog', requestId, () => performBulk(body, session, perf));
     perf.report?.(98, 'Đang cập nhật dữ liệu và hoàn tất');
     await invalidateWorklogCaches(session, result.value.date, (result.value.items || []).map(item => item.key));
@@ -231,7 +233,7 @@ module.exports = async function handler(req, res) {
     if (error?.code === 'IDEMPOTENCY_STORE_UNAVAILABLE') return sendJson(res, 503, { ok: false, error: error.message, code: error.code });
     if (error instanceof JiraError) {
       if (error.status === 401 && !res.headersSent) res.setHeader('Set-Cookie', clearSessionCookie());
-      return sendJson(res, error.status || 500, { ok: false, error: error.message, details: error.details || undefined });
+      return sendJson(res, error.status || 500, { ok: false, error: error.message, code:error.code, details: error.details || undefined });
     }
     return sendJson(res, 500, { ok: false, error: 'Bulk Logwork thất bại. Các worklog vừa tạo (nếu có) đã được rollback.' });
   }

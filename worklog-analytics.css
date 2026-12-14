@@ -33,3 +33,7 @@
 
 .analytics-track{display:flex}.analytics-track i{min-width:0;flex:none}.analytics-track .analytics-ot{background:#dba74e}.analytics-track .analytics-unknown{background:#8d9aaa}.analytics-ot-key{color:#b98422}
 #analyticsDialog [hidden],#analyticsDetailDialog [hidden]{display:none!important}
+
+.stop-queries{position:fixed;bottom:90px;right:16px;z-index:9999;box-shadow:0 4px 18px #0004}.stop-queries[hidden],.operation-actions [hidden]{display:none!important}.operation-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#psSource{font-size:12px;color:var(--muted)}
+
+#dataLoadingFeedback>#stopLogProgressBtn{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));right:24px;pointer-events:auto;min-height:44px}#dataLoadingFeedback>#stopLogProgressBtn[hidden]{display:none!important}

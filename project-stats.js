@@ -19,7 +19,7 @@ window.QuickJiraProjectReport=(()=>{
  function stopJob(){if(job){job.controller.abort();job.task?.cancel();job.receiptHandle?.cancel();job=null;}}
  function clear(){window.QuickJiraAnalytics?.reset();seq++;stopJob();projectsLoaded=false;working=false;$('psLoad').disabled=false;items=[];report=null;selected='';$('psContent').hidden=true;$('psWarning').hidden=true;$('psPeople').replaceChildren();$('psDetail').replaceChildren();$('psProjects').replaceChildren();$('psAuthor').value='';$('psProject').value='';$('psScope').value='all';$('psPeriod').value='month';$('psAnchor').value=today();$('psYear').value=today().slice(0,4);$('psState').textContent='Chọn dự án để xem thống kê.';$('psState').dataset.reportState='';period();$('psPerson').replaceChildren(new Option('Tất cả thành viên',''));$('psPersonQuery').value='';closeMembers();$('psPause').hidden=true;$('psRetry').hidden=true;}
  function ui(){return Object.fromEntries(['psAuthor','psScope','psProject','psPeriod','psAnchor','psYear','psFrom','psTo','psPerson','psSort'].map(id=>[id,$(id).value]));}
- function meta(j){return {failures:j.issues.filter(t=>t.error).map(t=>[t.key,t.error]),runID:j.runID,filter:j.filter,offset:j.offset,total:j.total,phase:j.phase,paused:j.paused,status:j.finished?'complete':j.paused?'paused':'running',warnings:j.warnings,error:j.error,firstLogSchema:j.firstLogSchema||0,ui:ui(),view:d.open?'stats':'other',scroll:d.querySelector('.ps-body').scrollTop};}
+ function meta(j){return {failures:j.issues.filter(t=>t.error).map(t=>[t.key,t.error]),runID:j.runID,filter:j.filter,offset:j.offset,total:j.total,phase:j.phase,paused:j.paused,status:j.stopped?'stopped':j.finished?'complete':j.paused?'paused':'running',warnings:j.warnings,error:j.error,firstLogSchema:j.firstLogSchema||0,fastPlan:j.fastPlan,fastIndex:j.fastIndex||0,sourceNotice:j.sourceNotice||'',stopped:!!j.stopped,ui:ui(),view:d.open?'stats':'other',scroll:d.querySelector('.ps-body').scrollTop};}
  async function checkpoint(j,page=null){
   if(!valid(j)||j.storageDisabled)return;
   try{const ok=await QuickJiraReportStorage.commit(j.owner,j.runID,page,meta(j));if(!ok&&valid(j)){j.paused=true;j.storageDisabled=true;j.storageWarning='Tác vụ đã thay đổi ở cửa sổ khác. Hãy mở một thống kê mới.';}}
@@ -35,6 +35,12 @@ window.QuickJiraProjectReport=(()=>{
   if(worklogs){row.firstWorklog=worklogs.firstWorklog||null;row.offset=worklogs.nextStartAt;row.total=worklogs.total;row.done=!worklogs.hasMore;for(const id of worklogs.ids)row.ids.add(id);for(const x of worklogs.items)j.items.set(x.id,{...x,project:t.project,summary:t.summary,isSubtask:t.isSubtask,issueType:t.issueType,issueTypeId:t.issueTypeId,parentKey:t.parentKey,subtaskType:t.subtaskType,subtaskTypeKnown:t.subtaskTypeKnown});}
   j.keys.add(t.key);j.issues.push(row);
  }
+ function mergeFast(j,page){for(const t of page.issues){if(!j.keys.has(t.key))addIssue(j,t);else{const row=j.issues.find(x=>x.key===t.key);for(const x of t.worklogs.items){j.items.set(x.id,{...x,project:t.project,summary:t.summary,isSubtask:t.isSubtask,issueType:t.issueType,issueTypeId:t.issueTypeId,parentKey:t.parentKey,subtaskType:t.subtaskType,subtaskTypeKnown:t.subtaskTypeKnown});row.ids.add(x.id);}}for(const x of t.worklogs.items)if(x.overtimeKnown)j.verified.add(x.id);}}
+ async function fastRead(j){if(!j.fastPlan){const p=await request(j,{op:'fast-plan'});if(!valid(j))return;if(!p.supported){j.phase='issues';j.sourceNotice=p.reason;j.firstLogSchema=1;return;}j.fastPlan=p.tasks;j.fastIndex=0;}
+  j.firstLogSchema=0;j.sourceNotice='Đọc nhanh từ timesheet WorklogPRO · Chỉ trong kỳ đã chọn';
+  for(;j.fastIndex<j.fastPlan.length&&valid(j)&&!j.paused;){const index=j.fastIndex,task=j.fastPlan[index],page=await request(j,{...task,all:'0',op:'timesheet'});if(!valid(j))return;if(!page.supported){j.items.clear();j.issues=[];j.keys.clear();j.verified.clear();j.fastPlan=null;j.fastIndex=0;j.phase='issues';j.firstLogSchema=1;j.sourceNotice=page.reason+' Đang dùng trình đọc tương thích.';await checkpoint(j,{key:'fast-reset',kind:'fast-reset'});return;}mergeFast(j,page);j.fastIndex++;await checkpoint(j,{key:'fast|'+index,kind:'fast',offset:index,payload:page});if(valid(j)){summarize(j);paint(j);}}
+  if(valid(j)&&!j.paused){j.phase='overtime';await checkpoint(j);}
+ }
  async function restore(user,token){
   try{
    const saved=await QuickJiraReportStorage.load(user);if(!saved||owner!==user||seq!==token||job)return;
@@ -44,6 +50,7 @@ window.QuickJiraProjectReport=(()=>{
    for(const p of issuePages){if(p.offset!==issueCursor||p.payload.issues.some(t=>j.keys.has(t.key)))break;for(const t of p.payload.issues)addIssue(j,t);issueCursor=p.payload.nextStartAt;}
    let repair=issueCursor!==m.offset;
    if(repair){j.offset=issueCursor;j.phase='issues';j.finished=false;}
+   if(j.sourceNotice?.startsWith('Đọc nhanh')){let cursor=0;for(const p of saved.pages.filter(p=>p.kind==='fast').sort((a,b)=>a.offset-b.offset)){if(p.offset!==cursor)break;mergeFast(j,p.payload);cursor++;}if(cursor!==(m.fastIndex||0)){repair=true;j.fastIndex=cursor;j.phase='fast';j.finished=false;}}
    const byKey=new Map(j.issues.map(t=>[t.key,t]));
    for(const p of saved.pages.filter(p=>p.kind==='logs').sort((a,b)=>a.offset-b.offset)){
     const t=byKey.get(p.issue);if(!t||t.done||p.offset!==t.offset)continue;for(const id of p.payload.ids)t.ids.add(id);
@@ -59,7 +66,7 @@ window.QuickJiraProjectReport=(()=>{
    if(m.status==='running'&&!m.paused)j.paused=false;
    summarize(j);if(report?.people.some(p=>p.id===m.ui?.psPerson)){$('psPerson').value=m.ui.psPerson;syncMemberInput();render();}paint(j);if(m.view==='stats')await open();
    requestAnimationFrame(()=>{if(valid(j)){reportScroll=m.scroll||0;reportBody.scrollTop=reportScroll;}});
-   if((m.status==='running'||repair)&&!j.paused)void execute(j);else if(j.paused){makeTask(j);paint(j);}
+   if(!j.stopped&&(m.status==='running'||repair)&&!j.paused)void execute(j);else if(j.paused){makeTask(j);paint(j);}
    else if(j.finished&&QuickJiraBusy.docked){makeTask(j);const p=progress(j),partial=!!j.error||!!j.warnings.length||j.issues.some(t=>t.error);j.task({label:partial?'Thống kê cần xử lý':'Thống kê hoàn tất',error:partial,done:p.done,total:p.total===null?undefined:p.total,overallPercent:QuickJiraEta.overall(j.phase,p.done,p.total)});j.receiptHandle=j.task;j.task=null;}
   }catch(e){if(owner===user&&seq===token)$('psState').textContent='Chưa khôi phục được dữ liệu đã lưu. Có thể chạy thống kê mới.';}
  }
@@ -158,19 +165,19 @@ window.QuickJiraProjectReport=(()=>{
   const known=j.firstLogSchema===1,complete=known&&!j.warnings.length&&j.phase!=='issues'&&j.issues.every(t=>t.done&&!t.error),scope=j.filter.project||'Tất cả dự án';
   const label=complete?'Log Subtask đầu tiên':known?'Log Subtask sớm nhất đã đọc · Tạm tính':'Log Subtask đầu tiên';
   let content='';
-  if(!known)content='<span>Cập nhật thống kê để xác định mốc log đầu tiên.</span>';
+  if(j.sourceNotice?.startsWith('Đọc nhanh')){node.textContent='Chế độ nhanh chỉ đọc kỳ đã chọn; không quét mốc đầu tiên toàn thời gian.';return;}if(!known)content='<span>Cập nhật thống kê để xác định mốc log đầu tiên.</span>';
   else if(first){const when=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(first.start));content=`<strong>${esc(when)}</strong><span>${esc(first.authorName)} · <a href="https://task.ascvn.com.vn/browse/${encodeURIComponent(first.key)}" target="_blank" rel="noopener noreferrer">${esc(first.key)}</a></span>`;}
   else content=`<span>${complete?'Chưa có worklog Subtask được phép xem.':'Đang xác định mốc đầu tiên…'}</span>`;
   node.innerHTML=`<small>${label}</small>${content}<small>Toàn thời gian · ${esc(scope)}</small>`;
  }
 
- function progress(j){
+ function progress(j){if(j.phase==='fast')return {done:j.fastIndex||0,total:j.fastPlan?.length??null,percent:j.fastPlan?.length?String(Math.floor(100*(j.fastIndex||0)/j.fastPlan.length)):'—',label:'Đọc timesheet Jira'};
   const discovery=j.phase==='issues',ot=j.phase==='overtime',done=discovery?j.issues.length:ot?j.verified.size:j.issues.filter(t=>t.done||t.error).length,total=discovery?j.total:ot?j.items.size:j.issues.length;
   const percent=total===null?'—':total===0?'100':String(Math.floor(Math.min(1,done/total)*100));
   return {done,total,percent,label:discovery?'Tìm công việc':ot?'Đối chiếu Overtime':'Đọc giờ làm'};
  }
  function paint(j){
-  if(job!==j)return;
+  if(job!==j)return;$('psSource').textContent=j.sourceNotice||'';
   if(j.running&&!j.paused&&j.lastPaint&&performance.now()-j.lastPaint<80){if(!j.paintTimer)j.paintTimer=setTimeout(()=>{j.paintTimer=0;paint(j);},80);return;}
   clearTimeout(j.paintTimer);j.paintTimer=0;j.lastPaint=performance.now();
   const p=progress(j),caption=(j.filter.project||'Tất cả dự án')+' · '+(j.filter.all==='1'?'Toàn thời gian':j.filter.from.split('-').reverse().join('/')+'–'+j.filter.to.split('-').reverse().join('/'))+(j.resumeNotice?' · '+j.resumeNotice:'');
@@ -183,7 +190,7 @@ window.QuickJiraProjectReport=(()=>{
   const empty = Boolean(report && !report.people.length);
   const reportState = j.recovering || (j.running && !j.paused) ? 'loading'
     : j.paused ? '' : failed ? 'error' : partial ? 'partial' : empty ? 'empty' : '';
-  const status = j.recovering ? 'Đang khôi phục tiến độ'
+  const status = j.stopped ? 'Đã ngưng truy vấn · Số liệu tạm tính' : j.recovering ? 'Đang khôi phục tiến độ'
     : j.paused ? (j.running ? 'Đang tạm dừng…' : 'Đã tạm dừng')
       : j.running ? 'Đang tải · ' + p.label
         : failed ? 'Lỗi tải · Chưa đọc được dữ liệu'
@@ -202,7 +209,7 @@ window.QuickJiraProjectReport=(()=>{
    $('psState').textContent='Bộ lọc chưa áp dụng. Tác vụ nền vẫn dùng bộ lọc đã bấm Xem thống kê.';
   }
   $('psPause').hidden=!j.running&&!j.paused;$('psPause').disabled=j.running&&j.paused;$('psPause').textContent=j.paused?'Tiếp tục':'Tạm dừng';
-  $('psRetry').hidden=j.running||j.paused||(!j.error&&!errors.length);$('psLoad').disabled=false;
+  $('psStop').hidden=!j.running;$('psRetry').hidden=j.stopped||j.running||j.paused||(!j.error&&!errors.length);$('psLoad').disabled=false;
   j.task?.update({label:(j.paused?'Đã tạm dừng · ':p.label+' · ')+(j.filter.project||'Tất cả dự án'),...(p.total===null?{detail:'Đang xác định tổng số công việc'}:{done:p.done,total:p.total}),overallPercent:QuickJiraEta.overall(j.phase,p.done,p.total),eta:etaText,status:j.paused?'paused':''});
  }
  function makeTask(j){j.receiptHandle?.cancel();j.receiptHandle=null;j.task=QuickJiraBusy.begin('Đang thống kê · '+(j.filter.project||'Tất cả dự án'),{id:'project-report',retain:true,onOpen:open});}
@@ -225,6 +232,7 @@ window.QuickJiraProjectReport=(()=>{
  async function execute(j){
   if(!valid(j)||j.running)return;j.running=true;j.recovering=false;j.finished=false;j.paused=false;j.error='';working=true;if(!j.task)makeTask(j);paint(j);
   try{
+   if(j.phase==='fast')await fastRead(j);
    while(j.phase==='issues'&&valid(j)&&!j.paused){
     const pageOffset=j.offset,d=await request(j,{op:'issues',startAt:j.offset});if(!valid(j))return;
     if(j.total!==null&&j.total!==d.total)j.warnings.push('Danh sách công việc thay đổi trong lúc tải; cần đối chiếu lại.');
@@ -264,11 +272,12 @@ window.QuickJiraProjectReport=(()=>{
   if(($('psScope').value==='one'&&!f.project)||(f.project&&!/^[A-Z][A-Z0-9_]{0,99}$/.test(f.project))||(f.all!=='1'&&(!QuickJiraUi.validDate(f.from)||!QuickJiraUi.validDate(f.to)||f.to<f.from))){$('psState').textContent='Nhập mã dự án và khoảng ngày hợp lệ.';return;}
   if(job?.running&&matches(job))return;
   stopJob();seq++;report=null;items=[];selected='';$('psContent').hidden=true;$('psWarning').hidden=true;d.querySelector('.ps-body').scrollTop=0;
-  job={filter:Object.freeze(f),owner,controller:new AbortController(),offset:0,total:null,phase:'issues',issues:[],keys:new Set(),items:new Map(),warnings:[],paused:false,running:false,error:'',task:null,runID:crypto.randomUUID(),verified:new Set(),storageDisabled:false,firstLogSchema:1};const current=job;try{await QuickJiraReportStorage.start(owner,meta(current));}catch(e){current.storageWarning=storageMessage(e);current.storageDisabled=true;}if(valid(current)){void execute(current);}
+  job={filter:Object.freeze(f),owner,controller:new AbortController(),offset:0,total:null,phase:'fast',issues:[],keys:new Set(),items:new Map(),warnings:[],paused:false,running:false,error:'',task:null,runID:crypto.randomUUID(),verified:new Set(),storageDisabled:false,firstLogSchema:1};const current=job;try{await QuickJiraReportStorage.start(owner,meta(current));}catch(e){current.storageWarning=storageMessage(e);current.storageDisabled=true;}if(valid(current)){void execute(current);}
  }
  function changed(){period();if(job){report=null;$('psContent').hidden=true;if(!job.running)summarize(job);paint(job);}}
+ $('psStop').onclick=()=>{const j=job;if(!j?.running)return;j.stopped=true;j.controller.abort();j.running=false;j.paused=false;j.finished=false;j.error='Đã ngưng truy vấn. Dữ liệu đang hiển thị là phần đã đọc; bấm Xem thống kê để chạy lại.';working=false;j.task?.cancel();j.task=null;summarize(j);paint(j);void QuickJiraReportStorage.commit(j.owner,j.runID,null,meta(j)).catch(()=>{});};
  $('psPause').onclick=()=>{if(!job)return;if(job.paused&&!job.running)void execute(job);else{job.paused=true;paint(job);}};
- $('psRetry').onclick=()=>{if(!job||job.running)return;for(const t of job.issues)t.error='';if(job.phase!=='issues')job.phase='worklogs';void execute(job);};
+ $('psRetry').onclick=()=>{if(!job||job.running)return;for(const t of job.issues)t.error='';if(!['issues','fast'].includes(job.phase))job.phase='worklogs';void execute(job);};
  $('psForm').onsubmit=e=>{e.preventDefault();void load();};for(const id of ['psAuthor','psScope','psProject','psPeriod','psAnchor','psYear','psFrom','psTo'])$(id).addEventListener('change',changed);
  $('psPerson').onchange=()=>{selected='';syncMemberInput();render();void flush();};$('psSort').onchange=()=>{render();void flush();};$('psPeople').onclick=e=>{const b=e.target.closest('[data-person]');if(!b)return;selected=selected===b.dataset.person?'':b.dataset.person;render();if(selected)$('psDetail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});};
  $('psClose').onclick=()=>{if(!QuickJiraBusy.active)d.close();};d.addEventListener('cancel',e=>e.preventDefault());d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('close',()=>{document.documentElement.classList.remove('project-stats-open');document.body.classList.remove('project-stats-open');origin?.focus({preventScroll:true});});
@@ -276,5 +285,5 @@ window.QuickJiraProjectReport=(()=>{
  document.addEventListener('visibilitychange',()=>{if(document.hidden)void flush();else if(job?.running){job.eta=QuickJiraEta.create();paint(job);}});window.addEventListener('pagehide',()=>{void flush();});
  d.addEventListener('close',()=>{void flush();});
  setInterval(()=>{if(job?.running&&!document.hidden)paint(job);},1000);
- if(typeof state!=='undefined'&&state.user)login(state.user);return {login,logout,open,flush,snapshot:()=>({items:report?items:[],filter:job?.filter||{},person:$('psPerson').value,owner,complete:!!job?.finished&&!job?.error&&!job?.warnings?.length&&!job?.issues?.some(t=>t.error),loading:!!job?.running}),get restoring(){return !!restoring;},get running(){return !!job?.running;},get paused(){return !!job?.paused;}};
+ if(typeof state!=='undefined'&&state.user)login(state.user);return {login,logout,open,flush,stop:()=> $('psStop').onclick(),snapshot:()=>({items:report?items:[],filter:job?.filter||{},person:$('psPerson').value,owner,complete:!!job?.finished&&!job?.error&&!job?.warnings?.length&&!job?.issues?.some(t=>t.error),loading:!!job?.running}),get restoring(){return !!restoring;},get running(){return !!job?.running;},get paused(){return !!job?.paused;}};
 })();

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.49.0';
+const APP_VERSION = '1.50.0';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -975,6 +975,7 @@ async function api(path, options = {}) {
   const dedupeKey = method === 'GET' && !fetchOptions.signal ? `${state.apiEpoch}:${requestUser?.username||'anonymous'}:${method}:${path}` : '';
   if (dedupeKey && state.apiInflight.has(dedupeKey)) return state.apiInflight.get(dedupeKey);
 
+  const operation=window.QuickJiraOperations?.begin(path,fetchOptions,requestId);if(operation)fetchOptions.signal=operation.signal;
   const releaseBusy = silentBusy ? ()=>{} : QuickJiraBusy.begin(QuickJiraBusy.titleFor(path,method), { blocking: method !== 'GET', action: new URL(path,location.href).searchParams.get('action') });
   const run = (async () => {
     const startedAt = performance.now();
@@ -1031,7 +1032,7 @@ async function api(path, options = {}) {
 
   if (dedupeKey) state.apiInflight.set(dedupeKey, run);
   try { return await run; }
-  finally { if (dedupeKey && state.apiInflight.get(dedupeKey) === run) state.apiInflight.delete(dedupeKey); releaseBusy(); }
+  finally { if (dedupeKey && state.apiInflight.get(dedupeKey) === run) state.apiInflight.delete(dedupeKey); releaseBusy();operation?.end(); }
 }
 
 async function checkStatus() {
@@ -2016,7 +2017,7 @@ function startLogProgress(mode, count = 1) {
   showAnimated(panel);
   QuickJiraBusy.sync();
   $('logProgressTitle').textContent = mode === 'bulk' ? `Đang log ${count} task` : 'Đang logwork';
-  $('closeLogProgressBtn').classList.add('hidden');
+  $('closeLogProgressBtn').classList.add('hidden');window.QuickJiraOperations?.resetProgress();
   paintLogProgress();
   state.logProgressTimer = setInterval(paintLogProgress, 500);
 }
@@ -2056,7 +2057,7 @@ function finishLogProgress(success, error) {
   const progress = state.logProgress;
   if (!progress) return;
   clearInterval(state.logProgressTimer);
-  progress.active = false;
+  progress.active = false;window.QuickJiraOperations?.sync();
   progress.phase = success ? 'Đã nhận kết quả hoàn tất từ Jira' : error?.code === 'RESULT_UNKNOWN' ? 'Chưa xác định kết quả; hãy kiểm tra lịch sử trước khi gửi lại' : `Chưa hoàn tất: ${error?.message || 'Có lỗi xảy ra'}`;
   if (success) {
     progress.percent = 100;

@@ -126,6 +126,7 @@ async function performWorklog(body, session, perf) {
   const attribute = overtime ? await worklogpro.getOvertimeAttribute(session) : null;
   try {
     const creationResults = await perf.step('createWorklogs', () => settleMapWithConcurrency(plan, 2, async seg => {
+      await perf.checkCancelled?.();
       const worklog = await createWorklog(key, {
         started: jiraStarted(date, seg.start),
         seconds: seg.minutes * 60,
@@ -165,6 +166,7 @@ async function performWorklog(body, session, perf) {
   perf.report?.(90, 'Đang cập nhật trạng thái task');
   let transition = { ok: false, message: 'Chưa kiểm tra transition.' };
   try {
+    await perf.checkCancelled?.();
     transition = await perf.step('transition', () => transitionIssueToDone(key, session, issue));
   } catch (error) {
     if (error instanceof JiraError && error.status === 401) throw error;
@@ -207,6 +209,7 @@ module.exports = async function handler(req, res) {
     const body = await perf.step('readRequest', () => readJson(req));
     perf.report = createProgressChannel(req, res);
     const requestId = normalizeRequestId(body.requestId || req.headers['x-request-id']);
+    perf.checkCancelled=require('../lib/operation-cancel').watch(req,res,session,requestId);
     const result = await runIdempotent('worklog', requestId, () => performWorklog(body, session, perf));
     perf.report?.(98, 'Đang cập nhật dữ liệu và hoàn tất');
     await invalidateWorklogCaches(session, result.value.date, [result.value.issue?.key]);

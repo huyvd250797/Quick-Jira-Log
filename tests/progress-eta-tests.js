@@ -13,5 +13,5 @@ assert.equal(eta.update(s,{...input,phase:'issues',done:3,now:21000}),null);
 assert.equal(eta.update(s,{...input,phase:'issues',done:100,now:22000}),null);
 assert.equal(eta.update(s,{...input,done:100,now:23000,running:false}),null);
 const overall=['issues','worklogs','overtime'].flatMap(phase=>[0,50,100].map(done=>eta.overall(phase,done,100)));
-assert.deepEqual(overall,[0,10,20,20,40,60,60,80,100]);assert.equal(eta.overall('issues',0,null),null);
+assert.deepEqual(overall,[0,10,20,20,40,60,60,80,100]);assert.equal(eta.overall('issues',0,null),null);assert.equal(eta.overall('fast',50,100),30);
 console.log('ETA: measured progress, minimum samples, phase/reset/pause/stall/complete and wording passed.');

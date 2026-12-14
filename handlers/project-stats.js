@@ -13,7 +13,7 @@ const keyPattern=/^[A-Z][A-Z0-9_]*-\d+$/;
 function filters(q){
  const author=String(q.author||'').trim();if(author.length>255||/[\x00-\x1f\x7f]/.test(author))throw new JiraError('Người logwork không hợp lệ.',400);
  const project=String(q.project||'').trim().toUpperCase(),from=String(q.from||''),to=String(q.to||''),all=q.all==='1',startAt=Number(q.startAt||0),op=String(q.op||'issues');
- if((project&&!/^[A-Z][A-Z0-9_]{0,99}$/.test(project))||(!all&&(!validDate(from)||!validDate(to)||to<from))||!Number.isSafeInteger(startAt)||startAt<0||!['issues','worklogs','overtime'].includes(op))throw new JiraError('Bộ lọc hoặc trang thống kê không hợp lệ.',400);
+ if((project&&!/^[A-Z][A-Z0-9_]{0,99}$/.test(project))||(!all&&(!validDate(from)||!validDate(to)||to<from))||!Number.isSafeInteger(startAt)||startAt<0||!['issues','worklogs','overtime','fast-plan','timesheet'].includes(op))throw new JiraError('Bộ lọc hoặc trang thống kê không hợp lệ.',400);
  return {...(author?{author}:{}),...(q.analytics==='1'?{analytics:true}:{}),project,from:all?'':from,to:all?'':to,all,startAt,op};
 }
 async function issuePage(f,auth){
@@ -67,7 +67,9 @@ function normalizeWorklogs(d,f,key){
 module.exports=async(req,res)=>{
  if(req.method!=='GET')return methodNotAllowed(res,['GET']);const auth=getSession(req);if(!auth)return sendJson(res,401,{ok:false,error:'Vui lòng đăng nhập Jira.'});
  try{const f=filters(req.query||{});let data;
-  if(f.op==='overtime'){
+  if(f.op==='fast-plan')data=await require('../lib/stats-timesheet').plan(f,auth);
+  else if(f.op==='timesheet')data=await require('../lib/stats-timesheet').page(f,auth);
+  else if(f.op==='overtime'){
    const ids=String(req.query.ids||'').split(',');if(!ids.length||ids.length>50||new Set(ids).size!==ids.length||ids.some(id=>!/^\d{1,20}$/.test(id)||!Number.isSafeInteger(Number(id))||Number(id)<=0)||!['auto','direct','native'].includes(req.query.reader||'auto'))throw new JiraError('Danh sách worklog cần đối chiếu không hợp lệ.',400);
    data=await readStatsOvertime(ids,auth,req.query.reader||'auto');
   }else data=f.op==='issues'?await issuePage(f,auth):await worklogPage(f,req.query,auth);

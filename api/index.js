@@ -49,6 +49,7 @@ const handlers = Object.freeze({
   'jira-create-reporters': require('../handlers/jira-create'),
   'jira-create-parents': require('../handlers/jira-create'),
   'jira-create': require('../handlers/jira-create'),
+  'operation-cancel': require('../handlers/operation-cancel'),
   'worklog': require('../handlers/worklog'),
   'bulk-worklog': require('../handlers/bulk-worklog'),
   'day-audit': require('../handlers/day-audit'),
@@ -73,5 +74,6 @@ module.exports = async function handler(req, res) {
     return res.end(JSON.stringify({ ok: false, error: 'API_NOT_FOUND' }));
   }
 
-  return withJiraReadScope(() => target(req, res));
+  const controller=req.method==='GET'?new AbortController():null;const disconnected=()=>{if(!res.writableEnded)controller?.abort();};if(controller){req.once?.('aborted',disconnected);res.once?.('close',disconnected);}
+  return Promise.resolve(withJiraReadScope(() => target(req, res),{signal:controller?.signal})).finally(()=>{req.removeListener?.('aborted',disconnected);res.removeListener?.('close',disconnected);});
 };

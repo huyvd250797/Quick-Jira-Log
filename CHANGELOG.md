@@ -1,3 +1,40 @@
+# Quick Jira Log V1.50.0 — Fast Timesheet Queries & Safe Stop
+
+## Nội dung đã triển khai
+1. Thống kê và kỳ so sánh ưu tiên WorklogPRO Timesheet API: lọc người/khoảng ngày trên Jira; không dùng chỉ mục worklogAuthor/worklogDate để quyết định đầy đủ lịch sử. Hỗ trợ một người xuyên dự án, một dự án hoặc toàn bộ dự án được phép xem. Khoảng nhiều tháng chia từng tháng, ghép theo worklog ID không cộng trùng.
+2. Đọc metadata theo batch của các task thực sự có worklog trong kỳ. Nếu timesheet đã có thuộc tính OT hợp lệ thì tận dụng ngay; chỉ đối chiếu từng worklog còn thiếu OT. Custom Sub-task Type và parent vẫn lấy từ Jira thật; không đoán loại bằng tên.
+3. Nếu API timesheet không hỗ trợ/bị từ chối (400/403/404/405/501), tự chuyển sang trình đọc đầy đủ hiện có và hiển thị lý do. Timeout/lỗi dữ liệu không coi là báo cáo rỗng hoặc hoàn tất. Toàn thời gian vẫn dùng trình đọc đầy đủ; chọn người và khoảng ngày cụ thể để được hưởng chế độ nhanh.
+4. Thêm **Ngưng xử lý** trong Thống kê dự án và khi log đơn/log tất cả. Các truy vấn GET khác qua API app có nút **Ngưng truy vấn**; tín hiệu abort truyền đến lượt đọc Jira đang chờ khi máy chủ nhận được kết nối đóng. Giữ phần dữ liệu đã đọc, đánh dấu tạm tính, không tự tiếp tục tác vụ đã ngưng sau reload.
+5. Ngưng logwork: dừng chờ ở app, dừng xếp các nhóm chưa gửi; gửi tín hiệu ngưng có request ID và chủ tài khoản. Server kiểm tra trước phần tạo tiếp theo, các worker đang gửi được chờ để có ID rồi dùng cơ chế rollback hiện có khi có phần bị hủy. Không hủy giữa bước xác minh/cập nhật OT của một worklog đã tạo để tránh để lại sai thuộc tính. Ngưng trước chuyển trạng thái sẽ bỏ bước chuyển trạng thái chưa chạy.
+6. Tín hiệu ngưng dùng chung qua Supabase (migration 009), hoặc Redis nếu đã cấu hình; không phụ thuộc việc hai request có đến cùng instance Vercel hay không. Chỉ lưu hash định danh, request ID và hạn 10 phút, không lưu mật khẩu/token Jira. RPC chỉ service_role được gọi. Không thêm biến môi trường mới.
+7. Phần đã gửi có thể đã ghi lên Jira. Vì thế sau khi ngưng lượt ghi đang chờ, app khóa gửi log mới trong phiên tab cho tài khoản đó và yêu cầu kiểm tra Jira trước khi bấm **Đã kiểm tra Jira** để mở khóa. Nhóm lịch chưa rõ kết quả vẫn giữ nhãn **Cần kiểm tra Jira**, không tự gửi lại. Đây không phải nút Undo cho worklog đã hoàn tất từ trước.
+8. Giữ checkpoint đọc nhanh, khôi phục kết quả đã tải, hỗ trợ thử lại đúng trang timesheet bị lỗi. Ẩn/hiện bộ lọc, biểu đồ, Logwork ngay sau tạo subtask và các tính năng V1.49.0 được giữ.
+
+## Nâng cấp từ V1.49.0
+- Trong Supabase SQL Editor của dự án hiện tại, chạy **migrations/009_operation_cancellation.sql** trước khi deploy. Bản TXT riêng chứa đúng SQL này để dễ copy. Kết quả cuối có dòng SUCCESS — không cần reset DB hoặc chạy lại 001–008.
+- Giữ nguyên SUPABASE_URL và SUPABASE_SECRET_KEY (hoặc SUPABASE_SERVICE_ROLE_KEY) trên Vercel. Không đưa khóa vào client. Nếu đang dùng Redis, cơ chế ngưng tận dụng cấu hình KV/Upstash sẵn có.
+- Thay source bằng ZIP mới và deploy theo luồng GitHub/Vercel hiện tại. Tải lại app/cập nhật PWA rồi bấm Xem thống kê để bắt đầu một báo cáo mới; checkpoint V1.49.0 vẫn đọc được nhưng chưa có chế độ timesheet.
+- Khi cần quay lại V1.49.0, có thể deploy source cũ; bảng tín hiệu 009 có thể giữ nguyên, không cần xóa dữ liệu.
+
+## Hiệu năng và giới hạn cần biết
+Kiểm thử giả lập: 1.000 worklog đọc bằng tối đa 5 lượt gọi upstream, gồm xác nhận người, timesheet, danh sách thuộc tính OT, custom field và metadata issue; không gọi riêng 1.000 worklog nếu OT đã có sẵn. Đây là số lượt gọi của fixture, không phải cam kết số giây trên Jira thật.
+
+Tốc độ thực tế phụ thuộc WorklogPRO, quyền xem timesheet, số dự án/tháng, lượng dữ liệu, mạng và OT có sẵn hay không. Khi phải chuyển sang đọc đầy đủ hoặc chọn toàn thời gian, vẫn có thể chậm; nút Ngưng cho phép thoát khỏi lượt đang chờ. Chế độ nhanh không quét mốc log đầu tiên trên toàn thời gian ngoài kỳ đã chọn.
+
+Không thể thu hồi một POST đã tới Jira hoặc cam kết dừng ngay tác vụ Jira đang thực thi. Server kiểm tra tín hiệu trước công việc tiếp theo và đối chiếu/hoàn tác các ID vừa tạo trong transaction hiện có. Nếu rollback không thành công hoặc mạng đứt trước khi nhận ID, app giữ kết quả chưa rõ và chặn gửi lại. Worklog đã hoàn tất/nhóm đã lưu trước đó được giữ nguyên. Cần tự kiểm tra Jira; không có tự động xóa mọi công việc đã ghi.
+
+Nếu migration/cấu hình kho tín hiệu chưa sẵn sàng, app vẫn dừng gửi các nhóm mới và ngưng chờ, nhưng chỉ có tín hiệu cục bộ/disconnect cho request đang chạy. Khi không xác nhận được ngưng dùng chung, app báo rõ kiểm tra migration 009 và Jira. Việc Vercel chuyển tín hiệu đóng kết nối đến hàm đang chạy còn tùy runtime; kho dùng chung giảm phụ thuộc vào điều đó.
+
+## Kiểm tra và bàn giao
+Xem RELEASE-VALIDATION.md. Chưa đo hoặc ghi dữ liệu trên Jira công ty; chưa push/deploy. Source static + Node24 API không có lệnh production build riêng. Chưa xác minh visual trên PC/iPhone thật. Không thêm dependency ứng dụng.
+
+## Đề xuất tiếp theo
+V1.50.1 — Live Performance Diagnostics: ghi số lượt gọi/thời gian từng giai đoạn, kiểm tra tương thích timesheet với phiên bản WorklogPRO thực tế và tối ưu theo số đo. Đây là đề xuất, chưa triển khai.
+
+---
+
+## Lịch sử phiên bản trước
+
 # Quick Jira Log V1.49.0 — Worklog Analytics & Quick Log After Create
 
 ## Đã bổ sung

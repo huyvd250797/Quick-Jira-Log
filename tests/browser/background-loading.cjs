@@ -7,6 +7,7 @@ const release=()=>{holdLogs=false;for(const r of held.splice(0))r();};
  process.env.APP_SESSION_SECRET='background-browser-test-secret-at-least-32';
  const cookie=createSessionCookie({mode:'basic',username:'boss',password:'fixture',me:{name:'boss',displayName:'Boss'}}).split(';')[0],eq=cookie.indexOf('=');
  global.fetch=async(url,opts={})=>{const u=new URL(url),p=u.pathname,m=opts.method||'GET';assert.equal(u.origin,'https://task.ascvn.com.vn');
+  if(p.includes('/timesheet/'))return Response.json({}, {status:404});
   if(p==='/rest/api/2/project')return Response.json([{key:'CAL',name:'Dự án kiểm thử'},{key:'OTHER',name:'Dự án khác'}]);
   if(p==='/rest/api/2/status'||p==='/rest/api/2/issuetype')return Response.json([]);
   if(p==='/rest/api/2/search'){const b=m==='POST'?JSON.parse(opts.body):Object.fromEntries(u.searchParams);const project=b.jql.includes('project = "CAL"')?'CAL':b.jql.includes('project = "OTHER"')?'OTHER':'';

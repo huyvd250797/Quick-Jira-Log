@@ -102,12 +102,12 @@ window.QuickJiraBusy = (() => {
     return writes.length||label||ownProgress?{title:label||writes.at(-1).label,shield:ownProgress||boot}:null;
   }
   function stop(event) {
-    if(!locked)return;
+    if(!locked||event.target.closest?.('#stopLogProgressBtn,#stopQueriesBtn'))return;
     if(event.cancelable)event.preventDefault();
     event.stopImmediatePropagation();
   }
   function focusGuard(event) {
-    if(locked&&!hud.contains(event.target)&&!updating)hud.focus({preventScroll:true});
+    if(locked&&!hud.contains(event.target)&&!event.target.closest?.('#stopLogProgressBtn,#stopQueriesBtn')&&!updating)hud.focus({preventScroll:true});
   }
   function listen(on) {
     for(const type of events)window[on?'addEventListener':'removeEventListener'](type,stop,{capture:true,passive:false});
@@ -150,7 +150,7 @@ window.QuickJiraBusy = (() => {
       topLayer();hud.focus({preventScroll:true});
       if(!next.shield&&!revealed&&!timer)timer=setTimeout(()=>{timer=0;revealed=true;schedule();},140);
       hud.toggleAttribute('data-visible',revealed&&!next.shield);
-    } finally {updating=false;}
+    } finally {updating=false;window.QuickJiraOperations?.sync();}
   }
   function schedule(){if(!queued){queued=true;queueMicrotask(sync);}}
   function begin(label='Đang xử lý dữ liệu…',options={}) {

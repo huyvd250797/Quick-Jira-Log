@@ -214,16 +214,17 @@ window.QuickJiraBatch=(()=>{
   if(!job||job.running||job.owner!==state.user)return;
   if((window.QuickJiraCompanyCalendar?.getRevision?.()??null)!==job.calendarRevision)return showToast('Lịch công ty đã thay đổi. Đóng và tạo lại lịch xem trước trước khi xác nhận.');
   const current=job,all=plans(),pending=all.filter(p=>!job.status[p.key]);if(!pending.length)return;
-  current.running=true;current.error='';state.calendarMovePending=true;startLogProgress('bulk',pending.length);updateLogProgress({percent:1,phase:'Đối chiếu giờ trống trước khi log'});update();$('batchConfirmSave').disabled=true;
+  current.running=true;current.stopRequested=false;current.error='';state.calendarMovePending=true;startLogProgress('bulk',pending.length);updateLogProgress({percent:1,phase:'Đối chiếu giờ trống trước khi log'});update();$('batchConfirmSave').disabled=true;
   try{
    // Preflight the complete chosen scope before the first mutation, then the server checks every exact write again.
    const saveDates=[...new Set(pending.map(p=>p.date))];
    const occupied=await readOccupied(saveDates,current.owner,(done,label)=>updateLogProgress({percent:2+done/saveDates.length*13,phase:label||'Đối chiếu giờ trống'}));
-   P.validate(pending,occupied,job.dates);
+   if(current.stopRequested||window.QuickJiraOperations?.stopped)throw Error('Đã ngưng trước khi gửi logwork.');P.validate(pending,occupied,job.dates);
    // Pending blocks which overlap are created in one request/rollback scope.
    // The server can therefore reject every occupied range without exempting old Jira logs.
    let completed=0;
    for(const group of R.saveBatches(pending)){
+    if(current.stopRequested||window.QuickJiraOperations?.stopped){current.error='Đã ngưng. Các nhóm chưa gửi được giữ nguyên.';break;}
     if(state.user!==current.owner)throw Error('Phiên đăng nhập đã thay đổi.');
     const groupKey=group.map(p=>p.key).sort().join('|'),date=group[0].date;
     const requestId=current.requestIds[groupKey]||=createRequestId('batch-plan');
@@ -290,5 +291,5 @@ window.QuickJiraBatch=(()=>{
  $('batchPreviewSave').addEventListener('click',review);$('batchPreviewBack').addEventListener('click',back);$('batchConfirmSave').addEventListener('click',save);
  $('batchConfirmClose').addEventListener('click',()=>{if(!job?.running)$('batchConfirmDialog').close();});$('batchConfirmDialog').addEventListener('cancel',e=>{if(job?.running)e.preventDefault();});
  $('batchDraftClose').addEventListener('click',()=>$('batchDraftDialog').close());$('batchDraftRemove').addEventListener('click',removeDraft);
- return {prepare,prepareSingle,review,back,save,update,validateDrop,proposeMove,proposeResize,stage,openDraft,removeDraft,clearOnLogout(){if(job){$('batchDraftDialog').close();$('historyTitle').textContent=job.snapshot.title;lockedControls.forEach(id=>{const el=$(id);if(el){el.disabled=el.dataset.batchDisabled==='true';delete el.dataset.batchDisabled;}});job.running=false;job=null;state.calendarDrafts.clear();$('historyOverlay').classList.remove('batch-preview');$('batchPreviewBar').hidden=true;$('batchConfirmDialog').close();}},get canSave(){return !!job&&!job.running&&plans().some(p=>!job.status[p.key]);},get active(){return !!job;},get running(){return busy();},get job(){return job;}};
+ return {requestStop(){if(job)job.stopRequested=true;},prepare,prepareSingle,review,back,save,update,validateDrop,proposeMove,proposeResize,stage,openDraft,removeDraft,clearOnLogout(){if(job){$('batchDraftDialog').close();$('historyTitle').textContent=job.snapshot.title;lockedControls.forEach(id=>{const el=$(id);if(el){el.disabled=el.dataset.batchDisabled==='true';delete el.dataset.batchDisabled;}});job.running=false;job=null;state.calendarDrafts.clear();$('historyOverlay').classList.remove('batch-preview');$('batchPreviewBar').hidden=true;$('batchConfirmDialog').close();}},get canSave(){return !!job&&!job.running&&plans().some(p=>!job.status[p.key]);},get active(){return !!job;},get running(){return busy();},get job(){return job;}};
 })();
