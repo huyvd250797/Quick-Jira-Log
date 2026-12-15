@@ -1,3 +1,12 @@
+# Trạng thái V1.50.2 — Scoped Stop Controls
+
+Đã xây dựng: cố định phạm vi, vị trí và vòng đời nút ngưng trong popup logwork/thống kê; ngăn nút xuất hiện ở popup cập nhật khi truy vấn nền đang chạy.
+
+Bước tiếp theo đề xuất (chưa xây dựng): V1.50.3 — Live Jira Performance Diagnostics, đo riêng thời gian đọc/ghi/xác minh trên Jira thật để xác định nút thắt. Cần Boss chốt phạm vi trước khi triển khai.
+
+---
+## Lịch sử roadmap
+
 # Quick Jira Log — Roadmap hiện tại
 
 | Phiên bản | Mục tiêu | Nội dung | Trạng thái |

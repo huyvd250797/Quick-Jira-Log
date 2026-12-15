@@ -1,3 +1,20 @@
+# Quick Jira Log V1.50.2 — Scoped Stop Controls
+
+## Nội dung bản vá
+- Chỉ hiển thị nút ngưng trong popup tiến trình logwork và popup thống kê có thao tác đang chạy. Không tự gắn nút vào popup đang được focus.
+- Popup cập nhật phiên bản, cài đặt, tạo subtask và các popup khác không xuất hiện nút ngưng khi có truy vấn nền.
+- Logwork: nút nằm trong hàng hành động dưới tiến trình. Thống kê dự án: nút ở thanh điều khiển, không bị ẩn theo bộ lọc. Biểu đồ: nút cạnh tải kỳ so sánh.
+- Ngưng tải kỳ so sánh chỉ hủy truy vấn tương ứng; giữ kết quả trước đó và bỏ qua phản hồi trả muộn. Đóng/mở lại popup không để sót nút ngưng.
+- Giữ nguyên bảo vệ kết quả ghi chưa rõ, kiểm tra lại trước khi ghi lại và các tối ưu lưu lịch của V1.50.1.
+
+Không thêm dependency, biến môi trường hoặc migration. Không cần chạy lại SQL cho bản vá này.
+
+## Kiểm tra
+Xem RELEASE-VALIDATION.md. Chưa triển khai lên Vercel hoặc kiểm thử Jira production.
+
+---
+## Lịch sử phiên bản trước
+
 # Quick Jira Log V1.50.1 — Calendar Save Performance & Inline Stop
 
 ## Nội dung nâng cấp
