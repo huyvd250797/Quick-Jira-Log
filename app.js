@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.0';
+const APP_VERSION = '1.50.1';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -185,7 +185,7 @@ function confirmLogAction({ title, message, rows = [], confirmLabel = 'XÁC NH�
   return new Promise(resolve => { state.confirmResolver = resolve; });
 }
 
-function invalidateHistoryCache() {
+function invalidateHistoryCache({preserveHistory=false}={}) {
   state.summary.seq += 1;
   state.summary.items = [];
   state.summary.loaded = false;
@@ -195,8 +195,7 @@ function invalidateHistoryCache() {
   state.historyRevision += 1;
   state.historySeq += 1;
   state.historyLoading = false;
-  state.historyItems = [];
-  state.historyLoaded = false;
+  if(!preserveHistory){state.historyItems = [];state.historyLoaded = false;}
   state.historyError = '';
   state.historyNotice = '';
 }
@@ -990,6 +989,7 @@ async function api(path, options = {}) {
       },
       ...fetchOptions
     }).catch(error => {
+      if(method==='GET'&&error.name==='AbortError'){const cancelled=new Error('Đã ngưng truy vấn.');cancelled.code='OPERATION_CANCELLED';throw cancelled;}
       if (onProgress) {
         const unknown = new Error('Kết nối gián đoạn; chưa xác định kết quả log. Hãy kiểm tra lịch sử trước khi gửi lại.');
         unknown.code = 'RESULT_UNKNOWN';
@@ -1808,13 +1808,13 @@ function vietnamToday() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-async function fetchHistoryRange(range, key = '', force = false, summaryScope = false, monthOverview = false) {
+async function fetchHistoryRange(range, key = '', force = false, summaryScope = false, monthOverview = false, calendarPreflight = false, {silentBusy=false}={}) {
   const user = state.user;
   const revision = state.historyRevision;
-  const cacheKey = `${range.start}|${range.end}|${key}|${summaryScope ? 'summary' : monthOverview ? 'month-overview' : 'history'}`;
+  const cacheKey = `${range.start}|${range.end}|${key}|${calendarPreflight ? 'calendar-preflight' : summaryScope ? 'summary' : monthOverview ? 'month-overview' : 'history'}`;
   const cached = state.historyCache.get(cacheKey);
   if (!force && cached && Date.now() - cached.at < 20000) return cached.data;
-  const data = await api(`/api?action=worklog-history&date=${encodeURIComponent(range.start)}${range.end !== range.start ? `&endDate=${encodeURIComponent(range.end)}` : ''}${key ? `&key=${encodeURIComponent(key)}` : ''}&revision=${revision}${force ? '&force=1' : ''}${summaryScope ? '&scope=summary' : monthOverview ? '&scope=calendar-month' : ''}`, { method: 'GET', cache: 'no-store' });
+  const data = await api(`/api?action=worklog-history&date=${encodeURIComponent(range.start)}${range.end !== range.start ? `&endDate=${encodeURIComponent(range.end)}` : ''}${key ? `&key=${encodeURIComponent(key)}` : ''}&revision=${revision}${force ? '&force=1' : ''}${calendarPreflight ? '&scope=calendar-preflight' : summaryScope ? '&scope=summary' : monthOverview ? '&scope=calendar-month' : ''}`, { method: 'GET', cache: 'no-store',silentBusy });
   if (state.user === user && state.historyRevision === revision) state.historyCache.set(cacheKey, { at: Date.now(), data });
   return data;
 }
@@ -2706,11 +2706,15 @@ async function saveCorrection() {
       throw unverified;
     }
     showToast(payload.updateOvertime ? 'Đã lưu worklog và xác nhận Overtime trên Jira.' : 'Đã lưu chỉnh sửa worklog trên Jira.');
-    invalidateHistoryCache();
+    const original=state.historyItems.find(x=>x.key===payload.key&&String(x.id)===String(payload.worklogId));
+    const local=!!original&&state.historyView==='calendar'&&!$('historyOverlay').classList.contains('hidden');
+    if(local){const seconds=result.timeSpentSeconds??result.minutes*60,patched={...QuickJiraDrafts.preview(original,{date:result.date,start:result.start,targetSeconds:seconds}),description:result.description,started:result.started||`${result.date}T${result.start}:00.000+0700`,...(result.overtimeKnown?{overtime:result.overtime,overtimeKnown:true}:{})};state.historyItems=state.historyItems.map(x=>x===original?patched:x);}
+    invalidateHistoryCache({preserveHistory:local});
     invalidateDayAuditCache();
-    void refreshDashboard({ force: true });
+    if(!local||payload.updateOvertime||original.date!==result.date||Number(original.timeSpentSeconds??original.minutes*60)!==Number(result.timeSpentSeconds??result.minutes*60))void refreshDashboard({ force: true });
     await closeCorrection();
-    if (!$('historyOverlay').classList.contains('hidden')) await loadWorklogHistory({ quiet: true, force: true });
+    if(local){state.historyItems=calendarVisibleItems(state.historyItems);renderWorklogHistory();void refreshCalendarSavedView();}
+    else if (!$('historyOverlay').classList.contains('hidden')) await loadWorklogHistory({ quiet: true, force: true });
   } catch (error) {
     if (error.details?.resultUnknown) {
       invalidateHistoryCache();

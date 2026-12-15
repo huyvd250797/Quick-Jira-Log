@@ -341,12 +341,8 @@ function calendarSaveLock(locked) {
 }
 async function checkCalendarDrafts(user=state.user) {
   const drafts=[...state.calendarDrafts.values()],dates=[...new Set(drafts.flatMap(d=>[d.original.date,d.target.date]))],items=[];
-  for (const date of dates) {
-    const data=await fetchHistoryRange({start:date,end:date},'',true);
-    if(state.user!==user)throw new Error('Phiên làm việc đã thay đổi.');
-    if (data.skipped?.length || data.truncated || !Array.isArray(data.items)) throw new Error('Chưa đọc đủ lịch trên Jira. Chưa gửi thay đổi; vui lòng thử lại.');
-    items.push(...data.items);
-  }
+  const responses=await QuickJiraCalendarSavePolicy.readDays(dates,date=>fetchHistoryRange({start:date,end:date},'',true,false,false,true),()=>state.user===user,(done,total)=>{$('calendarSaveHint').textContent=`Đang kiểm tra vị trí và thời lượng · ${done}/${total} ngày`;});
+  for(const data of responses){if(data.skipped?.length||data.truncated||!Array.isArray(data.items))throw new Error('Chưa đọc đủ lịch trên Jira. Chưa gửi thay đổi; vui lòng thử lại.');items.push(...data.items);}
   const fresh=[...new Map(items.map(item=>[QuickJiraDrafts.key(item),item])).values()];
   for (const draft of drafts) {
     const id=QuickJiraDrafts.key(draft.original),current=fresh.find(item=>QuickJiraDrafts.key(item)===id);
@@ -366,10 +362,24 @@ async function checkCalendarDrafts(user=state.user) {
   }
   return QuickJiraDrafts.plan(state.calendarDrafts,fresh);
 }
+function calendarRefreshScope(){return [state.historyView,state.calendarMode,$('historyDate').value,calendarViewedUser?.key||'self'].join('|');}
+function calendarVisibleItems(items){const day=$('historyDate').value;if(state.historyView!=='calendar'||!QuickJiraUi.validDate(day))return items;const range=state.calendarMode==='week'?QuickJiraUi.weekRange(day):QuickJiraUi.monthRange(day);return items.filter(x=>x.date>=range.start&&x.date<=range.end);}
+function calendarRefreshNotice(message){const viewport=captureCalendarViewport();state.historyNotice=message;renderWorklogHistory();restoreCalendarViewport(viewport);}
+async function refreshCalendarSavedView(){
+ const capture={user:state.user,revision:state.historyRevision,sequence:state.historySeq,scope:calendarRefreshScope()};
+ const current=()=>({...capture,user:state.user,revision:state.historyRevision,sequence:state.historySeq,scope:calendarRefreshScope(),pending:state.calendarMovePending||window.QuickJiraBatch?.active||window.QuickJiraBatch?.running||$('worklogCorrectionDialog')?.open||(typeof calendarGesture!=='undefined'&&!!calendarGesture),drafts:state.calendarDrafts.size,readOnly:calendarReadOnly(),hidden:$('historyOverlay').classList.contains('hidden')||$('historyOverlay').getAttribute?.('aria-hidden')==='true'});
+ const selected=$('historyDate').value;if(!QuickJiraUi.validDate(selected)||state.historyView!=='calendar'||calendarReadOnly())return;
+ const range=state.calendarMode==='week'?QuickJiraUi.weekRange(selected):QuickJiraUi.monthRange(selected);
+ try{const data=await fetchHistoryRange(range,'',true,false,state.calendarMode==='month',false,{silentBusy:true});
+  if(!QuickJiraCalendarSavePolicy.canApply(capture,current()))return;
+  if(!Array.isArray(data.items)||historyIsPartial(data)){calendarRefreshNotice('Thay đổi đã lưu. Chưa tải đủ dữ liệu bổ sung; bấm ↻ để tải lại.');return;}
+  const viewport=captureCalendarViewport();state.historyItems=data.items;state.historyNotice='';renderWorklogHistory();restoreCalendarViewport(viewport);
+ }catch(e){if(QuickJiraCalendarSavePolicy.canApply(capture,current()))calendarRefreshNotice('Thay đổi đã lưu. Chưa tải được dữ liệu bổ sung; bấm ↻ để tải lại.');}
+}
 async function saveCalendarDrafts() {
   if(calendarReadOnly())return;
   if (state.calendarMovePending || !state.calendarDrafts.size) return;
-  const user=state.user,total=state.calendarDrafts.size,closeAfter=calendarCloseAfterSave;
+  const user=state.user,total=state.calendarDrafts.size,closeAfter=calendarCloseAfterSave,saveStarted=performance.now(),totalsChanged=QuickJiraCalendarSavePolicy.changesTotals([...state.calendarDrafts.values()]);let checkedAt=null;state.calendarSavePerformance={};$('calendarSaveTiming').textContent='';
   renderCalendarSaveReport();
   setCalendarSaveStatus([...state.calendarDrafts.values()],'checking');
   let active=null,verified=0,error=null;
@@ -377,7 +387,7 @@ async function saveCalendarDrafts() {
   $('calendarSaveError').classList.add('hidden');
   $('calendarSaveHint').textContent='Đang kiểm tra dữ liệu mới nhất trên Jira…';
   try {
-    const ordered=await checkCalendarDrafts(user);
+    const ordered=await checkCalendarDrafts(user);checkedAt=performance.now();state.calendarSavePerformance.checkMs=Math.round(checkedAt-saveStarted);$('calendarSaveTiming').textContent='Kiểm tra: '+(state.calendarSavePerformance.checkMs/1000).toFixed(1)+'s · Đang ghi và xác minh Jira…';
     if (state.user!==user) return;
     verified=total-state.calendarDrafts.size;
     for (const draft of ordered) {
@@ -437,16 +447,17 @@ async function saveCalendarDrafts() {
     $('calendarSaveError').classList.remove('hidden');
   } finally {
     if (state.user===user) {
-      invalidateHistoryCache(); invalidateDayAuditCache();
-      if (!$('historyOverlay').classList.contains('hidden')) await loadWorklogHistory({quiet:true,force:true,calendarSaveReload:true});
+      invalidateHistoryCache({preserveHistory:true}); invalidateDayAuditCache();
+      state.calendarSavePerformance.checkMs??=Math.round(performance.now()-saveStarted);state.calendarSavePerformance.writeAndVerifyMs=checkedAt===null?0:Math.round(performance.now()-checkedAt);state.calendarSavePerformance.totalMs=Math.round(performance.now()-saveStarted);$('calendarSaveTiming').textContent='Kiểm tra: '+(state.calendarSavePerformance.checkMs/1000).toFixed(1)+'s · Ghi/xác minh: '+(state.calendarSavePerformance.writeAndVerifyMs/1000).toFixed(1)+'s';
       state.calendarMovePending=false; calendarSaveLock(false);
-      void refreshDashboard({force:true});
+      if(totalsChanged)void refreshDashboard({force:true});
+      state.historyItems=calendarVisibleItems(state.historyItems);renderWorklogHistory();
       syncCalendarSaveButton();
       if (!error && !state.calendarDrafts.size) {
         if(calendarSaveReport)calendarSaveReport.complete=true;
         $('calendarSaveDialog').close(); calendarCloseAfterSave=false;
         calendarFeedback(''); showToast(`Lưu lịch thành công · ${total} worklog.`);
-        if (closeAfter) closeHistory();
+        if (closeAfter) closeHistory();else if(!$('historyOverlay').classList.contains('hidden'))void refreshCalendarSavedView();
       } else {
         calendarFeedback(calendarDraftMessage(),!!error);
         $('calendarSaveHint').textContent=`Còn ${state.calendarDrafts.size} lịch chưa xác nhận. Kiểm tra lỗi rồi xác nhận lại hoặc bỏ thay đổi.`;

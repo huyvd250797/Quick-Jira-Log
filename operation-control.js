@@ -5,7 +5,15 @@ window.QuickJiraOperations=(()=>{
  function storageKey(){return 'qjl:stopped-write:'+owner();}
  function unknown(){try{return sessionStorage.getItem(storageKey())==='1';}catch{return blocked;}}
  function remember(){blocked=true;try{sessionStorage.setItem(storageKey(),'1');}catch{}$('checkStoppedWorkBtn').hidden=false;}
- function sync(){const read=[...pending].some(x=>!x.write);const button=$('stopQueriesBtn');button.hidden=!read;const host=document.activeElement?.closest?.('dialog[open]');if(host?.id==='projectStatsDialog'&&!$('psStop')?.hidden)button.hidden=true;const queryHost=host||document.body;if(read&&button.parentElement!==queryHost)queryHost.append(button);const stop=$('stopLogProgressBtn'),hud=$('dataLoadingFeedback'),home=document.querySelector('.operation-actions');stop.hidden=!state.logProgress?.active;const stopHost=hud?.open?hud:home;if(stopHost&&stop.parentElement!==stopHost)stopHost.append(stop);$('checkStoppedWorkBtn').hidden=!unknown();}
+ function sync(){
+  const read=[...pending].some(x=>!x.write),button=$('stopQueriesBtn'),hud=$('dataLoadingFeedback'),home=document.querySelector('.operation-actions'),log=$('logProgressDialog');
+  const active=document.activeElement?.closest?.('dialog[open]');const host=hud?.open?hud:active;
+  let queryHost=null;if(host){queryHost=host.querySelector?.('[data-operation-actions],.ps-enhanced-actions,.analytics-tools,.data-loading-card,.operation-actions');if(!queryHost){queryHost=document.createElement('div');queryHost.className='operation-query-actions';queryHost.setAttribute('data-operation-actions','');host.append(queryHost);}}
+  button.hidden=!read||!queryHost||host?.id==='projectStatsDialog'&&!$('psStop')?.hidden;
+  if(queryHost&&button.parentElement!==queryHost)queryHost.append(button);
+  const stop=$('stopLogProgressBtn');stop.hidden=!state.logProgress?.active;if(home&&stop.parentElement!==home)home.append(stop);
+  $('checkStoppedWorkBtn').hidden=!unknown();
+ }
  function begin(path,options,requestId){const method=String(options.method||'GET').toUpperCase(),write=method==='POST'&&/action=(?:worklog|bulk-worklog)(?:&|$)/.test(path);if(method!=='GET'&&!write)return null;if(write&&stopped&&state.logProgress?.active){const e=new Error('Đã ngưng trước khi gửi logwork.');e.code='OPERATION_CANCELLED';throw e;}if(write&&unknown()){const e=new Error('Lượt log trước đã ngưng khi chưa rõ kết quả. Kiểm tra Jira và bấm “Đã kiểm tra Jira” trước khi gửi tiếp.');e.code='RESULT_UNKNOWN';throw e;}
  const controller=new AbortController(),original=options.signal,forward=()=>controller.abort();if(original?.aborted)forward();else original?.addEventListener('abort',forward,{once:true});const op={controller,write,requestId,owner:owner()};pending.add(op);sync();return {signal:controller.signal,end(){pending.delete(op);original?.removeEventListener('abort',forward);sync();}};}
  function stopReads(){window.QuickJiraProjectReport?.stop?.();for(const op of pending)if(!op.write)op.controller.abort();sync();showToast('Đã ngưng các truy vấn đang chờ.');}

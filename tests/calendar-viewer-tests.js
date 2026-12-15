@@ -34,6 +34,7 @@ const oldFetch=global.fetch,oldSecret=process.env.APP_SESSION_SECRET;let server;
    const issue={key:'CAL-1',fields:{project:{key:'CAL'},summary:'Shared task',status:{name:'Done'}}};
    return Response.json({issues:[issue],total:1,startAt:0});
   }
+  if(u.pathname.endsWith('/issue/CAL-1/worklog/2')&&method==='GET')return Response.json(logs.find(w=>w.id==='2'));
   if(u.pathname.endsWith('/issue/CAL-1/worklog')){
    if(mode==='worklogs-denied')return Response.json({}, {status:403});
    const start=Number(u.searchParams.get('startAt')||0);return Response.json({worklogs:logs.slice(start,start+2),total:logs.length,startAt:start});

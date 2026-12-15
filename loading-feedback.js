@@ -93,13 +93,13 @@ window.QuickJiraBusy = (() => {
     const boot=document.body.classList.contains('booting');
     let label='';
     if(s){
-      if(s.calendarMovePending)label='Đang lưu thay đổi lịch…';
+      if(s.calendarMovePending)label=byId('calendarSaveHint')?.textContent||'Đang lưu thay đổi lịch…';
       else if(s.loginInFlight)label='Đang đăng nhập Jira…';
       else if(s.submitInFlight||s.bulkSubmitInFlight)label='Đang hoàn tất logwork…';
     }
     if(ownProgress)label=byId('logProgressTitle').textContent;
     const writes=[...pending.values()].filter(x=>x.blocking);
-    return writes.length||label||ownProgress?{title:label||writes.at(-1).label,shield:ownProgress||boot}:null;
+    return writes.length||label||ownProgress?{title:label||writes.at(-1).label,shield:ownProgress||boot,progress:!!byId('logProgressDialog')?.open}:null;
   }
   function stop(event) {
     if(!locked||event.target.closest?.('#stopLogProgressBtn,#stopQueriesBtn'))return;
@@ -107,7 +107,7 @@ window.QuickJiraBusy = (() => {
     event.stopImmediatePropagation();
   }
   function focusGuard(event) {
-    if(locked&&!hud.contains(event.target)&&!event.target.closest?.('#stopLogProgressBtn,#stopQueriesBtn')&&!updating)hud.focus({preventScroll:true});
+    const anchor=byId('logProgressDialog')?.open?byId('logProgressDialog'):hud;if(locked&&!anchor.contains(event.target)&&!event.target.closest?.('#stopLogProgressBtn,#stopQueriesBtn')&&!updating)anchor.focus({preventScroll:true});
   }
   function listen(on) {
     for(const type of events)window[on?'addEventListener':'removeEventListener'](type,stop,{capture:true,passive:false});
@@ -145,6 +145,7 @@ window.QuickJiraBusy = (() => {
         // Clear pointer captures/long-press timers before a request can complete.
         if(typeof resetCalendarInteraction==='function')resetCalendarInteraction();
       }
+      if(next.progress){if(hud.open)hud.close();hud.hidden=true;return;}
       if(title.textContent!==next.title)title.textContent=next.title;
       hud.hidden=false;hud.toggleAttribute('data-shield',next.shield);
       topLayer();hud.focus({preventScroll:true});

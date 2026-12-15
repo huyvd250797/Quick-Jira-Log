@@ -1,3 +1,35 @@
+# Quick Jira Log V1.50.1 — Calendar Save Performance & Inline Stop
+
+## Nội dung nâng cấp
+- Kiểm tra trước khi lưu lịch dùng scope riêng calendar-preflight: giữ đọc đúng tác giả/ngày/giờ/thời lượng, bỏ chờ đọc OT từng worklog trong bước này. Các ngày liên quan được khử trùng và đọc tối đa hai ngày đồng thời. Dữ liệu preflight có cache client riêng và không đi vào cache lịch/giờ thường đầy đủ.
+- Khi sửa worklog, đọc thẳng worklog ID cần sửa thay vì tải toàn bộ lịch sử của task để tìm một dòng. Chỉ dùng danh sách tương thích khi GET trực tiếp bị 403/404/405; vẫn giữ kiểm tra tác giả, worklog gốc, stale, trùng giờ, khung giờ và đọc lại sau ghi. Không retry ghi khi kết quả chưa rõ. Bỏ lượt invalidation cache bị lặp trong cùng lần sửa.
+- Với swap, đọc snapshot các task tối đa ba luồng và kiểm tra các ngày liên quan tối đa hai luồng trước khi bắt đầu ghi. Thứ tự bước đổi/parking, kiểm tra trước ghi và phục hồi giữ nguyên; không song song hóa các bước ghi phụ thuộc nhau.
+- Sau khi Jira xác nhận, cập nhật block tại chỗ và mở khóa; không chờ tải lại cả tuần/tháng mới đóng popup lưu. Giữ dữ liệu vừa xác nhận khi xóa cache để không làm lịch trống. Áp dụng cho kéo/đổi giờ/resize/tách lịch và form sửa worklog mở từ lịch.
+- Lượt đọc bổ sung chạy nền, không bật historyLoading hoặc skeleton/khóa lịch. Chỉ áp dụng khi vẫn cùng tài khoản, kỳ, sequence và revision, popup còn mở, không có nháp hoặc lượt lưu mới. Dữ liệu thiếu/sai không xóa kết quả đã xác nhận; chỉ hiện nhắc tải lại, giữ vị trí cuộn. Các dòng chuyển ra ngoài kỳ hiện tại được loại khỏi danh sách hiển thị.
+- Chỉ đổi giờ trong cùng ngày, không đổi thời lượng/OT thì không ép tải lại dashboard. Chuyển ngày/đổi thời lượng hoặc đổi OT vẫn cập nhật giờ dashboard ở nền.
+- Hiển thị bước kiểm tra ngày và bước lưu/xác minh trong popup. Có thời gian kiểm tra/ghi trong popup lưu lịch và state.calendarSavePerformance; API correction có Server-Timing/performance cho đọc worklog, guard, update/readback và nhánh WorklogPRO fallback. Đây là thời gian đo thực của lượt chạy, không có timer chờ cố định.
+- **Ngưng xử lý** nằm trong hàng nút của popup logwork, không bị đưa ra góc màn hình/loading shield. Popup logwork hiện có tự làm lớp modal khi đang log; không mở thêm một popup loading phủ lên nó. Các lượt ghi khác vẫn có lớp bảo vệ cũ. Nút ngưng thống kê nằm trong header popup, vẫn thấy khi ẩn bộ lọc. Nút ngưng truy vấn khác chỉ hiện bên trong popup hiện hành, không thả nổi ngoài dashboard.
+
+## An toàn dữ liệu
+Chỉ cập nhật block sau khi server trả worklogVerified. OT không được đoán từ mô tả hay từ scope preflight: bước sửa bình thường giữ OT, bước đổi OT vẫn dùng native form/readback, fallback khi REST bị từ chối vẫn giữ kiểm tra. Backend vẫn kiểm tra dữ liệu gốc và giờ trùng trước ghi; không dùng cache client để bỏ kiểm tra này. Kết quả chưa rõ giữ nháp/cảnh báo và không tự gửi lại. Đọc nền cũ không được ghi đè chỉnh sửa hoặc tài khoản mới.
+
+Không thể làm Jira server phản hồi tức thì. Nếu Jira/WorklogPRO chậm hoặc cần fallback form, app vẫn phải chờ xác nhận ghi. Bản này giảm các lượt đọc thừa và tách thời gian tải lại màn hình khỏi thời gian lưu; chưa có số đo trên Jira công ty để cam kết số giây.
+
+## Nâng cấp và cấu hình
+**Không cần chạy migration mới từ V1.50.0.** Giữ cấu hình Supabase/Vercel hiện có và migration 009 đã áp dụng ở bản trước cho tín hiệu ngưng dùng chung. Không chạy lại/reset database, không thêm biến môi trường hoặc dependency. Migration cũ trong ZIP là lịch sử, không phải yêu cầu chạy mới.
+
+Thay source bằng ZIP này, push/deploy theo luồng Vercel hiện tại rồi cập nhật PWA/tải lại app. Chưa push/deploy trong phiên này. Nếu quay lại V1.50.0, dùng ZIP cũ; không có schema hoặc dữ liệu mới cần hoàn tác.
+
+## Kiểm tra
+Xem RELEASE-VALIDATION.md: hồi quy Node24/API/DOM/SQL và các kiểm thử mới cho preflight, cache, unlock trước reload, chống stale background và vị trí nút ngưng. Chưa xác minh visual Chromium/Safari/iPhone thật do thiếu browser binary, chưa thử ghi trên Jira production. Không có production build command riêng trong source static + Node API này.
+
+## Tiếp theo đề xuất
+V1.50.2 — Live Jira Performance Diagnostics: đo từng giai đoạn trên Jira thực tế và tối ưu nhánh WorklogPRO theo kết quả. Chưa triển khai.
+
+---
+
+## Lịch sử phiên bản trước
+
 # Quick Jira Log V1.50.0 — Fast Timesheet Queries & Safe Stop
 
 ## Nội dung đã triển khai

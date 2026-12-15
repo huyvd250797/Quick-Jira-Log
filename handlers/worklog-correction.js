@@ -36,8 +36,8 @@ module.exports = async function handler(req, res) {
     if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(key) || !/^\d+$/.test(worklogId)) return sendJson(res, 400, { ok: false, error: 'KEY hoặc Worklog ID không hợp lệ.' });
 
     const me = session.me || await perf.step('myself', () => getMyself(session));
-    const worklogs = await perf.step('worklogs', () => getIssueWorklogs(key, session));
-    const current = worklogs.find(w => String(w?.id || '') === worklogId);
+    let current;try{current=await perf.step('readWorklog',()=>getWorklog(key,worklogId,session));}catch(e){if(![403,404,405].includes(e.status))throw e;const worklogs=await perf.step('worklogsCompatibility',()=>getIssueWorklogs(key,session));current=worklogs.find(w=>String(w?.id||'')===worklogId);}
+    if(current&&String(current.id)!==worklogId)throw new JiraError('Jira trả về sai worklog cần sửa.',502);
     if (!current) return sendJson(res, 404, { ok: false, error: 'Không tìm thấy worklog cần xử lý.' });
     if (!authorMatches(current, me)) return sendJson(res, 403, { ok: false, error: 'Bạn chỉ được sửa/xóa worklog của chính mình.' });
 
@@ -91,7 +91,7 @@ module.exports = async function handler(req, res) {
     }
     const scheduleChanged = oldParsed?.date !== date || oldParsed?.minute !== startMinute || Number(current.timeSpentSeconds) !== seconds;
     if (scheduleChanged) {
-      const guard = await loadOccupiedRanges(date, [key], me, session, { excludeWorklogIds: [worklogId] });
+      const guard = await perf.step('guard',()=>loadOccupiedRanges(date, [key], me, session, { excludeWorklogIds: [worklogId] }));
       const allowedWindows = isWeekendDate(date)
         ? workWindowsFor(date, false)
         : [...workWindowsFor(date, false), ...workWindowsFor(date, true)];
@@ -104,7 +104,7 @@ module.exports = async function handler(req, res) {
     }
     const started = scheduleChanged ? jiraStarted(date, startMinute) : current.started;
     let updated, overtime, overtimeVerified = false, editProvider = 'jira';
-    const invalidate = () => Promise.all([
+    let invalidation;const invalidate = () => invalidation ||= Promise.all([
       oldParsed?.date ? invalidateWorklogCaches(session, oldParsed.date, [key]) : Promise.resolve(),
       date !== oldParsed?.date ? invalidateWorklogCaches(session, date, [key]) : Promise.resolve()
     ]);
@@ -139,6 +139,7 @@ module.exports = async function handler(req, res) {
         } catch (error) {
           // Retry through another provider only after a definite rejection, never a timeout.
           if (error.status !== 403) throw error;
+          await perf.step('worklogproFallback',async()=>{
           const attribute = await worklogpro.getOvertimeAttribute(session);
           const native = await worklogpro.getWorklog(worklogId, session);
           if (current.author?.key && String(current.author.key) !== String(native.authorUserKey)) throw new JiraError('Tác giả worklog không khớp.', 409);
@@ -146,6 +147,7 @@ module.exports = async function handler(req, res) {
           await worklogpro.updateNativeWorklog({ key, worklogId, current: native, attribute, overtime, started, seconds: seconds, description }, session);
           overtimeVerified = true;
           editProvider = 'worklogpro-form';
+          });
         }
         written = true;
         updated = await perf.step('verifyWorklog', () => getWorklog(key, worklogId, session));
@@ -164,10 +166,7 @@ module.exports = async function handler(req, res) {
 
     const parsed = parseJiraStartedAtWorkTimezone(updated?.started || jiraStarted(date, startMinute));
     const newDate = parsed?.date || date;
-    await Promise.all([
-      oldParsed?.date ? invalidateWorklogCaches(session, oldParsed.date, [key]) : Promise.resolve(),
-      newDate !== oldParsed?.date ? invalidateWorklogCaches(session, newDate, [key]) : Promise.resolve()
-    ]);
+    await invalidate();
     const performance = perf.snapshot();
     res.setHeader('Server-Timing', perf.serverTimingHeader());
     return sendJson(res, 200, {
@@ -178,6 +177,8 @@ module.exports = async function handler(req, res) {
       start,
       minutes,
       description,
+      started:updated?.started||started,
+      timeSpentSeconds:seconds,
       worklogVerified: true,
       ...(preserveFields ? { moved: true, timeSpentSeconds: seconds, ...(calendarEdit ? { resized: true } : {}) } : {}),
       editProvider,

@@ -2,6 +2,19 @@
 
 | Phiên bản | Mục tiêu | Nội dung | Trạng thái |
 |---|---|---|---|
+| V1.50.0 | Fast Timesheet Queries & Safe Stop | Timesheet nhanh và tín hiệu ngưng dùng chung | Baseline |
+| V1.50.1 | Calendar Save Performance & Inline Stop | Preflight không đọc OT, đọc worklog theo ID, cache invalidation một lần, unlock sau xác minh, đọc nền chống stale; nút ngưng trong popup | Source triển khai, chờ Boss thử Jira thực tế |
+| V1.50.2 | Live Jira Performance Diagnostics | Đo trên Jira thực và tối ưu nhánh fallback theo số liệu | Đề xuất, chưa triển khai |
+
+Tiêu chí V1.50.1: không chờ full-view reload sau xác minh; không hiển thị block đã lưu thành lịch trống; không áp dụng dữ liệu nền lên nháp/tài khoản/kỳ mới; vẫn chặn stale/overlap và xác minh OT. Không thêm migration hoặc env từ V1.50.0.
+
+Phần dưới là lịch sử roadmap.
+
+---
+# Quick Jira Log — Roadmap hiện tại
+
+| Phiên bản | Mục tiêu | Nội dung | Trạng thái |
+|---|---|---|---|
 | V1.49.0 | Worklog Analytics & Quick Log After Create | Biểu đồ, lọc người/dự án, Logwork ngay | Baseline |
 | V1.50.0 | Fast Timesheet Queries & Safe Stop | Timesheet lọc trên Jira, metadata theo kết quả, OT có sẵn, checkpoint; ngưng truy vấn và logwork, shared stop Supabase/Redis, chặn gửi lại chưa rõ kết quả | Source đã triển khai, chờ kiểm tra Jira thực tế |
 | V1.50.1 | Live Performance Diagnostics | Đo số request/thời gian từng bước và kiểm tra API WorklogPRO thực tế | Đề xuất, chưa triển khai |

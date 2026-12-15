@@ -10,6 +10,7 @@ const {invalidateWorklogCaches}=require('../lib/app-cache');
 const {runIdempotent,normalizeRequestId}=require('../lib/idempotency');
 const D=require('../lib/calendar-drafts'),{schedule}=require('../lib/calendar-moves');
 const correction=require('./worklog-correction');
+const {mapWithConcurrency}=require('../lib/async');
 function snapshot(raw,key) {
  const parsed=parseJiraStartedAtWorkTimezone(raw?.started||'');
  if(!parsed)throw new Error('Không đọc được thời điểm worklog trên Jira.');
@@ -45,7 +46,7 @@ module.exports=async function handler(req,res) {
   const operation='calendar-moves-'+crypto.createHash('sha256').update(identity+'|'+JSON.stringify(moves)).digest('hex');
   const outcome=await runIdempotent(operation,requestId,async()=>{
    const me=session.me||await getMyself(session),keys=[...new Set(moves.map(x=>x.key))],rawByKey=new Map();
-   for(const key of keys)rawByKey.set(key,await getIssueWorklogs(key,session));
+   await mapWithConcurrency(keys,3,async key=>rawByKey.set(key,await getIssueWorklogs(key,session)));
    const originals=[],targets=[];
    for(const move of moves) {
     const raw=rawByKey.get(move.key).find(x=>String(x.id)===String(move.worklogId));
@@ -59,10 +60,8 @@ module.exports=async function handler(req,res) {
    if(originals.some((x,i)=>Date.parse(x.started)!==Date.parse(moves[i].expectedStarted)||D.seconds(x)!==moves[i].expectedSeconds))
     return {status:409,data:{ok:false,code:'WORKLOG_STALE',error:'Worklog đã thay đổi trên Jira. Hãy tải lại lịch trước khi swap.'}};
    const dates=[...new Set([...originals,...targets].map(x=>x.date))],stationary=[];
-   for(const date of dates) {
-    const guard=await loadOccupiedRanges(date,keys,me,session,{excludeWorklogIds:[...ids]});
-    for(const range of guard.occupied)stationary.push({date,start:`${String(Math.floor(range.start/60)).padStart(2,'0')}:${String(Math.floor(range.start%60)).padStart(2,'0')}`,timeSpentSeconds:(range.end-Math.floor(range.start))*60});
-   }
+   const guards=await mapWithConcurrency(dates,2,async date=>({date,guard:await loadOccupiedRanges(date,keys,me,session,{excludeWorklogIds:[...ids]})}));
+   for(const {date,guard} of guards)for(const range of guard.occupied)stationary.push({date,start:`${String(Math.floor(range.start/60)).padStart(2,'0')}:${String(Math.floor(range.start%60)).padStart(2,'0')}`,timeSpentSeconds:(range.end-Math.floor(range.start))*60});
    if(targets.some((x,i)=>!D.inWindow(x)||targets.slice(i+1).some(y=>D.overlaps(x,y))||stationary.some(y=>D.overlaps(x,y))))
     return {status:409,data:{ok:false,error:'Không thể swap: vị trí mới trùng worklog khác hoặc đi qua giờ nghỉ.'}};
    let steps;

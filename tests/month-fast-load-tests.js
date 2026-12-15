@@ -18,17 +18,18 @@ const old=[{...jira},{...session},{...wlp},{...users}];
  for(const handler of [own,viewer]){
   const overview=await Promise.race([request(handler,'calendar-month'),timeout]);assert.equal(overview.items.length,94);assert.equal(overview.items.reduce((n,x)=>n+x.minutes,0),5640);assert(overview.items.every(x=>x.overtimeKnown===false));assert(overview.sourceDetails.overtimeDeferred);assert(!overview.sourceDetails.overtimeUnavailable);assert.equal(overtimeCalls,1,'Neither month reader waits for or requests plugin OT');
  }
+ const preflight=await Promise.race([request(own,'calendar-preflight'),timeout]);assert(preflight.sourceDetails.calendarPreflight);assert(preflight.items.every(x=>!x.overtimeKnown));assert.equal(overtimeCalls,1,'Save preflight must never wait for OT');
  console.log('Synthetic 94-worklog month readers completed in '+Math.round(performance.now()-started)+'ms while full OT was deliberately held; excludes real Jira/network time.');
  release();assert((await full).items.every(x=>x.overtimeKnown&&x.overtime));
  const app=fs.readFileSync(__dirname+'/../app.js','utf8');
  // Overview responses must never enter full history/dashboard caches.
- const fetched=[],cacheContext={state:{user:{username:'boss'},historyRevision:1,historyCache:new Map()},api:async path=>{fetched.push(path);return {items:[],overview:path.includes('scope=calendar-month')};}};
+ const fetched=[],cacheContext={state:{user:{username:'boss'},historyRevision:1,historyCache:new Map()},api:async path=>{fetched.push(path);return {items:[],overview:path.includes('scope=calendar-month'),preflight:path.includes('scope=calendar-preflight')};}};
  vm.createContext(cacheContext);vm.runInContext(app.slice(app.indexOf('async function fetchHistoryRange('),app.indexOf('function historyIsPartial(')),cacheContext);
  const range={start:'2026-11-01',end:'2026-11-30'};
  assert((await cacheContext.fetchHistoryRange(range,'',false,false,true)).overview);
  assert(!(await cacheContext.fetchHistoryRange(range)).overview);
- assert(!(await cacheContext.fetchHistoryRange(range)).overview);assert.equal(fetched.length,2,'Separate caches and ordinary cache hit');
- await cacheContext.fetchHistoryRange(range,'',true,false,true);assert.equal(fetched.length,3,'Manual refresh bypasses overview cache');
+ assert(!(await cacheContext.fetchHistoryRange(range)).overview);assert.equal(fetched.length,2,'Separate caches and ordinary cache hit');assert((await cacheContext.fetchHistoryRange(range,'',false,false,false,true)).preflight);assert(!(await cacheContext.fetchHistoryRange(range)).preflight);assert.equal(fetched.length,3,'Preflight never contaminates full history cache');
+ await cacheContext.fetchHistoryRange(range,'',true,false,true);assert.equal(fetched.length,4,'Manual refresh bypasses overview cache');
  // Exercise the real day enrichment controller with slow A followed by fast B.
  const nodes={historyDate:{value:'2026-11-01'},historyOverlay:{getAttribute:()=> 'false'},calendarAgenda:{setAttribute(){}}};let resolveA,renders=0;
  const state={user:{username:'boss'},historyRevision:1,historySeq:1,historyView:'calendar',calendarMode:'month',historyLoaded:true,historyLoading:false,historyItems:[{id:'1',key:'QA-1',date:'2026-11-01',minutes:60,overtimeKnown:false},{id:'2',key:'QA-1',date:'2026-11-02',minutes:120,overtimeKnown:false}]};
