@@ -1,17 +1,20 @@
-# V1.50.2 — Release validation
+# V1.50.3 — Release validation
 
-Baseline: Quick-Jira-Log-V1.50.1-Calendar-Save-Performance-and-Inline-Stop(1).zip.
+Nguồn: Quick-Jira-Log-V1.50.2-Scoped-Stop-Controls.zip (ZIP Boss đính kèm).
 
-## Kiểm tra bản vá
-- npm ci thành công. Không thêm dependency ứng dụng.
-- npm test: 97 chương trình kiểm thử, bao gồm hồi quy của các bản trước và stop-popup-scope-tests.cjs mới.
-- Kiểm thử DOM/VM dùng HTML và controller thực: mọi dialog ngoài phạm vi, bao gồm appUpdateBanner, không bị thêm/chuyển nút khi đồng thời có history/subtask/statistics GET đang chờ.
-- Mỗi nút có đúng một popup chủ sở hữu cố định; popup logwork chỉ hiện nút khi tiến trình active.
-- Biểu đồ: nút ẩn khi chưa tải, hoàn tất, đã ngưng hoặc đóng popup. Hủy truy vấn giữ kết quả trước đó, không hủy thống kê chính; phản hồi trả muộn sau hủy không ghi đè dữ liệu.
-- operation-ui-tests, analytics-ui-tests và inline-stop-dialog-tests giữ kiểm tra abort, request ID, unknown-write lock và khả năng hiện nút khi thu gọn filter.
-- Không sửa API, lịch làm việc công ty, quy tắc ngày/giờ, OT hoặc migration.
+## Kiểm thử
+- npm ci thành công; Node24. Không thêm dependency.
+- npm test gồm 97 chương trình trước và 4 chương trình mới: tổng 101, tất cả đều đạt trong lượt kiểm tra cuối.
+- logwork-speed-tests.cjs: fixture 121 issue giảm 121 individual reads thành 3 batch + 3 fallback; cùng occupied ranges; vẫn lọc tác giả/ngày Việt Nam, chờ metadata hợp lệ, đọc mới lần sau, fallback khi thiếu/truncated/malformed và fail closed khi không đọc được issue cần kiểm tra. Subtask cap25, 231 kết quả, concurrency≤3, thứ tự/unique/missing page/progress được kiểm tra.
+- logwork-speed-http-tests.cjs: HTTP handler log đơn/Bulk thực + Jira giả lập, worklog batch thực đi qua search fields; không cần từng issue khi field đầy đủ. ExactPlan bị trùng dữ liệu mới trên server trả409 và không ghi. GET subtask thực truyền NDJSON progress trước result, hoàn tất100%. Mọi Jira response được mock, không có ghi production.
+- logwork-progress-ui-tests.cjs: progress log đơn/Bulk tăng đơn điệu, success100 rồi đóng1s; unknown warning không tự đóng; default/reset auto off; tải subtask theo event và giữ danh sách khi refresh lỗi.
+- batch-save-speed-tests.cjs chạy hàm save thực trong VM: một request atomic bỏ audit client lặp; nhiều ngày vẫn đợi toàn scope preflight trước ghi. Jira đã xác nhận thì finish/unlock trước lượt tải lịch bị giữ pending.
+- Bộ cũ giữ kiểm tra phân quyền, CSRF, ngày/giờ, 8h, nghỉ trưa, exact-plan stale conflict, OT readback/rollback, idempotency, hủy và kết quả chưa rõ, thống kê và lịch công ty.
+- Syntax, version, unique HTML IDs, static assets và ZIP/source bytes kiểm tra trước bàn giao. Migration giữ nguyên byte so với nguồn.
 
 ## Giới hạn
-Chưa kiểm thử giao diện bằng browser: môi trường không có executable Chromium. DOM/VM không thay thế kiểm chứng bố cục trên Safari/iPhone thực tế.
+Chưa đo latency trên Jira công ty và chưa ghi dữ liệu Jira thật. Fixture về số request không tương đương cam kết số giây. Fast path chỉ dùng được khi Jira cấp trường worklog đầy đủ; các trường hợp còn lại tiếp tục đọc đầy đủ.
 
-Chưa tạo/sửa/xóa worklog trên Jira production; chưa push/deploy Vercel. Source static + Node API không có build command riêng. Không chạy SQL production.
+Đã chuẩn bị browser test chặn toàn bộ non-local network và dùng dữ liệu fixture cho PC1440/mobile390/320. Chưa chạy được vì /usr/bin/chromium chỉ là wrapper, /usr/lib/chromium/chromium không tồn tại. Không tuyên bố đã xác minh bố cục bằng browser/Safari thực.
+
+Không chạy Vercel production build vì source static + Node API không có script build riêng. Chưa push/deploy, chưa chạy SQL production. Không cần migration mới.

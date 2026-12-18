@@ -216,14 +216,16 @@ window.QuickJiraBatch=(()=>{
   const current=job,all=plans(),pending=all.filter(p=>!job.status[p.key]);if(!pending.length)return;
   current.running=true;current.stopRequested=false;current.error='';state.calendarMovePending=true;startLogProgress('bulk',pending.length);updateLogProgress({percent:1,phase:'Đối chiếu giờ trống trước khi log'});update();$('batchConfirmSave').disabled=true;
   try{
-   // Preflight the complete chosen scope before the first mutation, then the server checks every exact write again.
-   const saveDates=[...new Set(pending.map(p=>p.date))];
-   const occupied=await readOccupied(saveDates,current.owner,(done,label)=>updateLogProgress({percent:2+done/saveDates.length*13,phase:label||'Đối chiếu giờ trống'}));
+   const batches=R.saveBatches(pending),saveDates=[...new Set(pending.map(p=>p.date))];
+   // One atomic server request already validates all exact segments against a fresh
+   // authoritative guard before its first write. Avoid repeating that full read
+   // on the client. Multiple requests retain whole-scope preflight before writing.
+   const occupied=batches.length===1 ? {} : await readOccupied(saveDates,current.owner,(done,label)=>updateLogProgress({percent:2+done/saveDates.length*13,phase:label||'Đối chiếu giờ trống'}));
    if(current.stopRequested||window.QuickJiraOperations?.stopped)throw Error('Đã ngưng trước khi gửi logwork.');P.validate(pending,occupied,job.dates);
    // Pending blocks which overlap are created in one request/rollback scope.
    // The server can therefore reject every occupied range without exempting old Jira logs.
    let completed=0;
-   for(const group of R.saveBatches(pending)){
+   for(const group of batches){
     if(current.stopRequested||window.QuickJiraOperations?.stopped){current.error='Đã ngưng. Các nhóm chưa gửi được giữ nguyên.';break;}
     if(state.user!==current.owner)throw Error('Phiên đăng nhập đã thay đổi.');
     const groupKey=group.map(p=>p.key).sort().join('|'),date=group[0].date;
@@ -248,13 +250,13 @@ window.QuickJiraBatch=(()=>{
    if(state.user===current.owner&&job===current){
     const complete=!current.error&&all.every(p=>current.status[p.key]==='Đã log');
     if(complete){
-     updateLogProgress({percent:97,phase:'Đã ghi Jira · Đang mở lịch đã log'});
      completeReview(current);
+     finishLogProgress(true); // Jira has confirmed every write; history refresh is read-only.
      // Release draft state before reading; the history loader otherwise renders preview again.
      await loadWorklogHistory({quiet:true,force:true});
      if(state.user===current.owner&&Object.keys(current.notes||{}).length){state.historyNotice=[state.historyNotice,'Giờ đã log; một số trạng thái Jira chưa chuyển: '+Object.entries(current.notes).map(([key,note])=>key+' — '+note).join('; ')].filter(Boolean).join(' · ');renderWorklogHistory();}
     }else{renderWorklogHistory();update();}
-    finishLogProgress(complete,complete?null:{message:current.error||'Còn dòng cần kiểm tra trên Jira.'});
+    if(!complete)finishLogProgress(false,{message:current.error||'Còn dòng cần kiểm tra trên Jira.'});
     void refreshDashboard({force:true});
    }else finishLogProgress(false,{message:'Phiên đăng nhập đã thay đổi.'});
   }

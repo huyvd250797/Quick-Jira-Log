@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
       const limitIssueRead = preview ? createConcurrencyLimiter(12) : undefined;
       const days=await mapWithConcurrency(dates,3,async date=>{
         const guard=await loadOccupiedRangesStable(date,[],me,session,{
-          sharedReads, authorRange, limitIssueRead, onProgress:value=>update(date,value)
+          sharedReads, authorRange, limitIssueRead, batchWorklogs:true, onProgress:value=>update(date,value)
         });
         update(date,1);
         return {date,occupied:displaySegments(guard.occupied.map(r=>({...r,minutes:r.end-r.start}))),checkedIssues:guard.issueKeys.length,checkedWorklogs:guard.checkedWorklogs};
@@ -64,7 +64,7 @@ module.exports = async function handler(req, res) {
     }
 
     const me = session.me || await perf.step('myself', () => getMyself(session));
-    const guard = await perf.step('jiraAudit', () => loadOccupiedRangesStable(date, key ? [key] : [], me, session));
+    const guard = await perf.step('jiraAudit', () => loadOccupiedRangesStable(date, key ? [key] : [], me, session, {batchWorklogs:true}));
     const occupiedRaw = guard.occupied.map(r => ({ ...r, minutes: r.end - r.start }));
     const freeRaw = availableSlots(guard.occupied).map(r => ({ ...r, minutes: r.end - r.start }));
     const occupiedMinutes = totalLoggedMinutes(guard.occupied);

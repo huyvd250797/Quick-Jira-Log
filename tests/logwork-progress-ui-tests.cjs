@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const app=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
+const nodes=new Map();
+function node(id){if(!nodes.has(id))nodes.set(id,{style:{},hidden:false,disabled:false,textContent:'',attrs:{},classList:{add(){},remove(){},toggle(){},contains(){return false;}},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},focus(){},showModal(){this.open=true;},close(){this.open=false;},addEventListener(){}});return nodes.get(id);}
+const timers=[],s={state:{},$:node,window:{QuickJiraOperations:{resetProgress(){},sync(){}}},document:{activeElement:null,documentElement:{classList:{add(){},remove(){}}}},QuickJiraBusy:{sync(){}},clearInterval(){},clearTimeout(){},setInterval(){},setTimeout(fn,ms){timers.push({fn,ms});},clearUiAnimation(){},showAnimated(){},hideAnimated(el,fn){fn();},Date};
+vm.createContext(s);vm.runInContext(app.slice(app.indexOf('function startLogProgress('),app.indexOf('function historyDayLabel(')),s);
+s.startLogProgress('single');assert(node('logProgressDialog').open);s.updateLogProgress({percent:25,phase:'Đang đọc giờ trống'});s.updateLogProgress({percent:10,phase:'Đang ghi'});assert.equal(node('logProgressPercent').textContent,'25%');assert.equal(node('logProgressMeter').attrs['aria-valuenow'],'25');
+s.finishLogProgress(true);assert.equal(node('logProgressPercent').textContent,'100%');assert.equal(timers.at(-1).ms,1000,'Do not retain success modal for 4.5s');timers.at(-1).fn();assert(!node('logProgressDialog').open);
+s.startLogProgress('bulk',3);s.finishLogProgress(false,{code:'RESULT_UNKNOWN'});assert.equal(timers.length,1,'Do not automatically close unknown-result warnings');assert.match(node('logProgressPhase').textContent,/kiểm tra lịch sử/);
+assert(!/<input[^>]*id="bulkAutoAllocate"[^>]*checked/.test(html));
+assert(app.slice(app.indexOf('function openBulkAll()'),app.indexOf('function bulkAutoMode()')).includes("$('bulkAutoAllocate').checked = false"));
+const loadStart=app.indexOf('async function loadFilterIssues('),loadEnd=app.indexOf('function setIssueLookupState(',loadStart);
+let reads=0,fail=false;Object.assign(s,{state:{user:{username:'fixture'},filterLoading:false,filterLoaded:true,filterIssues:[{key:'OLD-1'}]},setFilterUi(){},renderFilterIssues(){},showToast(){},api:async(path,opts)=>{reads++;opts.onProgress({percent:55,phase:'Đã tải 5/10'});assert.equal(node('filterLoadPercent').textContent,'55%');if(fail)throw Error('fixture');return {ok:true,issues:[{key:'NEW-1'}]};}});
+vm.runInContext(app.slice(loadStart,loadEnd),s);
+(async()=>{await s.loadFilterIssues({quiet:true});assert.equal(s.state.filterIssues[0].key,'NEW-1');assert(node('filterLoadProgress').hidden);fail=true;await s.loadFilterIssues({quiet:true});assert.equal(s.state.filterIssues[0].key,'NEW-1','Failed refresh retains confirmed list');assert(node('filterLoadProgress').hidden);assert.equal(reads,2);console.log('Progress DOM: server-driven monotonic log %, success closes after1s; unknown warnings persist; default/reopen allocation off; subtask page progress and refresh-failure list retention passed.');})().catch(e=>{console.error(e);process.exitCode=1;});

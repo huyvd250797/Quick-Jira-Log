@@ -3,7 +3,7 @@
 window.QuickJiraBusy = (() => {
   const hud=document.createElement('dialog');hud.id='dataLoadingFeedback';hud.hidden=true;hud.tabIndex=-1;
   hud.setAttribute('aria-labelledby','dataLoadingTitle');hud.setAttribute('aria-describedby','dataLoadingDescription');
-  hud.innerHTML='<div class="data-loading-card" role="status" aria-live="polite" aria-atomic="true"><span class="data-loading-spinner" aria-hidden="true"></span><strong id="dataLoadingTitle"></strong><span id="dataLoadingDescription">Vui lòng chờ xử lý xong để tiếp tục</span></div>';
+  hud.innerHTML='<div class="data-loading-card" role="status" aria-live="polite" aria-atomic="true"><span class="data-loading-spinner" aria-hidden="true"></span><strong id="dataLoadingTitle"></strong><span id="dataLoadingDescription">Vui lòng chờ xử lý xong để tiếp tục</span><div class="data-loading-progress"><div class="update-progress-label"><span>Tiến trình xử lý</span><strong id="dataLoadingPercent">5%</strong></div><div id="dataLoadingMeter" class="log-progress-meter" role="progressbar" aria-label="Các bước xử lý dữ liệu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5"><span id="dataLoadingBar" style="width:5%"></span></div></div></div>';
   document.body.append(hud);
   const title=hud.querySelector('strong'),pending=new Map();
   const tray=document.createElement('aside');tray.id='backgroundTasks';tray.hidden=true;
@@ -99,7 +99,7 @@ window.QuickJiraBusy = (() => {
     }
     if(ownProgress)label=byId('logProgressTitle').textContent;
     const writes=[...pending.values()].filter(x=>x.blocking);
-    return writes.length||label||ownProgress?{title:label||writes.at(-1).label,shield:ownProgress||boot,progress:!!byId('logProgressDialog')?.open}:null;
+    return writes.length||label||ownProgress?{title:label||writes.at(-1).label,shield:ownProgress||boot,progress:!!byId('logProgressDialog')?.open,percent:writes.at(-1)?.percent??5,detail:writes.at(-1)?.detail}:null;
   }
   function stop(event) {
     if(!locked||event.target.closest?.('#stopLogProgressBtn,#stopQueriesBtn'))return;
@@ -147,6 +147,9 @@ window.QuickJiraBusy = (() => {
       }
       if(next.progress){if(hud.open)hud.close();hud.hidden=true;return;}
       if(title.textContent!==next.title)title.textContent=next.title;
+      const meter=byId('dataLoadingMeter'),bar=byId('dataLoadingBar'),percent=byId('dataLoadingPercent');
+      if(meter&&bar&&percent){const value=Math.max(0,Math.min(100,Number(next.percent)||5));meter.setAttribute('aria-valuenow',String(value));bar.style.width=value+'%';percent.textContent=value+'%';}
+      if(byId('dataLoadingDescription'))byId('dataLoadingDescription').textContent=next.detail||'Đang chờ Jira xác nhận kết quả';
       hud.hidden=false;hud.toggleAttribute('data-shield',next.shield);
       topLayer();hud.focus({preventScroll:true});
       if(!next.shield&&!revealed&&!timer)timer=setTimeout(()=>{timer=0;revealed=true;schedule();},140);

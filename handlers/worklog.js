@@ -99,7 +99,7 @@ async function performWorklog(body, session, perf) {
   // Only read-only discovery overlaps metadata. The guard's worklog reads still
   // wait for validated task metadata, before any Jira write can begin.
   const guardPromise = mePromise.then(me => perf.step('guard', () =>
-    loadOccupiedRangesStable(date, [key], me, session, { beforeRead: issuePromise })));
+    loadOccupiedRangesStable(date, [key], me, session, { beforeRead: issuePromise, batchWorklogs: true, onProgress: fraction => perf.report?.(5 + 15 * fraction, 'Đang đối chiếu worklog trên Jira') })));
   const [me, issue, guard] = await Promise.all([mePromise, issuePromise, guardPromise]);
   perf.report?.(20, 'Đã kiểm tra giờ trống');
   const windows = workWindowsFor(date, overtime);

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.2';
+const APP_VERSION = '1.50.3';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -990,14 +990,18 @@ async function api(path, options = {}) {
       ...fetchOptions
     }).catch(error => {
       if(method==='GET'&&error.name==='AbortError'){const cancelled=new Error('Đã ngưng truy vấn.');cancelled.code='OPERATION_CANCELLED';throw cancelled;}
-      if (onProgress) {
+      if (onProgress && method !== 'GET') {
         const unknown = new Error('Kết nối gián đoạn; chưa xác định kết quả log. Hãy kiểm tra lịch sử trước khi gửi lại.');
         unknown.code = 'RESULT_UNKNOWN';
         throw unknown;
       }
       throw error;
     });
-    const decoded = await consumeApiResponse(response, onProgress);
+    releaseBusy.update?.({percent:90});
+    let decoded;
+    try { decoded = await consumeApiResponse(response, event=>{releaseBusy.update?.({percent:event.percent,detail:event.phase});onProgress?.(event);}); }
+    catch(error) { if(method==='GET'&&error.code==='RESULT_UNKNOWN'){error.message='Kết nối gián đoạn khi tải dữ liệu. Vui lòng tải lại.';error.code='READ_INTERRUPTED';}throw error; }
+    releaseBusy.update?.({percent:100});
     let data = decoded.data;
     const resultStatus = decoded.status;
     if (requestUser && requestUser !== state.user) {
@@ -1220,7 +1224,18 @@ async function loadFilterIssues({ quiet = false } = {}) {
   if (!quiet) setFilterUi('loading');
 
   try {
-    const data = await api('/api?action=subtasks', { method: 'GET', cache: 'no-store' });
+    const paint = event => {
+      if (state.user !== filterUser) return;
+      const percent=Math.max(0,Math.min(100,Math.round(Number(event.percent)||0)));
+      $('filterLoadProgress').hidden=false;
+      $('filterLoadPercent').textContent=percent+'%';
+      $('filterLoadPhase').textContent=event.phase||'Đang cập nhật Sub-task…';
+      $('filterLoadBar').style.width=percent+'%';
+      $('filterLoadMeter').setAttribute('aria-valuenow',String(percent));
+    };
+    paint({percent:0,phase:'Đang cập nhật Sub-task…'});
+    const data = await api('/api?action=subtasks', { method: 'GET', cache: 'no-store', onProgress:paint });
+    paint({percent:100,phase:'Đã cập nhật Sub-task'});
     if (state.user !== filterUser) return;
     state.filterIssues = Array.isArray(data.issues) ? data.issues : [];
     state.filterLoaded = true;
@@ -1229,13 +1244,12 @@ async function loadFilterIssues({ quiet = false } = {}) {
     if (data.truncated) showToast(`Có ${data.total} Sub-task phù hợp, app đang hiển thị ${data.count} mục đầu.`);
   } catch (error) {
     if (state.user !== filterUser) return;
-    state.filterLoaded = false;
-    state.filterIssues = [];
-    $('filterCount').textContent = '0';
-    setFilterUi('error', error.message);
+    if (state.filterLoaded) { renderFilterIssues(); showToast('Chưa cập nhật được Sub-task. Danh sách trước đó được giữ lại. '+error.message); }
+    else { state.filterIssues = []; $('filterCount').textContent = '0'; setFilterUi('error', error.message); }
   } finally {
     if (state.user !== filterUser) return;
     state.filterLoading = false;
+    $('filterLoadProgress').hidden=true;
     btn.disabled = false;
     btn.classList.remove('spinning');
     if (state.calendarLogContext && !$('calendarTaskPicker').classList.contains('hidden')) {
@@ -2068,7 +2082,7 @@ function finishLogProgress(success, error) {
   $('closeLogProgressBtn').classList.remove('hidden');
   paintLogProgress();
   QuickJiraBusy.sync();
-  if (success) state.logProgressHideTimer = setTimeout(closeLogProgress, 4500);
+  if (success) state.logProgressHideTimer = setTimeout(closeLogProgress, 1000);
 }
 
 function historyDayLabel(date, monthOnly = false) {
@@ -2909,6 +2923,7 @@ function openBulkAll() {
     showToast('Không có Sub-task chưa logwork để Log tất cả.');
     return;
   }
+  $('bulkAutoAllocate').checked = false;
   state.bulkSelectedKeys.clear();
   state.bulkDrafts.clear();
   for (const issue of issues) {
@@ -3334,7 +3349,7 @@ async function submitBulkWorklog(event) {
     state.filterLoaded = true;
     resetBulkState();
     renderFilterIssues();
-    setTimeout(() => loadFilterIssues({ quiet: true }), 850);
+    void loadFilterIssues({ quiet: true });
   } catch (error) {
     const result = $('resultCard');
     result.className = 'result error';
@@ -3820,7 +3835,7 @@ $('worklogForm').addEventListener('submit', async event => {
       closeLogProgress();
       closeCalendarLog({ force: true });
       await loadWorklogHistory({ quiet: true, force: true });
-      setTimeout(() => loadFilterIssues({ quiet: true }), 650);
+      void loadFilterIssues({ quiet: true });
     } else if (logAndNext) {
       const nextIndex = currentIndexBeforeLog >= 0 ? Math.min(currentIndexBeforeLog, Math.max(0, state.filterIssues.length - 1)) : 0;
       const nextIssue = state.filterIssues[nextIndex] || state.filterIssues[0];
@@ -3831,10 +3846,10 @@ $('worklogForm').addEventListener('submit', async event => {
         showToast(`Đã log ${data.issue.key}. Không còn Sub-task chưa logwork.`);
         requestAnimationFrame(() => result.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       }
-      setTimeout(() => loadFilterIssues({ quiet: true }), 650);
+      void loadFilterIssues({ quiet: true });
     } else {
       requestAnimationFrame(() => result.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-      setTimeout(() => loadFilterIssues({ quiet: true }), 650);
+      void loadFilterIssues({ quiet: true });
     }
   } catch (error) {
     const result = $('resultCard');
@@ -3891,6 +3906,13 @@ window.addEventListener('appinstalled', () => {
   showToast('Đã cài Quick Jira Log lên thiết bị.');
 });
 let deferredAppUpdateWorker = null;
+function paintAppUpdate(percent,phase) {
+  $('appUpdateProgress').hidden=false;
+  $('appUpdatePercent').textContent=percent+'%';
+  $('appUpdateBar').style.width=percent+'%';
+  $('appUpdateMeter').setAttribute('aria-valuenow',String(percent));
+  $('appUpdateStatus').textContent=phase;
+}
 function appUpdateWorker(registration) { return registration?.waiting || registration?.active || registration; }
 function showAppUpdateBanner(registration) {
   state.swUpdateRegistration = registration || state.swUpdateRegistration;
@@ -3900,6 +3922,7 @@ function showAppUpdateBanner(registration) {
   if (!dialog || dialog.open) return;
   dialog.classList.remove('hidden');
   $('appUpdateStatus').textContent = '';
+  $('appUpdateProgress').hidden=true;
   dialog.showModal();
 }
 function dismissAppUpdate() {
@@ -3918,13 +3941,15 @@ $('appUpdateBtn')?.addEventListener('click', async () => {
   if((state.calendarDrafts.size || !$('bulkCard').classList.contains('hidden') || !$('worklogCard').classList.contains('hidden')) && !confirm('Cập nhật sẽ tải lại giao diện. Bản nháp logwork chưa ghi sẽ không được giữ. Cập nhật ngay?')) return;
   const button=$('appUpdateBtn');button.disabled=true;button.textContent='Đang cập nhật…';
   $('dismissAppUpdateBtn').disabled=true;
-  $('appUpdateStatus').textContent='Đang chuẩn bị cập nhật ứng dụng…';
+  paintAppUpdate(10,'Đang chuẩn bị cập nhật ứng dụng…');
   try {
     await Promise.allSettled([window.QuickJiraProjectReport?.flush(),window.QuickJiraResume?.flush()]);
+    paintAppUpdate(45,'Đã lưu trạng thái; đang kích hoạt phiên bản mới…');
     state.swUpdateRequested=true;
     const waiting=state.swUpdateRegistration?.waiting;
-    if(!waiting) return location.reload();
+    if(!waiting) {paintAppUpdate(100,'Đang tải lại ứng dụng…');return location.reload();}
     waiting.postMessage({ type: 'SKIP_WAITING' });
+    paintAppUpdate(75,'Đã gửi yêu cầu kích hoạt; đang chờ phiên bản mới…');
     // Keep the old app usable if installation/activation fails; never force reload
     // while the old controller is still serving the page.
     setTimeout(()=>{if(!state.swReloading){state.swUpdateRequested=false;button.disabled=false;button.textContent='Thử cập nhật lại';$('dismissAppUpdateBtn').disabled=false;$('appUpdateStatus').textContent='Chưa kích hoạt được bản mới. Kiểm tra kết nối và thử lại.';}},12000);
@@ -3950,6 +3975,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         if(!state.swUpdateRequested){if(hadController)showAppUpdateBanner(registration);return;}
         if (state.swReloading) return;
         state.swReloading = true;
+        paintAppUpdate(100,'Đã kích hoạt phiên bản mới; đang tải lại…');
         location.reload();
       });
       let checking=false,lastChecked=0;

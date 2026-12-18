@@ -42,7 +42,7 @@ assert(!clock.accept(NaN,0));assert(!clock.accept(100,0));assert(!clock.accept(s
   if(method==='GET')assert(res.body.nowMs>=before&&res.body.nowMs<=Date.now());
  }
  // Exercise actual update lifecycle functions with a dialog DOM fixture.
- const nodes=new Map();function el(id){if(!nodes.has(id))nodes.set(id,{textContent:'',disabled:false,open:false,listeners:{},classList:{add(){},remove(){},contains(){return true;}},addEventListener(type,fn){this.listeners[type]=fn;},showModal(){this.open=true;},close(){this.open=false;}});return nodes.get(id);}
+ const nodes=new Map();function el(id){if(!nodes.has(id))nodes.set(id,{textContent:'',style:{},setAttribute(k,v){this[k]=v;},disabled:false,open:false,listeners:{},classList:{add(){},remove(){},contains(){return true;}},addEventListener(type,fn){this.listeners[type]=fn;},showModal(){this.open=true;},close(){this.open=false;}});return nodes.get(id);}
  const state={calendarDrafts:new Map(),swUpdateRequested:false,swReloading:false};let confirmation=true,reloads=0;const timers=[];
  const context={state,$:el,window:{},confirm:()=>confirmation,location:{reload(){reloads++;}},setTimeout:fn=>timers.push(fn)};vm.createContext(context);
  const app=fs.readFileSync(__dirname+'/../app.js','utf8');vm.runInContext(app.slice(app.indexOf('let deferredAppUpdateWorker'),app.indexOf("if ('serviceWorker' in navigator")),context);
@@ -51,7 +51,7 @@ assert(!clock.accept(NaN,0));assert(!clock.accept(100,0));assert(!clock.accept(s
  state.calendarDrafts.set('draft',{});confirmation=false;await el('appUpdateBtn').listeners.click();assert(!state.swUpdateRequested);assert(!el('appUpdateBtn').disabled);state.calendarDrafts.clear();
  context.dismissAppUpdate();assert(!el('appUpdateBanner').open);context.showAppUpdateBanner(registration);assert(!el('appUpdateBanner').open,'Deferral does not nag for same worker');
  const worker2={postMessage(v){this.message=v;}};context.showAppUpdateBanner({waiting:worker2});assert(el('appUpdateBanner').open,'New worker can notify');
- await el('appUpdateBtn').listeners.click();assert(state.swUpdateRequested);assert.equal(worker2.message.type,'SKIP_WAITING');assert(el('dismissAppUpdateBtn').disabled);
+ await el('appUpdateBtn').listeners.click();assert(state.swUpdateRequested);assert.equal(worker2.message.type,'SKIP_WAITING');assert(el('dismissAppUpdateBtn').disabled);assert.equal(el('appUpdatePercent').textContent,'75%');assert.equal(el('appUpdateMeter')['aria-valuenow'],'75');
  context.dismissAppUpdate();assert(el('appUpdateBanner').open,'Do not dismiss during requested activation');
  timers.at(-1)();assert(!state.swUpdateRequested);assert(!el('dismissAppUpdateBtn').disabled);assert(!el('appUpdateBtn').disabled);assert.equal(reloads,0);
  let canceled=false;el('appUpdateBanner').listeners.cancel({preventDefault(){canceled=true;}});assert(canceled);assert(!el('appUpdateBanner').open);

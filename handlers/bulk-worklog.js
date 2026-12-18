@@ -109,7 +109,7 @@ async function performBulk(body, session, perf) {
   });
   const targetKeys = items.map(item => item.key);
   const guardPromise = mePromise.then(me => perf.step('guard', () =>
-    loadOccupiedRangesStable(date, targetKeys, me, session, { beforeRead: verifiedPromise })));
+    loadOccupiedRangesStable(date, targetKeys, me, session, { beforeRead: verifiedPromise, batchWorklogs: true, onProgress: fraction => perf.report?.(5 + 15 * fraction, 'Đang đối chiếu worklog trên Jira') })));
   const [me, { issueMap, verified }, initialGuard] = await Promise.all([mePromise, verifiedPromise, guardPromise]);
   perf.report?.(25, 'Đã kiểm tra giờ trống; đang phân lịch');
   const alreadyRegular = minutesInsideWindows(initialGuard.occupied, workWindowsFor(date, false));

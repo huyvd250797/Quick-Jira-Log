@@ -1,3 +1,13 @@
+# Roadmap Quick Jira Log
+
+| Phiên bản | Trạng thái | Mục tiêu và phạm vi | Kỹ thuật/dữ liệu | Điều kiện kiểm chứng |
+| --- | --- | --- | --- | --- |
+| V1.50.3 — Faster Logwork & Progress | Đã xây dựng, chờ Boss nghiệm thu trên Jira thật | Tắt auto mặc định, giảm lượt đọc cho log đơn/Bulk, tải subtask song song, progress và popup cân đối | Fresh batch worklog + fallback, bỏ audit client lặp cho một request nguyên tử, phân trang ≤3, NDJSON; không đổi schema | 101 chương trình test; đo production sau deploy |
+| V1.50.4 — Live Jira Performance Diagnostics | Đề xuất, chưa xây dựng | Xem rõ từng bước đọc/ghi/workflow/tải lại và so sánh log đơn/Bulk để tìm nút thắt còn lại | Dựa Server-Timing/performance hiện có; chỉ lưu metadata thời gian, không chứa secret/mô tả worklog | Boss chốt phạm vi trước triển khai |
+
+---
+## Lịch sử roadmap
+
 # Trạng thái V1.50.2 — Scoped Stop Controls
 
 Đã xây dựng: cố định phạm vi, vị trí và vòng đời nút ngưng trong popup logwork/thống kê; ngăn nút xuất hiện ở popup cập nhật khi truy vấn nền đang chạy.

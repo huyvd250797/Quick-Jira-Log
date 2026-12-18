@@ -1,3 +1,30 @@
+# Quick Jira Log V1.50.3 — Faster Logwork & Progress
+
+## Nội dung nâng cấp
+- Mặc định bỏ chọn **Phân bổ tự động**; mỗi lần mở Log tất cả lại sẽ trở về chưa chọn. Giữ nhập thời lượng thủ công và xem trước trước khi ghi.
+- Log đơn và Bulk: đối chiếu worklog hiện tại theo nhóm tối đa 50 issue, tối đa 3 nhóm đồng thời; sử dụng trường worklog chỉ khi Jira trả đủ total/startAt/records hợp lệ. Dữ liệu bị cắt trang, thiếu trường, trùng ID hoặc lỗi sẽ đọc đầy đủ qua endpoint từng issue. Không dùng cache preview thay cho kiểm tra trước ghi.
+- Giữ toàn bộ nguồn tìm issue liên quan, lọc tác giả/ngày Việt Nam, kiểm tra metadata trước đọc worklog, chống trùng giờ, giới hạn 8h, nghỉ trưa, OT, idempotency, rollback và nút ngưng đúng popup.
+- Lưu lịch xem trước trong một yêu cầu nguyên tử: bỏ lượt đọc đối chiếu lặp ở client vì API đã kiểm tra toàn bộ exactPlan trước ghi. Nhiều yêu cầu/ngày vẫn đối chiếu toàn phạm vi trước lượt ghi đầu tiên và kiểm tra lại tại server từng yêu cầu.
+- Popup logwork căn lại header/thanh tiến trình/nội dung/footer, thời gian bên trái và hành động ngưng bên phải. Chỉ báo 100% khi server trả thành công. Sau thành công tự đóng sau 1 giây (trước là 4,5 giây); lỗi/kết quả chưa rõ vẫn giữ để kiểm tra. Bulk không kéo dài trạng thái đang ghi chỉ để chờ tải lại lịch.
+- Tải Sub-task: trang đầu xác định giới hạn thật của Jira, các trang còn lại chạy tối đa 3 trang đồng thời, giữ thứ tự và kiểm tra thiếu/trùng trang. Hiển thị % theo số dòng đã nhận qua NDJSON. Khi refresh lỗi giữ danh sách đã tải; sau log bỏ khoảng chờ 650–850ms trước khi làm mới danh sách.
+- Popup cập nhật ứng dụng có progress theo mốc thực: chuẩn bị, lưu trạng thái, yêu cầu kích hoạt worker, controller mới và tải lại. Popup đang ghi/cập nhật dữ liệu chung có thanh % theo bước request/response; không thêm nút ngưng vào popup ngoài logwork/thống kê.
+
+## Cách hiểu tiến trình và tốc độ
+- Phần trăm logwork/subtask do server báo; không có bộ đếm chờ cố định 20 giây.
+- Phần trăm cập nhật ứng dụng/cập nhật dữ liệu là **mốc công việc**, không phải % byte tải hay cam kết thời gian. Khi Jira chưa phản hồi, thanh chờ ở mốc hiện tại; không tự tăng giả tới 100%.
+- Fixture 121 issue: 121 lượt đọc từng issue → 3 lượt search nhóm + 3 lượt đọc bổ sung; cùng kết quả giờ bận. Con số này chỉ đo đường đọc trong fixture, không phải tốc độ Jira production. Jira có worklog bị giới hạn/ẩn hoặc nhiều lịch sử sẽ dùng đường đọc đầy đủ và có thể chậm hơn fast path.
+- Không bỏ xác minh WorklogPRO/OT hoặc workflow To Do → In Progress → Done để đổi lấy tốc độ.
+
+Không cần chạy migration mới. Không thêm biến môi trường/dependency. Giữ migration 001–009 hiện có; không chạy lại nếu đã áp dụng.
+
+## Kiểm tra và triển khai
+Xem RELEASE-VALIDATION.md. Source static + Node24 API không có build command riêng. Chạy `npm ci`, sau đó `npm test` hoặc `npm run test:logwork-speed`.
+
+Chưa push GitHub/deploy Vercel hoặc ghi dữ liệu Jira thật. Kiểm thử trình duyệt chưa chạy được vì wrapper Chromium có nhưng thiếu binary thực. README cũ bên dưới giữ hướng dẫn môi trường/local/GitHub/Vercel và cấu hình Supabase.
+
+---
+## Lịch sử phiên bản trước
+
 # Quick Jira Log V1.50.2 — Scoped Stop Controls
 
 ## Nội dung bản vá
