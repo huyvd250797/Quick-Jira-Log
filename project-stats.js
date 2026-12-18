@@ -198,7 +198,7 @@ window.QuickJiraProjectReport=(()=>{
             : empty ? 'Chưa có worklog trong kỳ đã chọn.' : 'Đã tải xong dữ liệu được phép xem';
   if(matches(j)){
    $('psState').dataset.reportState=reportState;
-   $('psState').innerHTML=`<div class="ps-progress-head"><span>${j.running?'<i class="ps-spinner" aria-hidden="true"></i>':''}<strong>${esc(status)}</strong></span><b>${p.done}/${p.total??'?'} · ${p.percent}%</b></div><div class="ps-progress-track" aria-hidden="true"><i style="width:${p.percent==='—'?15:p.percent}%"></i></div><small>${esc(caption)}</small>${etaText?'<small class="ps-eta">'+esc(etaText)+'</small>':''}`;
+   $('psState').innerHTML=`<div class="ps-progress-head"><span>${j.running?'<i class="ps-spinner" aria-hidden="true"></i>':''}<strong>${esc(status)}</strong></span><b>${p.done}/${p.total??'?'} · <span data-task-percent>${p.percent}%</span></b></div><div class="ps-progress-track" data-task-progress data-running="${j.running===true}" data-actual="${j.running?Math.min(98,QuickJiraEta.overall(j.phase,p.done,p.total)||0):Number(p.percent)||0}" aria-hidden="true"><i style="width:${p.percent==='—'?15:p.percent}%"></i></div><small>${esc(caption)}</small>${etaText?'<small class="ps-eta">'+esc(etaText)+'</small>':''}`;
    $('psContent').hidden=j.running&&!report;$('projectStatsDialog').classList.toggle('ps-is-loading',j.running&&!report);
    let unknown=0;if(report)for(const item of j.items.values())if(!item.overtimeKnown)unknown+=item.seconds;
    if(j.running&&j.phase==='overtime')for(const node of $('psPeople').querySelectorAll('.ps-person-breakdown'))if(node.textContent!=='Đang đối chiếu Overtime…')node.textContent='Đang đối chiếu Overtime…';

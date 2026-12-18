@@ -1,0 +1,18 @@
+/* Modal surfaces follow the selected app theme, independent of home artwork. */
+html[data-theme="light"] :is(dialog:not(#seasonalDialog),.settings-sheet,.tool-overlay,.planner-panel,#worklogCard,#bulkCard,#historyOverlay,#plannerOverlay,#calendarTaskPicker) {
+ --bg:#f2f5f9;--card:#fff;--text:#18273d;--muted:#506078;--line:#d4ddea;--primary:#174fa8;--primary-soft:#e9f0fd;--qjl-surface:#f7f9fc;
+ --qjl-disabled-fill:#e8edf5;--qjl-disabled-text:#54647c;--qjl-ok-bg:#e5f3ed;--qjl-ok-line:#a9d2bf;--qjl-warn-bg:#fff2d9;--qjl-error-bg:#fcecf0;
+ color-scheme:light;color:var(--text);background-color:var(--card);
+}
+html[data-theme="light"] :is(dialog:not(#seasonalDialog),.settings-sheet,.tool-overlay) :is(input,select,textarea){color-scheme:light;color:var(--text);background-color:var(--bg)!important;}
+html[data-theme="light"] :is(dialog:not(#seasonalDialog),.settings-sheet) :is(option,optgroup){background:var(--card);color:var(--text);}
+.qjl-progress-running{position:relative;overflow:hidden;}
+.qjl-progress-running::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 10%,#ffffff50 50%,transparent 90%);transform:translateX(-100%);animation:qjl-progress-flow 1.6s linear infinite;pointer-events:none;}
+@keyframes qjl-progress-flow{to{transform:translateX(100%);}}
+#operationCompleteDialog{margin:auto;width:min(440px,calc(100vw - 32px));padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);text-align:center;box-shadow:var(--qjl-dialog-shadow);}
+#operationCompleteDialog::backdrop{background:#0005;}
+#operationCompleteDialog>button{position:absolute;right:12px;top:8px;font-size:24px;min-height:44px;min-width:44px;}
+#operationCompleteDialog h2{font-size:18px;margin:12px 0;}
+.operation-complete-check{display:block;color:var(--ok);font-size:36px;}
+#operationCompleteDialog .log-progress-meter{margin-top:16px;}
+@media(prefers-reduced-motion:reduce){.qjl-progress-running::after{animation:none;}.qjl-progress-running{outline:1px solid var(--line);}}

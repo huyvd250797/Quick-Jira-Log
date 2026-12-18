@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('unified-progress.js','utf8');
+const estimate=vm.runInNewContext('('+source.match(/function estimate\([^\n]+/)[0]+')');
+let value=5;for(let i=0;i<2000;i++){const next=estimate(value,5,.1);assert(next>=value&&next<=99);value=next;}assert(value>90);assert.equal(estimate(99,100,.1),100);assert(estimate(40,70,.1)>=70);
+const nodes=[];let timer,scheduled=0;
+const el=()=>({style:{},dataset:{},setAttribute(){},innerHTML:'',textContent:'',open:false,querySelector(){return this.child||=el();},addEventListener(){},showModal(){this.open=true;},close(){this.open=false;}});
+const doc={createElement:el,body:{append(n){nodes.push(n);}},getElementById(){return null;},querySelectorAll(){return [];}};
+const s={window:{},document:doc,WeakMap,Math,Number,sessionStorage:{getItem(){return null;}},requestAnimationFrame(){scheduled++;},setTimeout(fn,ms){assert.equal(ms,1000);timer=fn;return 1;},clearTimeout(){}};
+vm.runInNewContext(source,s);s.window.QuickJiraProgress.success();assert(nodes[0].open);timer();assert(!nodes[0].open);s.window.QuickJiraProgress.success('Đã cập nhật');nodes[0].querySelector().onclick();assert(!nodes[0].open);assert(scheduled>0);
+const css=fs.readFileSync('unified-experience.css','utf8'),app=fs.readFileSync('app.js','utf8'),html=fs.readFileSync('index.html','utf8');
+assert(css.includes('dialog:not(#seasonalDialog)'));assert(css.includes('html[data-theme="light"]'));assert(css.includes('prefers-reduced-motion'));assert(!source.includes('dashboardToday'));assert(!source.includes('summaryGoal'));
+assert(html.includes('/unified-progress.js'));assert(fs.readFileSync('sw.js','utf8').includes('/unified-experience.css'));
+assert(app.indexOf('releaseBusy.update?.({percent:100})')>app.indexOf('if (resultStatus >= 400 || !data?.ok)'));
+assert(app.includes('success:succeeded'));assert(source.includes("state.logProgress?.active"));
+console.log('Unified progress: monotonic estimated movement capped99, authoritative100, auto-close1s/manual close, stopped/error guard; static hour/ratio meters excluded, light surfaces scoped outside seasonal preview, PWA assets and validated-result success gate passed.');

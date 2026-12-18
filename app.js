@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.3';
+const APP_VERSION = '1.50.4';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -997,11 +997,11 @@ async function api(path, options = {}) {
       }
       throw error;
     });
-    releaseBusy.update?.({percent:90});
+    if(!response.headers.get('content-type')?.includes('application/x-ndjson'))releaseBusy.update?.({percent:90});
     let decoded;
     try { decoded = await consumeApiResponse(response, event=>{releaseBusy.update?.({percent:event.percent,detail:event.phase});onProgress?.(event);}); }
     catch(error) { if(method==='GET'&&error.code==='RESULT_UNKNOWN'){error.message='Kết nối gián đoạn khi tải dữ liệu. Vui lòng tải lại.';error.code='READ_INTERRUPTED';}throw error; }
-    releaseBusy.update?.({percent:100});
+
     let data = decoded.data;
     const resultStatus = decoded.status;
     if (requestUser && requestUser !== state.user) {
@@ -1031,12 +1031,14 @@ async function api(path, options = {}) {
     if (debugPerformance && data.performance) {
       console.debug('[Quick Jira Log performance]', path, data.performance, `${data.clientElapsedMs}ms client`);
     }
+    releaseBusy.update?.({percent:100});
     return data;
   })();
 
   if (dedupeKey) state.apiInflight.set(dedupeKey, run);
-  try { return await run; }
-  finally { if (dedupeKey && state.apiInflight.get(dedupeKey) === run) state.apiInflight.delete(dedupeKey); releaseBusy();operation?.end(); }
+  let succeeded=false;
+  try { const result=await run;succeeded=true;return result; }
+  finally { if (dedupeKey && state.apiInflight.get(dedupeKey) === run) state.apiInflight.delete(dedupeKey); releaseBusy({success:succeeded});operation?.end(); }
 }
 
 async function checkStatus() {
@@ -1223,6 +1225,7 @@ async function loadFilterIssues({ quiet = false } = {}) {
   btn.classList.add('spinning');
   if (!quiet) setFilterUi('loading');
 
+  let refreshed=false;
   try {
     const paint = event => {
       if (state.user !== filterUser) return;
@@ -1235,7 +1238,7 @@ async function loadFilterIssues({ quiet = false } = {}) {
     };
     paint({percent:0,phase:'Đang cập nhật Sub-task…'});
     const data = await api('/api?action=subtasks', { method: 'GET', cache: 'no-store', onProgress:paint });
-    paint({percent:100,phase:'Đã cập nhật Sub-task'});
+    paint({percent:100,phase:'✓ Đã cập nhật Sub-task'});refreshed=true;
     if (state.user !== filterUser) return;
     state.filterIssues = Array.isArray(data.issues) ? data.issues : [];
     state.filterLoaded = true;
@@ -1249,7 +1252,7 @@ async function loadFilterIssues({ quiet = false } = {}) {
   } finally {
     if (state.user !== filterUser) return;
     state.filterLoading = false;
-    $('filterLoadProgress').hidden=true;
+    $('filterLoadProgress').hidden=!refreshed;
     btn.disabled = false;
     btn.classList.remove('spinning');
     if (state.calendarLogContext && !$('calendarTaskPicker').classList.contains('hidden')) {
@@ -2075,7 +2078,7 @@ function finishLogProgress(success, error) {
   progress.phase = success ? 'Đã nhận kết quả hoàn tất từ Jira' : error?.code === 'RESULT_UNKNOWN' ? 'Chưa xác định kết quả; hãy kiểm tra lịch sử trước khi gửi lại' : `Chưa hoàn tất: ${error?.message || 'Có lỗi xảy ra'}`;
   if (success) {
     progress.percent = 100;
-  }
+  } else progress.percent = Math.min(99,progress.percent);
   $('logProgressTitle').textContent = success ? 'Logwork hoàn tất' : error?.code === 'RESULT_UNKNOWN' ? 'Cần kiểm tra kết quả' : 'Logwork chưa hoàn tất';
   $('logProgressPanel').classList.toggle('is-error', !success);
   $('logProgressPanel').classList.toggle('is-complete', success);
@@ -3975,6 +3978,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         if(!state.swUpdateRequested){if(hadController)showAppUpdateBanner(registration);return;}
         if (state.swReloading) return;
         state.swReloading = true;
+        try{sessionStorage.setItem('qjl-update-confirmed','1');}catch{}
         paintAppUpdate(100,'Đã kích hoạt phiên bản mới; đang tải lại…');
         location.reload();
       });

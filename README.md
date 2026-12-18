@@ -1,3 +1,20 @@
+# Quick Jira Log V1.50.4 — Unified Progress & Theme Consistency
+
+- Tất cả tiến trình tác vụ logwork, cập nhật dữ liệu, tải subtask, chuẩn bị phân bổ, cập nhật app, thống kê và bong bóng tác vụ dùng phần trăm hiển thị tăng mượt/hiệu ứng đang chạy. % trong lúc chờ là ước tính, chặn ở99;100 chỉ theo kết quả xác nhận. Chế độ giảm chuyển động được tôn trọng.
+- Không thay đổi các tỷ lệ dữ liệu thực: giờ đã log/mục tiêu, tỷ trọng dự án, biểu đồ thống kê.
+- Popup cập nhật dữ liệu thành công hiển thị dấu tích,100% và tự đóng sau1 giây; có X để đóng ngay. Popup logwork giữ cơ chế thành công hiện có. Cập nhật app lưu dấu kích hoạt worker rồi báo thành công ở trang đã tải lại.
+- API chỉ đánh dấu tác vụ thành công sau khi kiểm tra HTTP/result.ok; lỗi/kết quả chưa rõ không phát thông báo thành công. Log lỗi không tiếp tục tăng phần trăm.
+- Light mode khai báo bảng màu riêng cho dialog, cài đặt, log đơn/Bulk, lịch và màn tổng hợp; input/select/options theo cùng chế độ. Giữ dashboard đêm của chủ đề và preview đã chốt; không sửa palette/hình chủ đề.
+
+## Nâng cấp
+Không cần migration mới, biến môi trường mới hoặc dependency mới. Source static + Node24/Vercel API giữ hướng dẫn triển khai bên dưới. Chạy npm ci và npm test. Chưa push/deploy hoặc thử Jira production.
+
+## Kiểm chứng và giới hạn
+102 chương trình test hồi quy và mới (xem RELEASE-VALIDATION.md). Đã kiểm tra source/DOM/VM; chưa kiểm chứng bằng trình duyệt thật vì môi trường thiếu binary Chromium. Không khẳng định đã xác minh trực quan mọi màn hình trên Safari/PC. Các thông báo lỗi và dữ liệu một phần của từng màn giữ nguyên; bảng màu popup được áp dụng qua biến chung.
+
+---
+## Lịch sử
+
 # Quick Jira Log V1.50.3 — Faster Logwork & Progress
 
 ## Nội dung nâng cấp

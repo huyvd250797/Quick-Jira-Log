@@ -31,7 +31,7 @@ window.QuickJiraBusy = (() => {
     const complete=current.status==='complete',error=current.status==='error';
     const meter='<span class="background-dock-meter '+(complete?'complete':error?'error':'')+'" aria-hidden="true"><svg viewBox="0 0 56 56"><circle class="dock-track" cx="28" cy="28" r="23"/><circle class="dock-value" cx="28" cy="28" r="23" stroke-dasharray="'+((percent??0)*1.445)+' 144.5"/>'+(complete?'<path class="dock-check" d="m16 28 8 8 16-16"/>':'')+'</svg><b>'+(complete?'':error?'!':percent===null?'…':percent+'%')+'</b></span>';
     const eta=!current.status&&current.eta?'<small class="background-task-eta">'+escape(current.eta)+'</small>':'';
-    const markup='<button type="button" class="background-task-pill" data-task-open aria-label="'+escape(current.label)+' · '+(percent??0)+'%. Bấm xem thống kê; kéo tự do, kéo sát mép để thu gọn."><span class="background-task-spinner '+escape(current.status||'')+'" aria-hidden="true"></span>'+meter+'<span class="background-task-copy"><strong>'+escape(current.label)+'</strong><small>'+escape(copy)+'</small>'+eta+'<span class="background-task-track" aria-hidden="true"><i style="width:'+(percent??24)+'%"></i></span></span></button>';
+    const markup='<button type="button" class="background-task-pill" data-task-open aria-label="'+escape(current.label)+' · '+(percent??0)+'%. Bấm xem thống kê; kéo tự do, kéo sát mép để thu gọn."><span class="background-task-spinner '+escape(current.status||'')+'" aria-hidden="true"></span>'+meter+'<span class="background-task-copy"><strong>'+escape(current.label)+'</strong><small>'+escape(copy)+'</small>'+eta+'<span class="background-task-track" data-task-progress data-running="'+(!current.status)+'" data-actual="'+(percent??0)+'" aria-hidden="true"><i style="width:'+(percent??24)+'%"></i></span></span></button>';
     if(!pressed&&markup!==lastTaskMarkup){tray.innerHTML=markup;lastTaskMarkup=markup;}
     if(!pressed){
      // An outside popover can remain inert to touch while a modal is open.
@@ -159,7 +159,7 @@ window.QuickJiraBusy = (() => {
   function schedule(){if(!queued){queued=true;queueMicrotask(sync);}}
   function begin(label='Đang xử lý dữ liệu…',options={}) {
     const token=Symbol(),task={label,token:crypto.randomUUID(),...options};pending.set(token,task);if(updating)schedule();else sync();let released=false;
-    const end=(result={})=>{if(released)return;released=true;pending.delete(token);if(options.retain&&!options.blocking){Object.assign(task,result,{status:result.error?'error':'complete'});completed.set(token,task);setTimeout(()=>{if(!docked){completed.delete(token);schedule();}},12000);}schedule();};
+    const end=(result={})=>{if(released)return;released=true;pending.delete(token);if(options.blocking&&result.success&&hud.open&&!hud.hidden&&!byId('logProgressDialog')?.open){setTimeout(()=>window.QuickJiraProgress?.success(),0);}if(options.retain&&!options.blocking){Object.assign(task,result,{status:result.error?'error':'complete'});completed.set(token,task);setTimeout(()=>{if(!docked){completed.delete(token);schedule();}},12000);}schedule();};
     end.update=changes=>{if(!released){Object.assign(task,changes);schedule();}};
     end.cancel=()=>{released=true;pending.delete(token);completed.delete(token);schedule();};
     return end;

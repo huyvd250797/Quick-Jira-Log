@@ -1,3 +1,11 @@
+# Quick Jira Log — Roadmap hiện tại
+
+- V1.50.4 — Unified Progress & Theme Consistency: đã xây dựng theo phạm vi Boss chốt; chờ nghiệm thu trực quan trên deployment.
+- V1.50.5 — Live Jira Performance Diagnostics: đề xuất, chưa xây dựng. Đo và hiển thị thời gian các bước đọc/ghi/xác minh để tiếp tục xử lý nút thắt trên Jira thật. Cần Boss chốt trước triển khai.
+
+---
+## Lịch sử
+
 # Roadmap Quick Jira Log
 
 | Phiên bản | Trạng thái | Mục tiêu và phạm vi | Kỹ thuật/dữ liệu | Điều kiện kiểm chứng |
