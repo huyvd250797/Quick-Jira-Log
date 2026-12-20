@@ -39,7 +39,7 @@ window.QuickJiraActions=(()=>{
   $('jiraEditSelection').textContent=kind==='assignee'&&ctx.person!==undefined?'Sẽ giao cho: '+(ctx.person===null?'Chưa được giao':ctx.person.displayName+' ('+ctx.person.username+')'):'';
  }
  async function findPeople(){const q=$('jiraEditPersonQuery').value.trim();if(q.length<2){$('jiraEditPersonState').textContent='Nhập ít nhất 2 ký tự.';return;}
-  await run('Đang tìm người có thể nhận công việc…',async current=>{try{const data=await get('jira-update-users',{q});if(ctx!==current)return;current.people=data.users;$('jiraEditPeople').replaceChildren();$('jiraEditPersonState').textContent=data.users.length?'Chọn người phụ trách. Nếu chưa thấy, nhập tên cụ thể hơn (tối đa 50 kết quả).':'Không tìm thấy người phù hợp có thể được giao công việc này.';
+  await run('Đang tìm người có thể nhận công việc…',async current=>{try{const data=await get('jira-update-users',{q});if(ctx!==current||$('jiraEditPersonQuery').value.trim()!==q)return;current.people=data.users;$('jiraEditPeople').replaceChildren();$('jiraEditPersonState').textContent=data.users.length?'Chọn người phụ trách. Nếu chưa thấy, nhập tên cụ thể hơn (tối đa 50 kết quả).':'Không tìm thấy người phù hợp có thể được giao công việc này.';
    for(const person of data.users){const b=document.createElement('button');b.type='button';b.className='jira-person-option';b.textContent=person.displayName+' · '+person.username;b.onclick=()=>{ctx.person=person;kindChanged();};$('jiraEditPeople').append(b);}
   }catch(e){if(ctx===current)$('jiraEditPersonState').textContent=e.message;}});
  }

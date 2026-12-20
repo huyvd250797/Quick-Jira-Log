@@ -104,7 +104,7 @@ window.QuickJiraSearch=(()=>{
     });
   }
   async function findPeople(){const q=$('jiraPersonQuery').value.trim();if(q.length<2){$('jiraPersonState').textContent='Nhập ít nhất 2 ký tự.';return;}person=null;
-    return run('Đang tìm nhân sự trên Jira…',async token=>{try{const data=await api('/api?'+new URLSearchParams({action:'calendar-users',query:q}));if(token!==generation)return;
+    return run('Đang tìm nhân sự trên Jira…',async token=>{try{const data=await api('/api?'+new URLSearchParams({action:'calendar-users',query:q}));if(token!==generation||$('jiraPersonQuery').value.trim()!==q)return;
       $('jiraPersonResults').replaceChildren();$('jiraPersonState').textContent=data.users.length?'Chọn đúng người phụ trách:':'Không tìm thấy nhân sự phù hợp.';
       for(const user of data.users){const btn=document.createElement('button');btn.type='button';btn.className='jira-person-option';btn.textContent=`${user.displayName} · ${user.username}`;btn.onclick=()=>{person=user;$('jiraPersonState').textContent=`Đã chọn ${user.displayName} (${user.username})`;$('jiraPersonResults').replaceChildren();countFilters();changed();};$('jiraPersonResults').append(btn);}
     }catch(e){if(token===generation){$('jiraPersonResults').replaceChildren();$('jiraPersonState').textContent=e.message;}}});

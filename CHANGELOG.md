@@ -1,3 +1,23 @@
+# Quick Jira Log V1.50.5 — People Suggestions & Dashboard Polish
+
+## Phạm vi đã triển khai
+1. Tiến trình trong Sub-task chưa logwork chỉ hiện khi đang tải; hoàn tất100% tự ẩn cả dòng nhãn và thanh.
+2. Reporter/Assignee: danh sách nhân sự dạng nút hiện rõ khi gõ (debounce300ms). Bộ lọc tạo subtask dùng lookup calendar-users và chọn đúng username; các màn đã có picker tiếp tục dùng endpoint phù hợp quyền xem/giao việc/reporter của từng form, tự kích hoạt tìm kiếm khi nhập. Không thay endpoint assignable bằng danh bạ chung.
+3. Các picker hiện có được bao phủ: Assignee tra cứu, Assignee cây công việc, cập nhật Assignee, Assignee tạo issue/subtask, Reporter tạo issue/subtask; hai filter Reporter/Assignee tạo subtask dùng combobox tùy chỉnh thay native datalist. Nhãn họ tên + username, chọn xong mới dùng; sửa chuỗi nhập sẽ yêu cầu chọn lại. Reporter hiện tại chỉ đọc được giữ nguyên nếu Jira không cho thay.
+4. Đổi Tạo subtask nhanh thành Tạo subtask trên nút dashboard/modal.
+5. Nút Tạo subtask là primary, theo biến màu hành động hiện tại và màu accent chủ đề; hover/pressed/disabled đồng bộ.
+6. Đổi Tiến độ giờ thường thành Tiến độ tại các nhãn hiển thị; không đổi cách tính giờ thường/OT/mục tiêu.
+
+Áp dụng PC/mobile. Bộ lọc tùy chọn giữ mặc định trống/reset khi mở lại; form tạo/sửa giữ mặc định Jira và quyền tương ứng. Không thêm schema, biến môi trường hoặc dependency; không cần migration mới.
+
+## Kiểm tra và triển khai
+npm ci; npm test (103 chương trình). Test mới dùng luồng sự kiện thật của autocomplete trong DOM fixture: gõ, debounce, chọn username, sửa lại input, account isolation và dữ liệu trống. Source static + Node24 API không có build command riêng. Chưa push/deploy hoặc ghi Jira production. Chưa kiểm chứng trực quan trên browser/Safari thật vì môi trường thiếu binary Chromium.
+
+Hướng dẫn cấu hình/local/GitHub/Vercel giữ bên dưới.
+
+---
+## Lịch sử
+
 # Quick Jira Log V1.50.4 — Unified Progress & Theme Consistency
 
 - Tất cả tiến trình tác vụ logwork, cập nhật dữ liệu, tải subtask, chuẩn bị phân bổ, cập nhật app, thống kê và bong bóng tác vụ dùng phần trăm hiển thị tăng mượt/hiệu ứng đang chạy. % trong lúc chờ là ước tính, chặn ở99;100 chỉ theo kết quả xác nhận. Chế độ giảm chuyển động được tôn trọng.

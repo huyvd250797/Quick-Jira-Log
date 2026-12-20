@@ -1,3 +1,11 @@
+# Roadmap hiện tại
+
+- V1.50.5 — People Suggestions & Dashboard Polish: đã triển khai đủ phạm vi Boss chốt, 103 chương trình kiểm thử đạt; chờ Boss nghiệm thu.
+- V1.50.6 — Live Jira Performance Diagnostics: đề xuất, chưa xây dựng; đo thời gian đọc/ghi/xác minh để tìm nút thắt Jira thực tế. Cần Boss chốt trước triển khai.
+
+---
+## Lịch sử
+
 # Quick Jira Log — Roadmap hiện tại
 
 - V1.50.4 — Unified Progress & Theme Consistency: đã xây dựng theo phạm vi Boss chốt; chờ nghiệm thu trực quan trên deployment.

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.4';
+const APP_VERSION = '1.50.5';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1252,7 +1252,7 @@ async function loadFilterIssues({ quiet = false } = {}) {
   } finally {
     if (state.user !== filterUser) return;
     state.filterLoading = false;
-    $('filterLoadProgress').hidden=!refreshed;
+    $('filterLoadProgress').hidden=true;
     btn.disabled = false;
     btn.classList.remove('spinning');
     if (state.calendarLogContext && !$('calendarTaskPicker').classList.contains('hidden')) {

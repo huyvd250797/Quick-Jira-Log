@@ -16,3 +16,14 @@ html[data-theme="light"] :is(dialog:not(#seasonalDialog),.settings-sheet) :is(op
 .operation-complete-check{display:block;color:var(--ok);font-size:36px;}
 #operationCompleteDialog .log-progress-meter{margin-top:16px;}
 @media(prefers-reduced-motion:reduce){.qjl-progress-running::after{animation:none;}.qjl-progress-running{outline:1px solid var(--line);}}
+
+#subtaskDashboardBtn.primary{background:var(--action-primary);border-color:var(--action-primary);color:#fff;box-shadow:none;}
+#subtaskDashboardBtn.primary:hover{background:var(--action-primary-hover,var(--action-primary));}
+#subtaskDashboardBtn.primary:active{filter:brightness(.92);}
+#subtaskDashboardBtn.primary:disabled{opacity:.55;cursor:default;}
+.people-suggestions{display:grid;gap:4px;max-height:240px;overflow:auto;overscroll-behavior:contain;padding:6px;margin-top:5px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-size:13px;}
+.people-suggestion{display:block;text-align:left;min-height:44px;padding:10px;border:0;border-radius:6px;background:transparent;color:var(--text);cursor:pointer;overflow-wrap:anywhere;}
+.people-suggestion:hover,.people-suggestion:focus-visible{background:var(--primary-soft);outline:2px solid var(--primary);outline-offset:-2px;}
+
+html[data-seasonal] #subtaskDashboardBtn.primary{background:var(--season-accent,var(--action-primary));border-color:var(--season-accent,var(--action-primary));color:var(--season-bg,#fff);}
+html[data-seasonal] #subtaskDashboardBtn.primary:hover{background:var(--season-accent,var(--action-primary));filter:brightness(.94);}
