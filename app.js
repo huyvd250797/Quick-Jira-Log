@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.5';
+const APP_VERSION = '1.50.6';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -430,7 +430,9 @@ async function performLogin({ captchaRetry = false } = {}) {
     clearLoginCooldown();
     setCaptchaPanel(false);
     setLoggedIn(data.user);
-    showToast(rememberError || 'Đăng nhập Jira thành công. Đang tải Sub-task chưa logwork...');
+    if (rememberError) showToast(rememberError);
+    else if (window.QuickJiraProgress) window.QuickJiraProgress.success('Đăng nhập thành công');
+    else showToast('Đăng nhập thành công');
   } catch (error) {
     const code = String(error.code || '');
     setLoginError(error.message);

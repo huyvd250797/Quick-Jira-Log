@@ -2,7 +2,7 @@
 
 /* Independent transparent layers. No whole-scene deformation or frame crossfade. */
 window.QuickJiraSeasonalCollection = (() => {
-  const ids = ['newyear','lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture'];
+  const ids = ['lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture'];
   const entries = new Set();
   let frame = 0, observer, resizeObserver, mutationObserver, cellSerial = 0;
   function cell(id, index, className) {
@@ -49,11 +49,32 @@ window.QuickJiraSeasonalCollection = (() => {
       return '<i style="--dx:'+ (Math.cos(angle)*speed).toFixed(2)+'cqw;--dy:'+(Math.sin(angle)*speed*.45).toFixed(2)+'cqw;--lag:'+(-burst*3.1)+'s;--spark:'+i+'"></i>';
     }).join('')+'</span>').join('')+'</span>';
   }
-  function clockHands() {
-    return '<svg class="collection-clock-hands" viewBox="0 0 100 100" aria-hidden="true">'
-      + '<g class="collection-hour"><path d="M50 51V33"/></g>'
-      + '<g class="collection-minute"><path d="M50 51V25"/></g>'
-      + '<g class="collection-second"><path d="M50 57V20"/></g><circle cx="50" cy="50" r="1.8" fill="#bf8c35"/></svg>';
+  const celebrations = ['newyear','wealth','valentine','qixi','kitchen','programmer','eve'];
+  function celebrationScene(id, effect) {
+    // Stable positions keep the preview and dashboard in sync without a JS timer.
+    function particles(kind, count, period, limit=96) {
+      return Array.from({length:count}, (_,i) => {
+        const x = 4 + ((i*37+kind.length*13) % (limit-4));
+        const y = 10 + (i*23)%75;
+        const time = period + (i%4)*.43;
+        return '<i class="fest-'+kind+'" style="left:'+x+'%;--y:'+y+'%;--time:'+time+'s;--delay:-'+((i*.618+.18)%1*time).toFixed(2)+'s;--size:'+(0.7+i%5*.15)+'"></i>';
+      }).join('');
+    }
+    const shine = () => particles('star',10,2);
+    let layer;
+    switch(id) {
+      case 'newyear': layer=particles('bubble',18,4)+(effect?shine():''); break;
+      case 'wealth': layer=particles('coin',effect?15:8,4,56)+(effect?'':shine()); break;
+      case 'valentine': layer=particles('heart',10,6)+(effect?shine():''); break;
+      case 'qixi': layer=shine()+(effect?particles('star',14,3,87):particles('meteor',3,5)); break;
+      case 'kitchen': layer=particles('dust',16,5)+(effect?'':particles('flower',7,6)); break;
+      case 'programmer': {
+        const paths=['M0 10L42 13 53 23 66 24','M0 19L28 20 41 31 74 32','M0 42H28L44 57H66','M400 2L393 9 355 11 332 35 303 36 292 47 268 47','M400 24L368 25 350 43 309 44 293 61 271 61'];
+        layer='<svg viewBox="0 0 400 133" class="fest-board">'+paths.map((d,i)=>`<circle r="1.3" style="offset-path:path('${d}');animation-delay:-${i*.57}s"/>`).join('')+'</svg>'+(effect?'<span class="fest-glow"></span>':''); break;
+      }
+      case 'eve': layer=fireworks()+(effect?shine():''); break;
+    }
+    return `<span class="seasonal-composed collection-scenic celebration" data-collection-theme="${id}" data-effect="${effect}"><span class="collection-plane"><img class="collection-backdrop" src="/celebrations/${id}.webp" alt="" draggable="false">${layer}</span></span>`;
   }
   function steam() {
     return '<svg class="collection-steam" viewBox="0 0 100 100" aria-hidden="true">'
@@ -79,14 +100,11 @@ window.QuickJiraSeasonalCollection = (() => {
       + '<path fill="#458665" d="M31 35q13-4 27 0v14q-14-3-27 0Z"/></g></svg>';
   }
   function scene(id, effect = 0) {
+    if (celebrations.includes(id)) return celebrationScene(id, effect);
     if (!ids.includes(id)) return '';
     let ambient = '', subject = '', foreground = '';
     const object = (markup, extra = '') => '<span class="collection-part collection-subject ' + extra + '">' + markup + '</span>';
     // Two distinct compositions per theme, not the same animation at another speed.
-    if (id === 'newyear') {
-      subject = object(cell(id, 1, 'collection-subject-image') + clockHands());
-      if (effect) ambient += fireworks();
-    }
     if (id === 'lantern') {
       subject = object(cell(id, 1, 'collection-subject-image'));
       if (effect) ambient += waterLight();
@@ -229,6 +247,6 @@ window.QuickJiraSeasonalCollection = (() => {
     }
     refresh();
   }
-  return {has: id => ids.includes(id), scene, mount, refresh,
+  return {has: id => celebrations.includes(id) || ids.includes(id), scene, mount, refresh,
     corner: id => ids.includes(id) ? cell(id, 2, 'seasonal-corner-art') : ''};
 })();

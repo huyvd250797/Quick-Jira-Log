@@ -159,7 +159,7 @@ window.QuickJiraBusy = (() => {
   function schedule(){if(!queued){queued=true;queueMicrotask(sync);}}
   function begin(label='Đang xử lý dữ liệu…',options={}) {
     const token=Symbol(),task={label,token:crypto.randomUUID(),...options};pending.set(token,task);if(updating)schedule();else sync();let released=false;
-    const end=(result={})=>{if(released)return;released=true;pending.delete(token);if(options.blocking&&result.success&&hud.open&&!hud.hidden&&!byId('logProgressDialog')?.open){setTimeout(()=>window.QuickJiraProgress?.success(),0);}if(options.retain&&!options.blocking){Object.assign(task,result,{status:result.error?'error':'complete'});completed.set(token,task);setTimeout(()=>{if(!docked){completed.delete(token);schedule();}},12000);}schedule();};
+    const end=(result={})=>{if(released)return;released=true;pending.delete(token);if(options.action!=='login'&&options.blocking&&result.success&&hud.open&&!hud.hidden&&!byId('logProgressDialog')?.open){setTimeout(()=>window.QuickJiraProgress?.success(),0);}if(options.retain&&!options.blocking){Object.assign(task,result,{status:result.error?'error':'complete'});completed.set(token,task);setTimeout(()=>{if(!docked){completed.delete(token);schedule();}},12000);}schedule();};
     end.update=changes=>{if(!released){Object.assign(task,changes);schedule();}};
     end.cancel=()=>{released=true;pending.delete(token);completed.delete(token);schedule();};
     return end;

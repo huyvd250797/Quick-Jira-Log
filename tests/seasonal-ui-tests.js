@@ -224,16 +224,17 @@ assert.equal(get('seasonalTheme').value,'national');
 change('seasonalEnabled',false,'checked');
 get('seasonalCancel').fire('click');
 assert.equal(JSON.stringify([...map]),beforeNationalPreview,'Cancel must not save new rules');
-const css = read('seasonal-themes.css') + '\n' + read('seasonal-collection.css');
+const css = read('seasonal-themes.css') + '\n' + read('seasonal-collection.css') + read('celebrations.css');
 for (const id of lib.ids) {
   assert(css.includes(`[data-seasonal="${id}"]`));
   const collection = window.QuickJiraSeasonalCollection.has(id);
-  const file = fs.readFileSync(path.join(root, collection ? "seasonal-collection" : "seasonal-art", id + ".webp"));
+  const festive = ["newyear","wealth","valentine","kitchen","qixi","programmer","eve"].includes(id);
+  const file = fs.readFileSync(path.join(root, festive ? "celebrations" : collection ? "seasonal-collection" : "seasonal-art", id + ".webp"));
   assert.equal(file.toString("ascii", 8, 12), "WEBP");
   for (const effect of [0, 1]) {
     const scene = window.QuickJiraSeasonalScenes.scene(id, effect);
     const layers = Array.from(scene.matchAll(/class="[^"]*seasonal-scene-layer[^"]* seasonal-([a-z]+)"/g), match => match[1]);
-    assert.equal((scene.match(/<img /g) || []).length, collection ? 0 : id === 'teachers' ? 2 : 1,
+    assert.equal((scene.match(/<img /g) || []).length, festive ? 1 : collection ? 0 : id === 'teachers' ? 2 : 1,
       'Only Teachers Day has mutually exclusive authored light/dark backdrops');
     if (id === 'teachers') {
       assert.match(scene, /seasonal-photo-dark.*teachers\.webp/);
@@ -242,14 +243,15 @@ for (const id of lib.ids) {
     }
     if (window.QuickJiraSeasonalShader.kinds[id]) assert.match(scene, /<canvas .*data-seasonal-surface/);
     else if (!collection) assert.equal(layers.length, 1);
-    if (collection) { assert.match(scene, /data-collection-theme/); assert.match(scene, /collection-plane/); assert.match(scene, /collection-backdrop-dark/); assert.match(scene, /collection-backdrop-light/); }
+    if (festive) { assert(scene.includes("/celebrations/"+id+".webp")); assert.match(scene,/fest-|collection-spark-burst/); }
+    else if (collection) { assert.match(scene, /data-collection-theme/); assert.match(scene, /collection-plane/); assert.match(scene, /collection-backdrop-dark/); assert.match(scene, /collection-backdrop-light/); }
     for (const layer of layers) assert(css.includes(`.seasonal-${layer} i`), layer);
     if (['tet', 'school', 'halloween', 'teachers'].includes(id)) assert.match(scene, /<svg.*<path/);
   }
 }
 const keyframes = [...css.matchAll(/@keyframes [^{]+\{((?:[^{}]|\{[^{}]*\})*)\}/g)].map(match => match[1]).join(' ');
 const animatedProperties = new Set(Array.from(keyframes.matchAll(/([a-z-]+):/g), match => match[1]));
-assert.deepEqual([...animatedProperties].sort(), ['opacity', 'transform']);
+assert.deepEqual([...animatedProperties].sort(), ['offset-distance', 'opacity', 'transform']);
 assert(!index.includes('name="seasonalMode"'));
 assert.match(index, /id="seasonalBootScene"/);
-console.log('Seasonal UI fixture: midnight timer, validation, account isolation, concurrent tabs, motion controls and all 40 scene variants passed.');
+console.log('Seasonal UI fixture: midnight timer, validation, account isolation, concurrent tabs, motion controls and all 52 scene variants passed.');

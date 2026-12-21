@@ -5,21 +5,22 @@ const calendar=require('../lib/seasonal-calendar');
 const root=path.resolve(__dirname,'..');
 const dashboard={closest:s=>s==='#seasonalHomeScene'?{}:null};
 const tool={closest:()=>null};
-assert.equal(new Set([...policy.night,...policy.daylight,'teachers']).size,20);
-assert.deepEqual(policy.night,['halloween','moon','lantern','vulan','newyear','christmas','birthday']);
+assert.equal(new Set([...policy.night,...policy.daylight,'teachers']).size,26);
+assert.deepEqual(policy.night,['halloween','moon','lantern','vulan','newyear','christmas','birthday','qixi','programmer','eve']);
 for(const id of calendar.ids) for(const mode of ['light','dark']) {
  assert.equal(policy.mode(tool,id,mode),mode,'Splash, tool preview and other screens keep selected mode');
  assert.equal(policy.mode(dashboard,id,mode),policy.isNight(id)?'dark':mode);
  assert.equal(policy.usesLight(dashboard,id,mode),policy.hasLight(id)&&mode==='light');
  assert.equal(policy.usesLight(tool,id,mode),false);
 }
-for(const id of policy.daylight)assert(fs.statSync(path.join(root,'dashboard-light',id+'.webp')).size>10000);
+const shared=['wealth','valentine','kitchen'];
+for(const id of policy.daylight.filter(id=>!shared.includes(id)))assert(fs.statSync(path.join(root,'dashboard-light',id+'.webp')).size>10000);
 const ctx={window:{QuickJiraDashboardSeasonal:policy}};vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root,'seasonal-collection.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(root,'seasonal-scenes.js'),'utf8'),ctx);
 for(const id of calendar.ids){
  const scene=ctx.window.QuickJiraSeasonalScenes.scene(id,0);
- assert.equal(scene.includes('/dashboard-light/'+id+'.webp'),policy.hasLight(id));
+ assert.equal(scene.includes('/dashboard-light/'+id+'.webp'),policy.hasLight(id)&&!shared.includes(id));
  if(policy.isNight(id))assert(!scene.includes('/dashboard-light/'));
 }
 // Verify actual JS renderer routes uniforms and loads textures by canvas scope.
@@ -44,4 +45,4 @@ for(const scope of ['dashboard','splash','preview'])for(const id of ['vacation',
  document.documentElement.dataset.theme='light';renderer.draw(1.6);assert.equal(values.dashboardLight,day?1:0);
  renderer.dispose();
 }
-console.log('PASS: 20-theme classification; dashboard vs splash/preview isolation; 30 renderer scope cases; delayed texture load; light-dark-light restoration; original night assets.');
+console.log('PASS: 26-theme classification; dashboard vs splash/preview isolation; 30 renderer scope cases; delayed texture load; light-dark-light restoration; original night assets.');

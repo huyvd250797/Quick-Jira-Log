@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { ids, normalize, today, untilMidnight, defaultRange, activeTheme, accountKey, validSchedule } = require('../lib/seasonal-calendar');
 
-assert.equal(ids.length, 20);
+assert.equal(ids.length, 26);
 assert.deepEqual(defaultRange('tet', 2024), ['2024-02-06', '2024-02-14']); // 30 Chạp
 assert.deepEqual(defaultRange('tet', 2026), ['2026-02-14', '2026-02-21']); // 29 Chạp
 assert.deepEqual(defaultRange('tet', 2027), ['2027-02-03', '2027-02-10']);
@@ -79,3 +79,9 @@ assert.equal(legacy.rules.teachers.effect,1);
 assert.equal(legacy.rules.birthday.schedule.start,'11-20');
 for (const id of Object.keys(newFixed).concat(Object.keys(lunarDays))) assert.equal(legacy.rules[id].enabled,true);
 console.log('Ten new annual/lunar calendars, independent Intl lunar checks and legacy preference preservation passed.');
+for (const [id,date] of [['wealth','2027-02-15'],['kitchen','2027-01-30'],['valentine','2027-02-14'],['qixi','2027-08-08'],['programmer','2027-09-13'],['programmer','2028-09-12'],['eve','2027-12-31'],['newyear','2028-01-01']]) {
+  const year=Number(date.slice(0,4));
+  assert.deepEqual(defaultRange(id,year),[date,date]);
+  assert.equal(require('../lib/seasonal-calendar').eventDate(id,year),date);
+  assert.equal(activeTheme(normalize({order:[id]}),date),id);
+}

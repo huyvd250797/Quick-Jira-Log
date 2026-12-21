@@ -40,17 +40,17 @@ io([{target:node,isIntersecting:true}]);overlay=true;mutation();step(210);assert
 const owner=new Node();owner.open=true;owner.attributes.add('data-seasonal-motion');node.owner=owner;api.refresh();step(230);assert.equal(callbacks.size,1,'Inline preview owns its own motion toggle');
 owner.open=false;api.refresh();step(250);assert.equal(callbacks.size,0,'Closing preview pauses it');
 node.isConnected=false;api.refresh();assert(node.unobserved,'Detached scene releases observers');
-for(const id of ['newyear','lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
+for(const id of ['lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
  assert(api.has(id));assert.notEqual(api.scene(id,0),api.scene(id,1));assert(api.corner(id).includes('x="-2"'));
 }
 const lantern=api.scene('lantern');assert(lantern.indexOf('collection-backdrop-dark')<lantern.indexOf('collection-subject'));
-console.log('New collection: flag texture/geometry, real timestamp motion, loading/hidden/offscreen/modal pause, preview scope, cleanup and 20 effect variants passed.');
+console.log('New collection: flag texture/geometry, real timestamp motion, loading/hidden/offscreen/modal pause, preview scope, cleanup and 18 sprite effect variants passed.');
 
 const clips = new Set();
-for (let round=0; round<3; round++) for (const id of ['newyear','lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
+for (let round=0; round<3; round++) for (const id of ['lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
  const markup=api.scene(id,round%2)+api.corner(id);
  const definitions=[...markup.matchAll(/<clipPath id="([^"]+)" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="[13]" height="[12]"\/><\/clipPath>/g)].map(m=>m[1]);
- assert.equal(definitions.length,['newyear','lantern','doanngo','vulan','national'].includes(id)?4:3,id+' must crop both backgrounds, corner, and optional moving object');
+ assert.equal(definitions.length,['lantern','doanngo','vulan','national'].includes(id)?4:3,id+' must crop both backgrounds, corner, and optional moving object');
  for (const clip of definitions) {
   assert(!clips.has(clip),'Clip IDs must be unique across dashboard/splash/inline preview');clips.add(clip);
   assert(markup.includes('clip-path="url(#'+clip+')"'));
@@ -58,14 +58,14 @@ for (let round=0; round<3; round++) for (const id of ['newyear','lantern','women
 }
 console.log('Sprite clipping: Unique source-coordinate clip regions for both modes and simultaneous scenes, no collisions across simultaneous scenes.');
 
-for(const id of ['newyear','lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
+for(const id of ['lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
  const markup=api.scene(id,0);
  const panels=[...markup.matchAll(/<svg class="collection-backdrop collection-backdrop-(dark|light)"[^>]*viewBox="0 0 3 1"[\s\S]*?<\/svg>/g)];
  assert.equal(panels.length,2,id+' must have two compact panorama variants');
  assert(panels[0][0].includes('x="0" y="0" width="3" height="2"'));
  assert(panels[1][0].includes('x="0" y="-1" width="3" height="2"'));
 }
-console.log('Compact panels: all ten themes use source-coordinate 3:1 viewports and stacked dark/light variants.');
+console.log('Compact panels: nine sprite themes use source-coordinate 3:1 viewports and stacked dark/light variants.');
 
 const css=fs.readFileSync(path.join(__dirname,'../seasonal-collection.css'),'utf8');
 assert.match(css,/\.collection-scenic \{ background:transparent; \}/);
@@ -75,7 +75,7 @@ assert(css.includes('height:clamp(104px,31vw,142px)'),'Keep compact mobile budge
 console.log('Artwork blending: shared feather belongs to actual scene plane; transparent host and compact height retained.');
 
 // Both options must differ in actual layers, not just data-effect or serial clip IDs.
-for(const id of ['newyear','lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
+for(const id of ['newyear','wealth','qixi','kitchen','valentine','programmer','eve','lantern','womensday','hungking','doanngo','family','vulan','national','vietwomen','culture']) {
  const normalize=markup=>markup.replace(/qjl-holiday-cell-\d+/g,'cell').replace(/petal-([trl])-\d+-\d+/g,'petal-$1').replace(/data-effect="[01]"/g,'');
  assert.notEqual(normalize(api.scene(id,0)),normalize(api.scene(id,1)),id+' needs two different physical compositions');
 }
@@ -90,4 +90,4 @@ context.window.matchMedia=()=>({matches:true});api.refresh();step(334);assert.eq
 context.window.matchMedia=()=>({matches:false});api.refresh();step(350);assert.equal(callbacks.size,1);
 garden.isConnected=false;api.refresh();assert.equal(disposedGPU,1,'Detached GPU scene releases resources');
 assert(!fs.readFileSync(path.join(__dirname,'../seasonal-collection.js'),'utf8').includes('elapsed %='),'No periodic phase reset may jump the wind');
-console.log('Motion refinement: 20 distinct compositions, shared shader scene lifecycle, reduced-motion GPU pause, disposal and continuous wind phase passed.');
+console.log('Motion refinement: 32 distinct compositions, shared shader scene lifecycle, reduced-motion GPU pause, disposal and continuous wind phase passed.');

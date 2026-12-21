@@ -1,3 +1,11 @@
+# Quick Jira Log V1.50.6 — Seasonal Celebration
+
+- Tết Dương lịch 01/01 dùng mẫu Nâng ly chúc mừng với bọt khí và ánh vàng. Banner dùng lại hằng năm, không có chữ hoặc số năm.
+- Thêm Vía Thần Tài (mùng 10 tháng Giêng, xu vàng rơi), Valentine (14/02, trái tim), Thất Tịch (7/7 âm lịch, sao băng), Ông Công Ông Táo (23 tháng Chạp, hoa mai), Ngày Lập trình viên (ngày thứ 256, mạch điện neon) và Giao thừa Dương lịch (31/12, pháo hoa).
+- Mở Cài đặt → Cấu hình giao diện để xem trước, chọn một trong hai hiệu ứng của từng chủ đề và điều chỉnh thứ tự ưu tiên khi trùng ngày. Ví dụ, 13/09/2027 trùng đợt Trung thu. Đưa Ngày Lập trình viên lên trên Trung thu để ưu tiên hiệu ứng neon.
+- Đăng nhập Jira thành công hiển thị “Đăng nhập thành công”. Giữ cảnh báo riêng khi không lưu được thông tin đăng nhập trên thiết bị.
+- Giữ nguyên Giáng sinh, quy tắc ngày nghỉ, lịch nhắc và cách ghi worklog. Không cần migration hoặc biến môi trường mới. Dùng thư mục Quick-Jira-Log làm thư mục gốc khi triển khai.
+
 # Quick Jira Log V1.50.5 — People Suggestions & Dashboard Polish
 
 ## Phạm vi đã triển khai

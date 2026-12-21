@@ -1,3 +1,11 @@
+# V1.50.6 — Seasonal Celebration
+
+Bản gốc là V1.50.5. Kiểm tra bằng npm ci và npm test, bao gồm lịch âm, ngày thứ 256 trong năm nhuận và năm thường, chuyển năm lúc 00:00 giờ Việt Nam, hai biến thể của mỗi chủ đề và độ tương phản màu.
+
+Kiểm tra Chromium với API mô phỏng ở độ rộng 390 px và 1366 px. Kiểm tra ảnh tải được, kích thước hiển thị, trạng thái hoạt động của animation cho 7 banner × 2 hiệu ứng × 2 chế độ × 2 độ rộng. Kiểm tra đăng nhập phản hồi ngay và sau 700 ms, nội dung popup và tự đóng. Kịch bản nằm trong tests/browser/celebrations.mjs, cần Playwright và Chromium khi chạy độc lập.
+
+Chưa kiểm tra trên Jira thật, iPhone thật hoặc đo tốc độ khung hình trên thiết bị. Trước khi đưa vào sử dụng, kiểm tra cập nhật PWA từ V1.50.5 và chế độ Giảm chuyển động trên điện thoại.
+
 # V1.50.5 — Validation
 
 Baseline: Quick Jira Log V1.50.4 — Unified Progress & Theme Consistency(1).zip, Boss đính kèm.

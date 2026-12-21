@@ -8,9 +8,10 @@ assert.deepEqual(C.splitRemaining(stamp('2026-12-25T00:00:00+07:00'),stamp('2026
 assert.equal(C.nearest(stamp('2026-12-24T16:59:59.500Z')).isToday,false);
 assert.equal(C.splitRemaining(stamp('2026-12-24T17:00:00Z'),stamp('2026-12-24T16:59:59.500Z')).seconds,1);
 assert.equal(C.nearest(stamp('2026-12-24T17:00:00Z')).isToday,true);
-assert.equal(C.nearest(stamp('2026-12-25T17:00:00Z')).date,'2027-01-01');
-assert.equal(C.nearest(stamp('2026-12-31T16:59:59Z')).date,'2027-01-01');
+assert.equal(C.nearest(stamp('2026-12-25T17:00:00Z')).date,'2026-12-31');
+assert.equal(C.nearest(stamp('2026-12-31T16:59:59Z')).date,'2026-12-31');
 assert.equal(C.nearest(stamp('2026-12-31T17:00:00Z')).isToday,true);
+assert.equal(C.nearest(stamp('2026-12-31T17:00:00Z')).date,'2027-01-01');
 assert.equal(S.eventDate('halloween',2026),'2026-10-31');assert.equal(S.eventDate('tet',2027),'2027-02-06');assert.equal(S.eventDate('teachers',2026),'2026-11-20');
 for(const id of ['tet','moon','lantern','hungking','doanngo','vulan']){
  const date=S.eventDate(id,2027),parts=new Intl.DateTimeFormat('en-u-ca-chinese',{timeZone:'Asia/Ho_Chi_Minh',month:'numeric',day:'numeric'}).formatToParts(new Date(date+'T12:00:00+07:00'));

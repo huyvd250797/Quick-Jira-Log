@@ -25,7 +25,7 @@ window.QuickJiraProgress=(()=>{
  }requestAnimationFrame(paint);}
  let timer;const dialog=document.createElement('dialog');dialog.id='operationCompleteDialog';dialog.setAttribute('aria-label','Cập nhật thành công');dialog.innerHTML='<button type="button" class="text-btn" aria-label="Đóng">×</button><strong class="operation-complete-check">✓</strong><h2>Đã cập nhật thành công</h2><strong>100%</strong><div class="log-progress-meter"><span style="width:100%"></span></div>';
  document.body.append(dialog);const close=()=>{clearTimeout(timer);dialog.close();};dialog.querySelector('button').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
- function success(message='Đã cập nhật thành công'){clearTimeout(timer);dialog.querySelector('h2').textContent=message;if(!dialog.open)dialog.showModal();timer=setTimeout(close,1000);}
+ function success(message='Đã cập nhật thành công'){clearTimeout(timer);dialog.setAttribute('aria-label',message);dialog.querySelector('h2').textContent=message;if(!dialog.open)dialog.showModal();timer=setTimeout(close,1000);}
  requestAnimationFrame(paint);
  try{if(sessionStorage.getItem('qjl-update-confirmed')){sessionStorage.removeItem('qjl-update-confirmed');success('Đã cập nhật ứng dụng thành công');}}catch{}
  return {estimate,success};
