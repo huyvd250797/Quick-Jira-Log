@@ -38,3 +38,44 @@ html[data-theme="light"][data-seasonal="christmas"] #subtaskDashboardBtn.primary
   -webkit-mask: url("/seasonal-feather.svg") center / 100% 100% no-repeat;
   mask: url("/seasonal-feather.svg") center / 100% 100% no-repeat;
 }
+
+/* V1.50.8. Keep the illustrated night sky inside the banner. */
+[data-seasonal="birthday"] { --season-light:#fff2f6; --season-pale:#fff; --season-ink:#b70046 }
+[data-seasonal="halloween"] { --season-light:#fff2e9; --season-pale:#fff; --season-ink:#bd3900 }
+[data-seasonal="newyear"] { --season-light:#fff8ed; --season-pale:#fff; --season-ink:#875100 }
+[data-seasonal="lantern"] { --season-light:#fff1ef; --season-pale:#fff; --season-ink:#bb1021 }
+[data-seasonal="vulan"] { --season-light:#fff1f7; --season-pale:#fff; --season-ink:#ac3266 }
+[data-seasonal="programmer"] { --season-light:#ebfbf7; --season-pale:#fff; --season-ink:#006652 }
+[data-seasonal="moon"] { --season-light:#fff5ec; --season-pale:#fff; --season-ink:#b34600 }
+[data-seasonal="qixi"] { --season-light:#f6f1ff; --season-pale:#fff; --season-ink:#6629b9 }
+[data-seasonal="eve"] { --season-light:#eff6ff; --season-pale:#fff; --season-ink:#1257bc }
+.gentle-banner > :is(img,video) {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none;
+}
+.gentle-banner > [hidden] { display:none!important }
+html[data-theme="light"]:has(#seasonalHomeScene.gentle-banner) #subtaskDashboardBtn.primary {
+  color:white; background:var(--season-ink);
+}
+@media(min-width:1100px) {
+  html[data-seasonal] #seasonalHomeScene.gentle-banner { width:40%; max-width:500px; height:clamp(138px,12vw,174px) }
+  html[data-seasonal] .brand:has(.gentle-banner) { min-height:clamp(138px,12vw,174px) }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .gentle-stars[data-playing]::before,.gentle-stars[data-playing]::after {
+    content:""; position:absolute; z-index:1; top:25%; left:29%; width:13px; height:13px;
+    background:#fff9dd; clip-path:polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%);
+    animation:gentle-star 5s ease-in-out infinite;
+  }
+  .gentle-stars[data-playing]::after { top:61%; left:81%; animation-delay:-2.4s }
+}
+@keyframes gentle-star { 0%,60%,100%{opacity:0;transform:scale(.4)} 80%{opacity:1;transform:scale(1)} }
+@media(min-width:900px) {
+  html[data-theme][data-seasonal] .brand:has(.gentle-banner) {
+    grid-template-columns:60px minmax(0,1fr) minmax(230px,40%);
+  }
+  html[data-theme][data-seasonal] #seasonalHomeScene.gentle-banner {
+    width:40%; mask-image:linear-gradient(90deg,transparent,#000 20%,#000 96%,transparent),
+      linear-gradient(180deg,transparent,#000 8%,#000 87%,transparent);
+    mask-composite:intersect;
+  }
+}

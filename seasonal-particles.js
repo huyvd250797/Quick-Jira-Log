@@ -47,7 +47,7 @@ window.QuickJiraParticles = (() => {
     const points=Array.from({length:count},(_,i)=>({
       x:(i*.618034+.11)%1, y:(i*.414214+.07)%1, z:(i*.754878+.3)%1, angle:i*2.4
     }));
-    const lamps=[[199,79],[247,80],[301,62],[333,42],[369,28]];
+    const lamps=[[199,86],[247,87],[301,67],[333,46],[369,29]];
     const crystals=[[156,86],[218,47],[315,47],[252,112],[206,74],[41,77],[364,101],[404,33],[277,61],[437,78],[188,12],[232,81],[303,79]];
     const gold=sprite('gold'),star=sprite('star'),white=sprite('white');
     const sun=winter&&sprite('sun'),shade=winter&&sprite('shade');
@@ -73,10 +73,10 @@ window.QuickJiraParticles = (() => {
       const w=t*tau/8;
       if(winter && this.light){
         const a=.5+.5*Math.sin(2*w-.7);
-        stamp(gold,94,35,180,.18+.28*a);
-        stamp(sun,94,35,110,.38+.58*a,.12*Math.sin(w));
-        stamp(white,94,35,42,.86);
-        stamp(star,94,35,69,.8,.12*Math.sin(w));
+        stamp(gold,78,45,180,.18+.28*a);
+        stamp(sun,78,45,110,.38+.58*a,.12*Math.sin(w));
+        stamp(white,78,45,42,.86);
+        stamp(star,78,45,69,.8,.12*Math.sin(w));
         for(let i=0;i<crystals.length;i++){
           const p=crystals[i],k=Math.pow(.5+.5*Math.cos(w*2+i*2.41),18);
           stamp(gold,p[0],p[1],23,k*.55);

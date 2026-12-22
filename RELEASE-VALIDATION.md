@@ -1,3 +1,9 @@
+# V1.50.8 — Gentle Motion & Christmas HD
+
+- npm ci và npm test với Node.js 24. Đạt 103 chương trình. Kiểm tra bổ sung bằng Sharp với 36 trường hợp hòa nền và 93 trường hợp cắt ảnh.
+- QJL_CHROMIUM_PATH=/path/to/chromium node tests/browser/gentle.cjs (cần Playwright). Chromium 138 headless với API giả lập, khung 1440 × 900 và 390 × 844. Kiểm tra 9 chủ đề và Giáng sinh, chuyển sáng → tối → sáng, không tràn ngang. Thử tạm dừng khi mở dialog, chạy tiếp sau khi đóng và Giảm chuyển động với Trung thu.
+- ffprobe giải mã 6 × 720 và 3 × 960 khung hình ở 60 fps. Mẫu 2 giây Trung thu sau khi đóng dialog trên mỗi khung nhìn đạt khoảng 60 fps, không ghi nhận khung hình rơi. Chưa đo trên điện thoại thật hoặc Safari. Không kết nối Jira production.
+
 # V1.50.7 — Christmas & Smooth Motion
 
 - Nguồn V1.50.6. npm ci và 103 chương trình trong npm test đạt.

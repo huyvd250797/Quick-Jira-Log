@@ -1,3 +1,20 @@
+# Quick Jira Log V1.50.8 — Gentle Motion & Christmas HD
+
+## Chế độ sáng
+
+Dashboard, màn khởi động và phần xem thử dùng hình đêm hòa vào màu sáng của chủ đề. Giữ nguyên lựa chọn sáng/tối của người dùng, lịch kích hoạt và thứ tự ưu tiên. Chế độ tối dùng bộ ảnh và hiệu ứng cũ.
+
+- Sinh nhật, Halloween, Tết Dương lịch, Tết Nguyên Tiêu, Lễ Vu Lan và Ngày Lập trình viên dùng vòng lặp 12 giây, tốc độ bằng hai phần ba mẫu 8 giây ban đầu.
+- Trung thu, Thất Tịch và Giao thừa dùng vòng lặp 16 giây. Ánh sáng đèn sao, cầu Ô Thước và pháo hoa chỉ nằm trong vùng banner.
+- Mỗi cảnh sáng dùng video H.264 im lặng 60 fps và ảnh WebP dự phòng. Chọn hiệu ứng thứ hai để thêm ánh sao. Chỉ tải video khi cần hiển thị. Khi tắt hiệu ứng, bật Giảm chuyển động, mất mạng lúc tải hoặc trình duyệt chặn phát, vẫn có ảnh tĩnh. Video không được tải hàng loạt khi cài PWA.
+- Giáng sinh giữ tuyết nhẹ hoặc dày. Ảnh mới phục dựng theo bố cục cũ, sáng 1774 × 452 px có nắng, tối 1774 × 426 px có đèn dây. Cả hai ảnh trước đây là 468 × 122 px.
+
+## Cập nhật từ V1.50.7
+
+Giải nén và dùng thư mục Quick-Jira-Log làm thư mục gốc trên Vercel. Giữ nguyên biến môi trường. Không cần migration Supabase. Đồng bộ cả seasonal-motion/gentle, hai ảnh christmas.webp, gentle-scenes.js và sw.js. Khi bản mới đã triển khai, chọn Cập nhật trong ứng dụng và kiểm tra V1.50.8.
+
+Vào Cài đặt → Cấu hình giao diện. Bật hiệu ứng chung và hiệu ứng của chủ đề, chọn Xem trước, thử chuyển sáng/tối. Để kiểm tra trên iPhone, xem cả Safari và PWA, thử chuyển ứng dụng rồi quay lại. Tốc độ hiển thị phụ thuộc khả năng giải mã và chế độ tiết kiệm pin.
+
 # Quick Jira Log V1.50.7 — Christmas & Smooth Motion
 
 ## Giao diện

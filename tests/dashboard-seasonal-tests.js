@@ -5,8 +5,8 @@ const calendar=require('../lib/seasonal-calendar');
 const root=path.resolve(__dirname,'..');
 const dashboard={closest:s=>s==='#seasonalHomeScene'?{}:null};
 const tool={closest:()=>null};
-assert.equal(new Set([...policy.night,...policy.daylight,'teachers']).size,26);
-assert.deepEqual(policy.night,['halloween','moon','lantern','vulan','newyear','birthday','qixi','programmer','eve']);
+assert.equal(new Set([...policy.gentle,...policy.night,...policy.daylight,'teachers']).size,26);
+assert.deepEqual(policy.night,[]);assert.deepEqual(policy.gentle,['halloween','moon','lantern','vulan','newyear','birthday','qixi','programmer','eve']);
 for(const id of calendar.ids) for(const mode of ['light','dark']) {
  assert.equal(policy.mode(tool,id,mode),mode,'Splash, tool preview and other screens keep selected mode');
  assert.equal(policy.mode(dashboard,id,mode),policy.isNight(id)?'dark':mode);

@@ -33,6 +33,13 @@ async function pixels(svg,id,w,h,unclipped=false) {
  const clipIDs=new Set();
  for(const id of ids) {
   const scene=art.scene(id,0);
+  if (id==='newyear') {
+   assert(scene.includes('/celebrations/newyear.webp'));
+   assert(!scene.includes('<clipPath'));
+   const meta=await sharp(path.join(root,'celebrations/newyear.webp')).metadata();
+   assert(meta.width >= 300 && meta.height >= 100);
+   continue;
+  }
   const cells=[...scene.matchAll(/<svg class="(?:collection-backdrop collection-backdrop-(?:dark|light)|collection-subject-image)"[\s\S]*?<\/svg>/g)].map(m=>m[0]);
   cells.push(art.corner(id));assert(cells.length>=3);
   for(const cell of cells) {

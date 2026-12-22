@@ -2,7 +2,7 @@
 
 window.QuickJiraSeasonalThemes = (() => {
   const calendar = window.QuickJiraSeasonal;
-  const art = window.QuickJiraSeasonalScenes;
+  const art = window.QuickJiraGentleScenes || window.QuickJiraSeasonalScenes;
   const byId = id => document.getElementById(id);
   const root = document.documentElement;
   const dialog = byId('seasonalDialog');
@@ -184,7 +184,8 @@ window.QuickJiraSeasonalThemes = (() => {
     byId('seasonalEnabled').checked = rule.enabled;
     byId('seasonalRuleMotion').checked = rule.motion;
     const effect = byId('seasonalEffect');
-    effect.replaceChildren(...calendar.themes[editing].effects.map((label, index) => new Option(label, String(index))));
+    const labels = art.labels?.(editing) || calendar.themes[editing].effects;
+    effect.replaceChildren(...labels.map((label, index) => new Option(label, String(index))));
     effect.value = rule.effect;
     scheduleType.value = schedule ? 'specific' : 'default';
     annualRepeat.checked = !!schedule?.repeat;

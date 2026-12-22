@@ -22,6 +22,14 @@ const maskURI='data:image/svg+xml;base64,'+fs.readFileSync(maskFile).toString('b
  }
  for(const id of lib.ids.filter(id=>ctx.window.QuickJiraSeasonalCollection.has(id))) {
   const markup=ctx.window.QuickJiraSeasonalCollection.scene(id,0);
+  if (markup.includes('/celebrations/')) {
+   const source = path.join(root,'celebrations',id+'.webp');
+   const info = await sharp(source).metadata();
+   assert(info.width >= 300 && info.height >= 100, id);
+   assert(markup.includes('collection-plane'));
+   seen.add(id);
+   continue;
+  }
   const definition=palettes.match(new RegExp('\\[data-seasonal="'+id+'"\\] \\{([^\\n]+)'))[1];
   for(const mode of ['dark','light']) {
    let artwork=markup.match(new RegExp('<svg class="collection-backdrop collection-backdrop-'+mode+'"[\\s\\S]*?<\\/svg>'))[0];
@@ -48,7 +56,7 @@ const maskURI='data:image/svg+xml;base64,'+fs.readFileSync(maskFile).toString('b
    }
   }
  }
- assert.equal(seen.size,10);
+ assert.equal(seen.size,16);
  // Old 5% host mask is fully opaque at the contained image's actual left edge.
  const oldGutter=(550-408)/2;assert(oldGutter/550>.05,'Regression reproduces unfeathered inset edge');
  console.log(`PASS: ${count} theme/mode/host blends, four softened edges, opaque detail core, no matte frame; old host-gutter regression reproduced.`);
