@@ -12,7 +12,7 @@ window.QuickJiraSeasonalScenes = (() => {
     school: [['phuong', 7, 43, 92], ['phuong', 11, 36, 94]],
     halloween: [['bat', 3, 46, 79], ['bat', 5, 53, 94]],
     teachers: [['sunpetal', 7, 51, 93], ['sunpetal', 11, 47, 96]],
-    christmas: [['snow', 10, 38, 98], ['snow', 15, 35, 98]]
+    christmas: [null, null]
   };
 
   const sprites = {
@@ -196,6 +196,12 @@ window.QuickJiraSeasonalScenes = (() => {
   function scene(id, effect) {
     if (window.QuickJiraSeasonalCollection?.has(id)) return window.QuickJiraSeasonalCollection.scene(id, effect);
     if (!Object.hasOwn(themes, id)) return '';
+    if (id === 'christmas') {
+      return `<span class="seasonal-composed collection-scenic winter" data-collection-theme="christmas" data-effect="${effect === 1 ? 1 : 0}">
+        <img class="collection-backdrop collection-backdrop-dark" src="/seasonal-art/christmas.webp" alt="" draggable="false">
+        <img class="collection-backdrop collection-backdrop-light" src="/dashboard-light/christmas.webp" alt="" draggable="false">
+        <canvas class="festival-fx seasonal-snow" aria-hidden="true"></canvas></span>`;
+    }
     // Teachers Day has separate authored artwork for each mode; CSS switches
     // immediately without remounting particles or changing the active schedule.
     const base = id === 'teachers'

@@ -1,3 +1,15 @@
+# Quick Jira Log V1.50.7 — Christmas & Smooth Motion
+
+## Giao diện
+
+- Giáng sinh theo chế độ sáng hoặc tối do người dùng chọn. Bản sáng có nền xanh tuyết, thẻ trắng, quả châu đỏ và nắng lấp lánh. Bản tối có nền xanh đêm và dây đèn sáng luân phiên. Cả hai mặc định có tuyết nhẹ. Tùy chọn tuyết dày và lịch 20–25/12 được giữ nguyên.
+- Xem thử trong Cài đặt → Cấu hình giao diện → Giáng sinh. Bật hiệu ứng động chung và hiệu ứng riêng của chủ đề nếu trước đây đã tắt. Thiết bị bật Giảm chuyển động chỉ hiện ảnh nền.
+- Ông Công Ông Táo và Vía Thần Tài giữ ảnh nền và hai tùy chọn hiệu ứng. Các hạt dùng chung lớp canvas trong mỗi banner, tái sử dụng hình vẽ và di chuyển theo thời gian thực. Tạm dừng khi banner ra khỏi vùng nhìn, khi chuyển tab hoặc mở hộp thoại.
+
+## Triển khai
+
+Giải nén, dùng Quick-Jira-Log làm thư mục gốc của dự án Vercel. Giữ cấu hình môi trường hiện có. Từ V1.50.6 không cần chạy SQL hoặc đổi lịch thông báo. Sau khi triển khai, chọn Cập nhật trên thiết bị và kiểm tra nhãn V1.50.7.
+
 # Quick Jira Log V1.50.6 — Seasonal Celebration
 
 - Tết Dương lịch 01/01 dùng mẫu Nâng ly chúc mừng với bọt khí và ánh vàng. Banner dùng lại hằng năm, không có chữ hoặc số năm.

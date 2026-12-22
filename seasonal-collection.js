@@ -64,10 +64,13 @@ window.QuickJiraSeasonalCollection = (() => {
     let layer;
     switch(id) {
       case 'newyear': layer=particles('bubble',18,4)+(effect?shine():''); break;
-      case 'wealth': layer=particles('coin',effect?15:8,4,56)+(effect?'':shine()); break;
+      case 'wealth':
+      case 'kitchen':
+        layer = `<canvas class="festival-fx" data-density="${effect ? 'alternate' : 'normal'}" aria-hidden="true"></canvas>`;
+        break;
       case 'valentine': layer=particles('heart',10,6)+(effect?shine():''); break;
       case 'qixi': layer=shine()+(effect?particles('star',14,3,87):particles('meteor',3,5)); break;
-      case 'kitchen': layer=particles('dust',16,5)+(effect?'':particles('flower',7,6)); break;
+
       case 'programmer': {
         const paths=['M0 10L42 13 53 23 66 24','M0 19L28 20 41 31 74 32','M0 42H28L44 57H66','M400 2L393 9 355 11 332 35 303 36 292 47 268 47','M400 24L368 25 350 43 309 44 293 61 271 61'];
         layer='<svg viewBox="0 0 400 133" class="fest-board">'+paths.map((d,i)=>`<circle r="1.3" style="offset-path:path('${d}');animation-delay:-${i*.57}s"/>`).join('')+'</svg>'+(effect?'<span class="fest-glow"></span>':''); break;
@@ -188,6 +191,16 @@ window.QuickJiraSeasonalCollection = (() => {
     let again = false;
     entries.forEach(entry => {
       if (!entry.node.isConnected) { observer?.unobserve(entry.node); resizeObserver?.unobserve(entry.node); entry.gpu?.dispose(); entries.delete(entry); return; }
+      // Particle visibility is driven by observers, never measured in the frame loop.
+      if (entry.fx) {
+        if (entry.playing) {
+          entry.elapsed += entry.last ? Math.min((now-entry.last)/1000,.05) : 0;
+          entry.last = now;
+          entry.fx.draw(entry.elapsed);
+          again = true;
+        }
+        return;
+      }
       const active = allowed(entry);
       entry.node.toggleAttribute('data-collection-paused', !active);
       if (!active) { entry.last = 0; return; }
@@ -204,10 +217,12 @@ window.QuickJiraSeasonalCollection = (() => {
     entries.forEach(entry => {
       if (!entry.node.isConnected) { observer?.unobserve(entry.node); resizeObserver?.unobserve(entry.node); entry.gpu?.dispose(); entries.delete(entry); return; }
       if (entry.gpu && entry.mode !== document.documentElement.dataset?.theme) drawFlag(entry, entry.elapsed);
-      entry.node.toggleAttribute('data-collection-paused', !allowed(entry));
-      if (!allowed(entry)) entry.last = 0;
+      entry.playing = allowed(entry);
+      entry.node.toggleAttribute('data-collection-paused', !entry.playing);
+      if (!entry.playing) entry.last = 0;
+      if (entry.fx) entry.fx.light = document.documentElement.dataset.theme === 'light';
     });
-    if (!frame && [...entries].some(entry => entry.canvas && !entry.contextLost && entry.image?.complete && entry.image.naturalWidth && allowed(entry))) frame = requestAnimationFrame(tick);
+    if (!frame && [...entries].some(entry => (entry.fx && entry.playing) || entry.canvas && !entry.contextLost && entry.image?.complete && entry.image.naturalWidth && allowed(entry))) frame = requestAnimationFrame(tick);
   }
   function mount(container) {
     const node = container?.querySelector?.('[data-collection-theme]');
@@ -216,6 +231,8 @@ window.QuickJiraSeasonalCollection = (() => {
     if ([...entries].some(item => item.node === node)) return;
     const entry = {node, theme:node.dataset.collectionTheme, effect: Number(node.dataset.effect), visible: typeof IntersectionObserver === 'undefined', elapsed: 0, last: 0};
     entry.canvas = node.querySelector('.collection-flag-canvas') || node.querySelector('.collection-scene-canvas');
+    const fx = node.querySelector('canvas.festival-fx');
+    if (fx) entry.fx = window.QuickJiraParticles?.create(fx, entry.theme, entry.effect);
     entries.add(entry);
     if (entry.canvas) {
       entry.canvas.addEventListener?.('webglcontextlost', event => { event.preventDefault(); entry.contextLost = true; entry.node.classList.remove?.('collection-flag-ready'); entry.node.classList.remove?.('collection-scene-ready'); });
@@ -233,6 +250,7 @@ window.QuickJiraSeasonalCollection = (() => {
     }
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver ||= new ResizeObserver(changes => changes.forEach(change => entries.forEach(item => {
+        if (item.node === change.target && item.fx) item.fx.resize();
         if (item.node === change.target && item.canvas) drawFlag(item, item.elapsed);
       })));
       resizeObserver.observe(node);
@@ -240,7 +258,8 @@ window.QuickJiraSeasonalCollection = (() => {
     if (!mutationObserver && typeof MutationObserver !== 'undefined') {
       mutationObserver = new MutationObserver(refresh);
       mutationObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['data-seasonal-motion','data-theme']});
-      document.querySelectorAll('dialog, .settings-overlay, #bootSplash, #seasonalPreview').forEach(element =>
+      if (document.body) mutationObserver.observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});
+      document.querySelectorAll('.settings-overlay, #bootSplash, #seasonalPreview').forEach(element =>
         mutationObserver.observe(element, {attributes: true, attributeFilter: ['open','class','aria-hidden','data-seasonal-motion']}));
       document.addEventListener('visibilitychange', refresh);
       window.matchMedia?.('(prefers-reduced-motion: reduce)').addEventListener?.('change', refresh);

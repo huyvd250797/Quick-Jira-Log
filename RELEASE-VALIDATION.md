@@ -1,3 +1,10 @@
+# V1.50.7 — Christmas & Smooth Motion
+
+- Nguồn V1.50.6. npm ci và 103 chương trình trong npm test đạt.
+- Chromium chạy không giao diện với API mô phỏng. Kiểm tra 8 chủ đề × 2 hiệu ứng × 2 chế độ × 2 độ rộng (390 và 1366 px). Kiểm tra nội dung canvas thay đổi, dừng khi tắt chuyển động và khi mở hộp thoại tạo động, chạy lại khi đóng, chuyển ảnh sáng/tối và Giảm chuyển động. Kịch bản tests/browser/celebrations.mjs dùng Playwright. Môi trường kiểm thử dùng playwright-core và Chromium cục bộ.
+- Trong mẫu 2,4 giây mỗi chủ đề ở 1366 px, đếm được khoảng 60 lượt vẽ canvas/giây. Đây là số lần chạy lệnh vẽ trong trình duyệt thử nghiệm. Chưa đo số khung hình thực sự hiển thị trên điện thoại.
+- Cần đối chiếu trên Safari và PWA iPhone khi cuộn, chuyển chế độ, ẩn ứng dụng và mở lại. Chưa thử Jira thật hoặc triển khai Vercel.
+
 # V1.50.6 — Seasonal Celebration
 
 Bản gốc là V1.50.5. Kiểm tra bằng npm ci và npm test, bao gồm lịch âm, ngày thứ 256 trong năm nhuận và năm thường, chuyển năm lúc 00:00 giờ Việt Nam, hai biến thể của mỗi chủ đề và độ tương phản màu.

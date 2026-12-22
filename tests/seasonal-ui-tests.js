@@ -234,16 +234,17 @@ for (const id of lib.ids) {
   for (const effect of [0, 1]) {
     const scene = window.QuickJiraSeasonalScenes.scene(id, effect);
     const layers = Array.from(scene.matchAll(/class="[^"]*seasonal-scene-layer[^"]* seasonal-([a-z]+)"/g), match => match[1]);
-    assert.equal((scene.match(/<img /g) || []).length, festive ? 1 : collection ? 0 : id === 'teachers' ? 2 : 1,
-      'Only Teachers Day has mutually exclusive authored light/dark backdrops');
+    assert.equal((scene.match(/<img /g) || []).length, festive ? 1 : collection ? 0 : ['teachers','christmas'].includes(id) ? 2 : 1,
+      'Teachers Day and Christmas has mutually exclusive authored light/dark backdrops');
     if (id === 'teachers') {
       assert.match(scene, /seasonal-photo-dark.*teachers\.webp/);
       assert.match(scene, /seasonal-photo-light.*teachers-light\.webp/);
       assert.equal(fs.readFileSync(path.join(root, 'seasonal-art/teachers-light.webp')).toString('ascii',8,12), 'WEBP');
     }
     if (window.QuickJiraSeasonalShader.kinds[id]) assert.match(scene, /<canvas .*data-seasonal-surface/);
+    else if (id === 'christmas') assert.match(scene, /festival-fx seasonal-snow/);
     else if (!collection) assert.equal(layers.length, 1);
-    if (festive) { assert(scene.includes("/celebrations/"+id+".webp")); assert.match(scene,/fest-|collection-spark-burst/); }
+    if (festive) { assert(scene.includes("/celebrations/"+id+".webp")); assert.match(scene,/fest-|festival-fx|collection-spark-burst/); }
     else if (collection) { assert.match(scene, /data-collection-theme/); assert.match(scene, /collection-plane/); assert.match(scene, /collection-backdrop-dark/); assert.match(scene, /collection-backdrop-light/); }
     for (const layer of layers) assert(css.includes(`.seasonal-${layer} i`), layer);
     if (['tet', 'school', 'halloween', 'teachers'].includes(id)) assert.match(scene, /<svg.*<path/);

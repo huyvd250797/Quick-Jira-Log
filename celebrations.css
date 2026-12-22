@@ -7,11 +7,8 @@
 [data-seasonal="eve"] { --season-dark: #071327; --season-deep: #132440; --season-bright: #f5d599; --season-light: #fff9ed; --season-pale: #ffffff; --season-ink: #574119; --season-ornament: none; }
 .celebration .collection-plane { overflow:hidden; container-type:size; pointer-events:none }
 .celebration i[class^="fest-"] { position:absolute; display:block; top:var(--y); font-size:calc(var(--size)*2.5cqw); width:1em; height:1em; opacity:0; animation-duration:var(--time); animation-delay:var(--delay); animation-iteration-count:infinite; animation-timing-function:linear }
-.celebration .fest-coin { background:linear-gradient(125deg,#ffb318,#fff9ac 35%,#efa006 57%,#ffe372); border-radius:50%; box-shadow:inset 0 0 0 .07em #ffe089,inset 0 0 0 .13em #bf7505,0 .06em #b85900; animation-name:fest-fall }
-.fest-coin::after { content:""; position:absolute; inset:34%; background:#722615; box-shadow:0 .06em #ffef9b }
-.fest-flower { background:radial-gradient(circle,#f69516 12%,transparent 14%),radial-gradient(circle at 50% 24%,#ffdf64 23%,transparent 24%),radial-gradient(circle at 22% 46%,#ffd436 21%,transparent 22%),radial-gradient(circle at 78% 46%,#ffe179 21%,transparent 22%),radial-gradient(circle at 33% 76%,#ffcc31 22%,transparent 23%),radial-gradient(circle at 67% 76%,#ffe784 22%,transparent 23%); animation-name:fest-fall }
 .fest-heart { background:linear-gradient(120deg,#ffbedb,#f44085); clip-path:polygon(50% 94%,6% 50%,0 29%,10% 10%,31% 6%,50% 22%,69% 6%,90% 10%,100% 29%,94% 50%); animation-name:fest-rise }
-.fest-bubble,.fest-dust { animation-name:fest-rise; border-radius:50%; background:radial-gradient(circle,#ffedaf 12%,transparent 22%) }
+.fest-bubble { animation-name:fest-rise; border-radius:50%; background:radial-gradient(circle,#ffedaf 12%,transparent 22%) }
 .fest-bubble { background:radial-gradient(circle at 43% 42%,#fff 5%,transparent 9%),radial-gradient(circle,transparent 21%,#ffeab889 27%,transparent 33%) }
 .fest-star { animation-name:fest-twinkle; background:#fffbe4; clip-path:polygon(50% 0,58% 40%,98% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 40%) }
 .fest-meteor { animation-name:fest-shoot; background:linear-gradient(90deg,#fff,transparent); border-radius:50% }
@@ -22,8 +19,22 @@
 @keyframes fest-pulse { 0%,100% {opacity:0} 15%,85% {opacity:1} to {offset-distance:100%} }
 @keyframes fest-twinkle { 0%,100% {opacity:0;transform:scale(.5)} 46% {opacity:.96;transform:scale(1)} }
 @keyframes fest-shoot { 0% {transform:rotate(-26deg);opacity:0} 6% {opacity:1} 21%,100% {transform:translate(-30cqw,15cqw) rotate(-26deg);opacity:0} }
-@keyframes fest-fall { 0% {transform:translate(0,-5cqw)} 12%,83% {opacity:.9} 100% {transform:translate(4cqw,104cqh) rotate(210deg) rotateY(720deg);opacity:0} }
 @keyframes fest-rise { 0% {transform:translate(0,104cqh)} 16%,75% {opacity:.75} 100% {transform:translate(3cqw,-4cqw);opacity:0} }
-.celebration i:is(.fest-coin,.fest-flower,.fest-bubble,.fest-heart,.fest-dust)[class] { top:0 }
+.celebration i:is(.fest-bubble,.fest-heart,.fest-dust)[class] { top:0 }
 /* Motion disabled: keep the approved artwork unobstructed. */
 html:not([data-seasonal-motion]) :is(#seasonalHomeScene,#seasonalBootScene) .celebration .collection-plane > :not(img), #seasonalPreview:not([data-seasonal-motion]) .celebration .collection-plane > :not(img) { visibility:hidden }
+.festival-fx { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+[data-collection-paused] .festival-fx { visibility:hidden }
+html[data-theme="light"][data-seasonal="christmas"],
+html[data-theme="light"] #seasonalPreview[data-seasonal="christmas"] {
+  --season-light:#edf6ff; --season-pale:#fff; --season-ink:#095fc8;
+}
+html[data-theme="light"][data-seasonal="christmas"] #subtaskDashboardBtn.primary { background:#0964d4; color:white }
+@media(min-width:1100px) {
+ html[data-seasonal="christmas"] #seasonalHomeScene { width:40% }
+}
+/* Feather the artwork and its animated overlay as a single banner. */
+.seasonal-composed.winter {
+  -webkit-mask: url("/seasonal-feather.svg") center / 100% 100% no-repeat;
+  mask: url("/seasonal-feather.svg") center / 100% 100% no-repeat;
+}
