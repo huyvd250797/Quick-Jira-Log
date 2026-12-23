@@ -94,15 +94,24 @@ async function start() {
             await page.waitForFunction(()=>!document.querySelector('#seasonalHomeScene video').paused);
           }
         }
-        for(const mode of ['light','dark','light']){
-          await page.evaluate(m=>applyTheme(m),mode);
+        for(const mode of ['light','dark','light','dark']){
+          await page.evaluate(m=>{
+            const h=document.getElementById('seasonalHomeScene');
+            window.gentleVideoBefore=h.querySelector('video');
+            applyTheme(m);
+          },mode);
+          if(id!=='christmas')assert(await page.evaluate(()=>window.gentleVideoBefore===document.querySelector('#seasonalHomeScene video')),'Switching mode must keep the same playing video');
           await page.waitForFunction(({id,mode})=>{
             let h=document.querySelector('#seasonalHomeScene');
             if(id==='christmas')return h.querySelector('.collection-backdrop-'+mode)?.naturalWidth>1500;
-            return mode==='light'?h.querySelector('video')?.currentTime>.04:!h.classList.contains('gentle-banner');
+            return h.classList.contains('gentle-banner') && h.querySelector('video')?.currentTime>.04;
           },{id,mode});
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&!document.documentElement.hasAttribute('data-dashboard-night')));
-          if(id==='christmas')await page.waitForTimeout(300);
+          await page.waitForTimeout(350);
+          if(mode==='dark')assert(await page.evaluate(()=>{
+            const color=getComputedStyle(document.querySelector('.hours-card')).backgroundColor;
+            return color.match(/[0-9.]+/g).slice(0,3).every(x=>Number(x)<110);
+          }),'Dark mode cards must use the dark theme surface');
           if(process.env.QJL_CAPTURE)await page.screenshot({path:'/tmp/qa-'+viewport.width+id+mode+'.png'});
         }
         await page.keyboard.press('Escape');

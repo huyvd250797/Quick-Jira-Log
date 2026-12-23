@@ -1,3 +1,15 @@
+# Quick Jira Log V1.50.9 — Unified Seasonal Motion
+
+Áp dụng bộ ảnh và chuyển động mới của chín chủ đề cho cả Light Mode và Dark Mode. Nền, thẻ, chữ, viền và nút tiếp tục dùng bảng màu sáng/tối của từng chủ đề. Giữ nhịp chuyển động nhẹ 12 hoặc 16 giây, video 60 fps và tùy chọn ánh sao.
+
+Chín chủ đề gồm Sinh nhật, Halloween, Tết Dương lịch, Tết Nguyên Tiêu, Vu Lan, Ngày Lập trình viên, Trung thu, Thất Tịch và Giao thừa. Áp dụng ở dashboard, phần xem thử và màn khởi động. Khi đổi chế độ, giữ nguyên video đang phát, không tải lại hoặc phát từ đầu. Tạm dừng khi mở popup, chuyển tab hoặc banner ra khỏi màn hình. Tắt hiệu ứng hoặc Giảm chuyển động hiển thị ảnh tĩnh của cùng bộ mới. Giáng sinh tiếp tục dùng hai ảnh độ phân giải cao và hiệu ứng của V1.50.8.
+
+## Nâng cấp
+
+Giải nén, đồng bộ thư mục Quick-Jira-Log vào repository hiện có và triển khai bằng cấu hình Vercel đang dùng. Không cần chạy migration mới. Giữ nguyên biến môi trường. Chọn Cập nhật khi ứng dụng thông báo và kiểm tra nhãn V1.50.9.
+
+Kiểm tra trong Cài đặt → Cấu hình giao diện → chọn chủ đề → Xem trước. Thử chuyển sáng/tối, hai lựa chọn hiệu ứng và bật/tắt chuyển động. Chế độ tối phải hiển thị bộ banner mới. Video chỉ tải khi cần phát, ảnh dự phòng có sẵn trong cache PWA.
+
 # Quick Jira Log V1.50.8 — Gentle Motion & Christmas HD
 
 ## Chế độ sáng

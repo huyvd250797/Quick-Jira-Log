@@ -1,4 +1,4 @@
-// Use a single muted loop for the visible Light Mode banner. The static image
+// Use a single muted loop for the visible seasonal banner in either color mode. The static image
 // stays in place during loading, offline use and reduced-motion playback.
 window.QuickJiraGentleScenes = (() => {
   'use strict';
@@ -7,9 +7,9 @@ window.QuickJiraGentleScenes = (() => {
   const root = document.documentElement;
   const slots = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const light = id => root.dataset.theme === 'light' && themes.includes(id);
+  const supported = id => themes.includes(id);
   function labels(id) {
-    return light(id) ? ['Chuyển động nhẹ', 'Chuyển động nhẹ và ánh sao'] : null;
+    return supported(id) ? ['Chuyển động nhẹ', 'Chuyển động nhẹ và ánh sao'] : null;
   }
   function sync(slot) {
     const {node, video, poster} = slot;
@@ -61,9 +61,8 @@ window.QuickJiraGentleScenes = (() => {
     node.removeAttribute('data-playing');
     node.classList.remove('gentle-banner','gentle-stars');
     if (!themes.includes(id)) return original.mount(node,id,effect);
-    const slot = { node,id,effect,visible: !observer, light:light(id) };
+    const slot = { node,id,effect,visible: !observer };
     slots.set(node,slot);
-    if (!slot.light) return original.mount(node,id,effect);
     slot.path = '/seasonal-motion/gentle/' + id;
     const poster = slot.poster = document.createElement('img');
     poster.alt = '';
@@ -85,18 +84,11 @@ window.QuickJiraGentleScenes = (() => {
   function refresh() {
     original.refresh();
     for (const slot of [...slots.values()]) {
-      if (slot.light !== light(slot.id)) {
-        mount(slot.node,slot.id,slot.effect);
-        if (slot.node.id === 'seasonalPreviewScene') {
-          const names = labels(slot.id) || window.QuickJiraSeasonal.themes[slot.id].effects;
-          const select = document.getElementById('seasonalEffect');
-          Array.from(select.options).forEach((option,i) => option.text = names[i]);
-        }
-      } else sync(slot);
+      sync(slot);
     }
   }
   const watcher = new MutationObserver(refresh);
-  watcher.observe(root,{attributes:true,attributeFilter:['data-theme','data-seasonal-motion']});
+  watcher.observe(root,{attributes:true,attributeFilter:['data-seasonal-motion']});
   // Dynamically created dialogs also suspend playback.
   const dialogs = new MutationObserver(changes => {
     if (changes.some(c => c.type === 'attributes' || [...c.addedNodes, ...c.removedNodes].some(el => el.matches?.('dialog')))) refresh();

@@ -1,3 +1,11 @@
+# V1.50.9 — Unified Seasonal Motion
+
+- Nền nguồn V1.50.8. Cập nhật bộ điều phối để cả hai chế độ dùng chín bộ video/ảnh dự phòng mới. Không thay API, schema, lịch thông báo hoặc tài sản Giáng sinh.
+- npm ci và npm test đạt 103 chương trình trên Node.js 24.
+- Chromium 138 headless, API giả lập, 1440 × 900 và 390 × 844. tests/browser/gentle.cjs kiểm tra chín chủ đề và Giáng sinh qua sáng → tối → sáng → tối, giữ nguyên video khi đổi chế độ và không tràn ngang. Kiểm tra màu nền thẻ sau khi hoàn tất transition.
+- Kiểm tra Trung thu tạm dừng khi mở dialog và chạy tiếp khi đóng, bật/tắt Giảm chuyển động. Video nguồn và tốc độ giữ nguyên V1.50.8. Không đo trên iPhone/Safari thật, không kết nối Jira production.
+- Chạy kiểm thử trình duyệt bằng QJL_CHROMIUM_PATH=/path/to/chromium node tests/browser/gentle.cjs khi đã có Playwright trong môi trường kiểm thử.
+
 # V1.50.8 — Gentle Motion & Christmas HD
 
 - npm ci và npm test với Node.js 24. Đạt 103 chương trình. Kiểm tra bổ sung bằng Sharp với 36 trường hợp hòa nền và 93 trường hợp cắt ảnh.
