@@ -1,0 +1,137 @@
+/* V1.50.12. Global seasonal tokens also reach native dialogs in the top layer.
+   Semantic status colors and project palettes deliberately keep their own tokens. */
+html[data-theme][data-seasonal],
+html[data-theme][data-seasonal] body * {
+ --bg:var(--season-bg)!important;
+ --card:var(--season-card)!important;
+ --panel:var(--season-card)!important;
+ --border:var(--season-line)!important;
+ --text:var(--season-text)!important;
+ --muted:var(--season-muted)!important;
+ --line:var(--season-line)!important;
+ --primary:var(--season-accent)!important;
+ --primary2:var(--season-ink)!important;
+ --primary-soft:var(--season-tint)!important;
+ --action-primary:var(--season-ink)!important;
+ --action-primary-hover:color-mix(in srgb,var(--season-ink) 83%,#000)!important;
+ --qjl-surface:var(--season-bg)!important;
+ --qjl-accent:var(--season-accent)!important;
+ --qjl-focus:var(--season-accent)!important;
+ --qjl-action-tint:var(--season-tint)!important;
+ --qjl-action-pressed:var(--season-hover)!important;
+ --qjl-primary-pressed:var(--season-ink)!important;
+ --qjl-disabled-text:var(--season-muted)!important;
+ --qjl-disabled-fill:var(--season-tint)!important;
+}
+html[data-theme][data-seasonal] :is(dialog,.settings-sheet,.tool-overlay,.planner-panel,.summary-sheet,.jira-dialog,.app-update-card) {
+ color:var(--text);color-scheme:var(--season-scheme);
+}
+html[data-theme][data-seasonal] :is(input,textarea,select,option,optgroup){
+ color:var(--text)!important;background-color:var(--bg)!important;border-color:var(--line);
+ color-scheme:var(--season-scheme);
+}
+html[data-theme][data-seasonal] :is(.primary,.jira-primary,#subtaskQuickTabs [aria-selected=true]){
+ background:var(--action-primary)!important;color:#fff!important;
+}
+html[data-theme][data-seasonal] :is(.primary,.jira-primary):hover{background:var(--action-primary-hover)!important}
+html[data-theme][data-seasonal] :is(.summary-meter:not(.is-complete)>span,.log-progress-meter>span,.bulk-meter>span){
+ background:var(--primary);
+}
+#confirmLogBtn[aria-busy=true]::before,#batchConfirmSave[aria-busy=true]::before{
+ content:'';display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:8px;
+ border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+ animation:qjl-submit-spin .8s linear infinite;
+}
+@keyframes qjl-submit-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#confirmLogBtn[aria-busy=true]::before,#batchConfirmSave[aria-busy=true]::before{animation:none}}
+
+/* Legacy literal surface colors. */
+html[data-theme][data-seasonal] input,html[data-theme][data-seasonal] textarea{background:var(--card)!important}
+html[data-theme][data-seasonal] input:focus,html[data-theme][data-seasonal] textarea:focus{border-color:var(--line)!important;background:var(--card)!important}
+html[data-theme][data-seasonal] .hint{background:var(--card)!important}
+html[data-theme][data-seasonal] .toast{background:var(--card)!important;color:var(--text)!important}
+html[data-theme][data-seasonal] .count-pill{background:var(--card)!important}
+html[data-theme][data-seasonal] .filter-state{background:var(--card)!important}
+html[data-theme][data-seasonal] .issue-row{background:var(--card)!important}
+html[data-theme][data-seasonal] .issue-row:hover{background:var(--card)!important}
+html[data-theme][data-seasonal] .issue-pick{background:var(--card)!important}
+html[data-theme][data-seasonal] .recent-chip{background:var(--card)!important}
+html[data-theme][data-seasonal] .secondary{background:var(--card)!important}
+html[data-theme][data-seasonal] .template-quick select{background:var(--card)!important}
+html[data-theme][data-seasonal] .template-manager{background:var(--card)!important}
+html[data-theme][data-seasonal] .template-helper{background:var(--card)!important}
+html[data-theme][data-seasonal] .template-item{background:var(--card)!important}
+html[data-theme][data-seasonal] .template-use{background:var(--card)!important}
+html[data-theme][data-seasonal] .filter-select-label select{background:var(--card)!important}
+html[data-theme][data-seasonal] .filter-select-label select:focus{border-color:var(--line)!important;background:var(--card)!important}
+html[data-theme][data-seasonal] .bulk-selection-bar{background:var(--card)!important}
+html[data-theme][data-seasonal] .issue-row.bulk-selected{border-color:var(--line)!important;background:var(--card)!important}
+html[data-theme][data-seasonal] .bulk-item{background:var(--card)!important}
+html[data-theme][data-seasonal] .bulk-summary{background:var(--card)!important}
+html[data-theme][data-seasonal] .form-compact-note{background:var(--card)!important}
+html[data-theme][data-seasonal] .audit-result{background:var(--card)!important}
+html[data-theme][data-seasonal] .audit-history-item{background:var(--card)!important}
+html[data-theme][data-seasonal] .planner-kpis > div{background:var(--card)!important}
+html[data-theme][data-seasonal] .step{background:var(--card)!important}
+html[data-theme][data-seasonal] input,html[data-theme][data-seasonal] textarea,html[data-theme][data-seasonal] select{background:var(--card)!important}
+html[data-theme][data-seasonal] select{background-color:var(--card)!important}
+html[data-theme][data-seasonal] input:focus,html[data-theme][data-seasonal] textarea:focus,html[data-theme][data-seasonal] select:focus{border-color:var(--line)!important;background-color:var(--card)!important}
+html[data-theme][data-seasonal] .quick-panel{border-color:var(--line)!important}
+html[data-theme][data-seasonal] .issue-row,html[data-theme][data-seasonal] .bulk-item,html[data-theme][data-seasonal] .audit-result,html[data-theme][data-seasonal] .audit-history-item{background:var(--card)!important}
+html[data-theme][data-seasonal] .issue-row:hover{border-color:var(--line)!important}
+html[data-theme][data-seasonal] .settings-sheet{background:var(--card)!important}
+html[data-theme][data-seasonal] .boot-card{color:var(--text)!important}
+html[data-theme][data-seasonal] .boot-version{color:var(--text)!important}
+html[data-theme][data-seasonal] .history-state{background:var(--card)!important}
+html[data-theme][data-seasonal] .worklog-history-item{background:var(--card)!important}
+html[data-theme][data-seasonal] .worklog-correction-panel{background:var(--card)!important}
+html[data-theme][data-seasonal] .card,html[data-theme][data-seasonal] .result{border-color:var(--line)!important}
+html[data-theme][data-seasonal] input,html[data-theme][data-seasonal] textarea,html[data-theme][data-seasonal] select{background-color:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] input:focus,html[data-theme][data-seasonal] textarea:focus,html[data-theme][data-seasonal] select:focus{background-color:var(--card)!important}
+html[data-theme][data-seasonal] label{color:var(--text)!important}
+html[data-theme][data-seasonal] .step,html[data-theme][data-seasonal] .count-pill,html[data-theme][data-seasonal] .issue-pick{background:var(--card)!important;color:var(--text)!important}
+html[data-theme][data-seasonal] .recent-chip,html[data-theme][data-seasonal] .secondary{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] .hint,html[data-theme][data-seasonal] .filter-state,html[data-theme][data-seasonal] .issue-row,html[data-theme][data-seasonal] .bulk-item,html[data-theme][data-seasonal] .audit-result,html[data-theme][data-seasonal] .audit-history-item,html[data-theme][data-seasonal] .planner-kpis > div,html[data-theme][data-seasonal] .history-state,html[data-theme][data-seasonal] .worklog-history-item{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] .work-hours-pill{background:var(--card)!important}
+html[data-theme][data-seasonal] .work-hours-pill{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] .settings-tool-group{background:var(--card)!important}
+html[data-theme][data-seasonal] .settings-tool-group[open] > summary{background:var(--card)!important}
+html[data-theme][data-seasonal] .selected-issue-card,html[data-theme][data-seasonal] .settings-tool-group{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] .settings-tool-group[open] > summary{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] .bulk-selection-count{background:var(--card)!important;color:var(--text)!important}
+html[data-theme][data-seasonal] .mobile-taskbar{border-color:var(--line)!important}
+html[data-theme][data-seasonal] .overtime-control{background:var(--card)!important}
+html[data-theme][data-seasonal] .overtime-toggle,html[data-theme][data-seasonal] .bulk-overtime-toggle{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] .app-copyright{background:var(--card)!important}
+html[data-theme][data-seasonal] .app-copyright{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] .bottom-sheet-drag-handle > span{background:var(--card)!important}
+html[data-theme][data-seasonal] .issue-row.is-selected{border-color:var(--line)!important}
+html[data-theme][data-seasonal] .bulk-capacity-card{background:var(--card)!important}
+html[data-theme][data-seasonal] .bulk-item.is-auto-allocated{border-color:var(--line)!important}
+html[data-theme][data-seasonal] .bulk-allocation-hint{background:var(--card)!important;color:var(--text)!important}
+html[data-theme][data-seasonal] .bulk-item.is-auto-allocated{background:var(--card)!important}
+html[data-theme][data-seasonal] .confirm-summary{background:var(--card)!important}
+html[data-theme][data-seasonal] .duration-stepper{background:var(--card)!important;border-color:var(--line)!important}
+html[data-theme][data-seasonal] #projectStatsDialog,html[data-theme][data-seasonal] .ps-person{background:var(--card)!important;color:var(--text)!important}
+html[data-theme][data-seasonal] .ps-kpis article{background:var(--card)!important}
+html[data-theme][data-seasonal] #projectStatsDialog #psLoad{color:var(--text)!important}
+html[data-theme][data-seasonal] #projectStatsDialog .ps-kpis article{background:var(--card)!important}
+html[data-theme][data-seasonal] :is(#calendarSaveDialog,html[data-theme][data-seasonal] #calendarSplitDialog) #calendarConfirmSaveBtn{color:var(--text)!important}
+html[data-theme][data-seasonal] .calendar-drop-highlight > span{color:var(--text)!important}
+html[data-theme][data-seasonal] .data-loading-card{color:var(--text)!important}
+html[data-theme][data-seasonal] .data-loading-card > span:last-child{color:var(--text)!important}
+html[data-theme][data-seasonal] #backgroundTasks .background-task-pill{background:var(--card)!important}
+html[data-theme][data-seasonal] #historyOverlay .week-day-heading.is-weekend{background-color:var(--card)!important}
+html[data-theme][data-seasonal] #historyOverlay .week-day-column.is-weekend{background-color:var(--card)!important}
+html[data-theme][data-seasonal] [aria-disabled="true"]{color:var(--text)!important}
+html[data-theme][data-seasonal] #appIconDialog{background:var(--card)!important}
+html[data-theme][data-seasonal] .push-toggle .push-toggle-thumb{background:var(--card)!important}
+html[data-theme][data-seasonal] body.desktop-editor-open #bulkCard .bulk-items,html[data-theme][data-seasonal] body.desktop-editor-open #bulkCard.is-auto-mode .bulk-items{background:var(--card)!important}
+html[data-theme][data-seasonal] body.desktop-editor-open #bulkCard .bulk-item{background:var(--card)!important}
+html[data-theme][data-seasonal] body.desktop-editor-open #bulkCard .bulk-items{background:var(--card)!important}
+html[data-theme][data-seasonal] #jiraTreeFind{color:var(--text)!important}
+
+html[data-theme][data-seasonal] select{appearance:none;-webkit-appearance:none;}
+html[data-theme][data-seasonal] :is(.summary-switch button,.calendar-view-switch button,.calendar-period-switch button,.calendar-viewer-switch button)[aria-pressed=true]{
+background:var(--primary-soft);color:var(--primary);border-color:var(--primary);
+}

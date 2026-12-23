@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.11';
+const APP_VERSION = '1.50.12';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -156,6 +156,7 @@ function animateResultCard() {
 }
 
 function closeLogConfirmation(answer = false) {
+  if (state.confirmAccepting) return;
   const overlay = $('logConfirmOverlay');
   const resolver = state.confirmResolver;
   state.confirmResolver = null;
@@ -178,6 +179,10 @@ function confirmLogAction({ title, message, rows = [], confirmLabel = 'XÁC NH�
   $('logConfirmSummary').innerHTML = rows.map(([label, value]) => `
     <div class="confirm-summary-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>
   `).join('');
+  state.confirmAccepting = false;
+  $('confirmLogBtn').disabled = false;
+  $('confirmLogBtn').removeAttribute('aria-busy');
+  $('cancelLogConfirmBtn').disabled = false;
   $('confirmLogBtn').textContent = confirmLabel;
   overlay.setAttribute('aria-hidden', 'false');
   showAnimated(overlay);
@@ -3389,7 +3394,20 @@ $('loginForm').addEventListener('submit', event => {
 });
 
 $('cancelLogConfirmBtn')?.addEventListener('click', () => closeLogConfirmation(false));
-$('confirmLogBtn')?.addEventListener('click', () => closeLogConfirmation(true));
+$('confirmLogBtn')?.addEventListener('click', () => {
+  if (!state.confirmOpen || state.confirmAccepting) return;
+  state.confirmAccepting = true;
+  const button = $('confirmLogBtn');
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  button.textContent = 'Đang logwork…';
+  $('cancelLogConfirmBtn').disabled = true;
+  // Paint immediate acceptance before the async caller starts preparation.
+  setTimeout(() => {
+    state.confirmAccepting = false;
+    closeLogConfirmation(true);
+  }, 120);
+});
 document.querySelectorAll('[data-close-log-confirm]').forEach(el => el.addEventListener('click', () => closeLogConfirmation(false)));
 
 $('captchaRetryBtn')?.addEventListener('click', () => performLogin({ captchaRetry: true }));
