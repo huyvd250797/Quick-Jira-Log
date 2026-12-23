@@ -74,6 +74,6 @@ module.exports = async function handler(req, res) {
     return res.end(JSON.stringify({ ok: false, error: 'API_NOT_FOUND' }));
   }
 
-  const controller=req.method==='GET'?new AbortController():null;const disconnected=()=>{if(!res.writableEnded)controller?.abort();};if(controller){req.once?.('aborted',disconnected);res.once?.('close',disconnected);}
+  const controller=(req.method==='GET'||req.headers['x-qjl-worklog-phase']==='prepare')?new AbortController():null;const disconnected=()=>{if(!res.writableEnded)controller?.abort();};if(controller){req.once?.('aborted',disconnected);res.once?.('close',disconnected);}
   return Promise.resolve(withJiraReadScope(() => target(req, res),{signal:controller?.signal})).finally(()=>{req.removeListener?.('aborted',disconnected);res.removeListener?.('close',disconnected);});
 };

@@ -1,4 +1,5 @@
 'use strict';
+const preparation=require('../lib/worklog-preparation');
 
 const { sendJson, readJson, assertSameOrigin, methodNotAllowed } = require('../lib/http');
 const { getSession, clearSessionCookie } = require('../lib/session');
@@ -87,8 +88,8 @@ async function performBulk(body, session, perf) {
   const items = normalizeItems(body.items);
   if(body.exactPlan!==undefined&&!Array.isArray(body.exactPlan))throw new JiraError('Danh sách lịch xem trước không hợp lệ.',400);
   perf.report?.(5, 'Đang đọc thông tin các task');
-  const mePromise = session.me ? Promise.resolve(session.me) : perf.step('myself', () => getMyself(session));
-  const issueDetailsPromise = perf.step('issueBatch', () => getIssuesByKeys(items.map(item => item.key), session, body.exactPlan ? {extraFields:['issuetype']} : {}));
+  const mePromise = perf.prepared?.me ? Promise.resolve(perf.prepared.me) : session.me ? Promise.resolve(session.me) : perf.step('myself', () => getMyself(session));
+  const issueDetailsPromise = perf.prepared?.issues && Date.now()-perf.prepared.at<2000 ? Promise.resolve(perf.prepared.issues) : perf.step('issueBatch', () => getIssuesByKeys(items.map(item => item.key), session, body.exactPlan ? {extraFields:['issuetype']} : {}));
   const verifiedPromise = issueDetailsPromise.then(issueDetails => {
     const issueMap = new Map((issueDetails || []).map(issue => [String(issue?.key || '').toUpperCase(), issue]));
 
@@ -108,7 +109,7 @@ async function performBulk(body, session, perf) {
     return { issueMap, verified };
   });
   const targetKeys = items.map(item => item.key);
-  const guardPromise = mePromise.then(me => perf.step('guard', () =>
+  const guardPromise = perf.prepared?.guard && Date.now()-perf.prepared.at<2000 ? Promise.resolve(perf.prepared.guard) : mePromise.then(me => perf.step('guard', () =>
     loadOccupiedRangesStable(date, targetKeys, me, session, { beforeRead: verifiedPromise, batchWorklogs: true, onProgress: fraction => perf.report?.(5 + 15 * fraction, 'Đang đối chiếu worklog trên Jira') })));
   const [me, { issueMap, verified }, initialGuard] = await Promise.all([mePromise, verifiedPromise, guardPromise]);
   perf.report?.(25, 'Đã kiểm tra giờ trống; đang phân lịch');
@@ -129,6 +130,7 @@ async function performBulk(body, session, perf) {
   }
   catch (error) { if(body.exactPlan && !(error instanceof JiraError)) throw new JiraError(error.message,409); throw planningError(error, error.bulkItem || verified[0], date); }
 
+  if(perf.prepareOnly)return {me:{name:me.name,key:me.key,accountId:me.accountId},issues:[...issueMap.values()].map(preparation.compactIssue),guard:preparation.compactGuard(initialGuard)};
   const created = [];
   const attribute = verified.some(item => item.overtime) ? await worklogpro.getOvertimeAttribute(session) : null;
   const actualPlans = planned.map(plan => {
@@ -138,7 +140,7 @@ async function performBulk(body, session, perf) {
   try {
     const creationJobs = actualPlans.flatMap(item => item.segments.map(segment => ({ item, segment })));
     let completedSegments = 0;
-    perf.report?.(40, `Đang ghi ${creationJobs.length} worklog`);
+    perf.report?.(40, `Đang gửi và tạo ${creationJobs.length} worklog trên Jira`);
     const creationResults = await perf.step('createWorklogs', () => settleMapWithConcurrency(creationJobs, 4, async ({ item, segment }) => {
       await perf.checkCancelled?.();
       const worklog = await createWorklog(item.key, {
@@ -177,7 +179,7 @@ async function performBulk(body, session, perf) {
     return {key:item.key,...(await transitionIssueToDone(item.key, session, issueMap.get(item.key)))};
   }));
   const expiredSession = transitionResults.find(x => x.status === 'rejected' && x.reason instanceof JiraError && x.reason.status === 401);
-  if (expiredSession && !body.exactPlan) throw expiredSession.reason;
+  if (expiredSession && !body.exactPlan && !perf.prepared) throw expiredSession.reason;
   const transitions = transitionResults.map((result, index) => result.status === 'fulfilled'
     ? result.value
     : { key: verified[index].key, ok: false, message: result.reason?.message || 'Chưa chuyển được sang Done.' });
@@ -216,16 +218,21 @@ module.exports = async function handler(req, res) {
 
   try {
     const perf = createPerf();
-    const body = await perf.step('readRequest', () => readJson(req, 96 * 1024));
-    perf.report = createProgressChannel(req, res);
+    const body = await perf.step('readRequest', () => readJson(req, 384 * 1024));
+    const progressReport = createProgressChannel(req, res);
     const requestId = normalizeRequestId(body.requestId || req.headers['x-request-id']);
-    perf.checkCancelled=require('../lib/operation-cancel').watch(req,res,session,requestId);
+    preparation.configure(req,res,body,session,perf,'bulk-worklog',requestId,progressReport);
+    if(perf.prepareOnly){
+      const context=await performBulk(body,session,perf);
+      perf.report?.(40,'Đã chuẩn bị xong; chưa ghi dữ liệu lên Jira');
+      return sendJson(res,200,{ok:true,prepared:true,preparationToken:preparation.issue('bulk-worklog',requestId,body,session,context)});
+    }
     const result = await runIdempotent('bulk-worklog', requestId, () => performBulk(body, session, perf));
     perf.report?.(98, 'Đang cập nhật dữ liệu và hoàn tất');
     await invalidateWorklogCaches(session, result.value.date, (result.value.items || []).map(item => item.key));
     const performance = perf.snapshot({ replayed: result.replayed ? 1 : 0 });
     if (!res.headersSent) res.setHeader('Server-Timing', perf.serverTimingHeader({ replayed: result.replayed ? 1 : 0 }));
-    return sendJson(res, 200, { ...result.value, performance, idempotencyStore: result.store, requestId: result.requestId || undefined, replayed: result.replayed || undefined });
+    return sendJson(res, 200, { ...result.value, ...(perf.prepared?{commitConfirmed:true}:{}), performance, idempotencyStore: result.store, requestId: result.requestId || undefined, replayed: result.replayed || undefined });
   } catch (error) {
     if (error?.message === 'PAYLOAD_TOO_LARGE') return sendJson(res, 413, { ok: false, error: 'Dữ liệu Bulk quá lớn.' });
     if (error?.message === 'INVALID_JSON') return sendJson(res, 400, { ok: false, error: 'Dữ liệu Bulk không hợp lệ.' });

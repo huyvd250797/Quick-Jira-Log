@@ -1,4 +1,5 @@
 'use strict';
+const preparation=require('../lib/worklog-preparation');
 
 const { sendJson, readJson, assertSameOrigin, methodNotAllowed } = require('../lib/http');
 const { getSession, clearSessionCookie } = require('../lib/session');
@@ -88,8 +89,8 @@ async function performWorklog(body, session, perf) {
   }
 
   perf.report?.(5, 'Đang đọc thông tin task');
-  const mePromise = session.me ? Promise.resolve(session.me) : perf.step('myself', () => getMyself(session));
-  const issuePromise = perf.step('issue', () => getIssue(key, session)).then(issue => {
+  const mePromise = perf.prepared?.me ? Promise.resolve(perf.prepared.me) : session.me ? Promise.resolve(session.me) : perf.step('myself', () => getMyself(session));
+  const issuePromise = (perf.prepared?.issue && Date.now()-perf.prepared.at<2000 ? Promise.resolve(perf.prepared.issue) : perf.step('issue', () => getIssue(key, session))).then(issue => {
     const actualProject = String(issue?.fields?.project?.key || '').toUpperCase();
     if (actualProject !== project) {
       throw new JiraError(`Issue ${key} thuộc PROJECT ${actualProject || 'khác'}, không phải ${project}.`, 400);
@@ -98,7 +99,7 @@ async function performWorklog(body, session, perf) {
   });
   // Only read-only discovery overlaps metadata. The guard's worklog reads still
   // wait for validated task metadata, before any Jira write can begin.
-  const guardPromise = mePromise.then(me => perf.step('guard', () =>
+  const guardPromise = perf.prepared?.guard && Date.now()-perf.prepared.at<2000 ? Promise.resolve(perf.prepared.guard) : mePromise.then(me => perf.step('guard', () =>
     loadOccupiedRangesStable(date, [key], me, session, { beforeRead: issuePromise, batchWorklogs: true, onProgress: fraction => perf.report?.(5 + 15 * fraction, 'Đang đối chiếu worklog trên Jira') })));
   const [me, issue, guard] = await Promise.all([mePromise, issuePromise, guardPromise]);
   perf.report?.(20, 'Đã kiểm tra giờ trống');
@@ -120,7 +121,8 @@ async function performWorklog(body, session, perf) {
     throw planningError(error, date, overtime);
   }
 
-  perf.report?.(40, 'Đã kiểm tra xong; đang ghi worklog');
+  if(perf.prepareOnly)return {me:{name:me.name,key:me.key,accountId:me.accountId},issue:preparation.compactIssue(issue),guard:preparation.compactGuard(guard)};
+  perf.report?.(40, 'Đang gửi và tạo worklog trên Jira');
   let completedSegments = 0;
   const created = [];
   const attribute = overtime ? await worklogpro.getOvertimeAttribute(session) : null;
@@ -169,7 +171,7 @@ async function performWorklog(body, session, perf) {
     await perf.checkCancelled?.();
     transition = await perf.step('transition', () => transitionIssueToDone(key, session, issue));
   } catch (error) {
-    if (error instanceof JiraError && error.status === 401) throw error;
+    if (error instanceof JiraError && error.status === 401 && !perf.prepared) throw error;
     transition = { ok: false, message: error?.message || 'Worklog đã tạo nhưng chưa chuyển được sang Done.' };
   }
 
@@ -206,16 +208,21 @@ module.exports = async function handler(req, res) {
 
   try {
     const perf = createPerf();
-    const body = await perf.step('readRequest', () => readJson(req));
-    perf.report = createProgressChannel(req, res);
+    const body = await perf.step('readRequest', () => readJson(req, 192 * 1024));
+    const progressReport = createProgressChannel(req, res);
     const requestId = normalizeRequestId(body.requestId || req.headers['x-request-id']);
-    perf.checkCancelled=require('../lib/operation-cancel').watch(req,res,session,requestId);
+    preparation.configure(req,res,body,session,perf,'worklog',requestId,progressReport);
+    if(perf.prepareOnly){
+      const context=await performWorklog(body,session,perf);
+      perf.report?.(40,'Đã chuẩn bị xong; chưa ghi dữ liệu lên Jira');
+      return sendJson(res,200,{ok:true,prepared:true,preparationToken:preparation.issue('worklog',requestId,body,session,context)});
+    }
     const result = await runIdempotent('worklog', requestId, () => performWorklog(body, session, perf));
     perf.report?.(98, 'Đang cập nhật dữ liệu và hoàn tất');
     await invalidateWorklogCaches(session, result.value.date, [result.value.issue?.key]);
     const performance = perf.snapshot({ replayed: result.replayed ? 1 : 0 });
     if (!res.headersSent) res.setHeader('Server-Timing', perf.serverTimingHeader({ replayed: result.replayed ? 1 : 0 }));
-    return sendJson(res, 200, { ...result.value, performance, idempotencyStore: result.store, requestId: result.requestId || undefined, replayed: result.replayed || undefined });
+    return sendJson(res, 200, { ...result.value, ...(perf.prepared?{commitConfirmed:true}:{}), performance, idempotencyStore: result.store, requestId: result.requestId || undefined, replayed: result.replayed || undefined });
   } catch (error) {
     if (error?.message === 'PAYLOAD_TOO_LARGE') return sendJson(res, 413, { ok: false, error: 'Dữ liệu gửi lên quá lớn.' });
     if (error?.message === 'INVALID_JSON') return sendJson(res, 400, { ok: false, error: 'Dữ liệu gửi lên không hợp lệ.' });

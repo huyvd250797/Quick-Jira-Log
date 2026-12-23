@@ -224,17 +224,30 @@ window.QuickJiraBatch=(()=>{
    if(current.stopRequested||window.QuickJiraOperations?.stopped)throw Error('Đã ngưng trước khi gửi logwork.');P.validate(pending,occupied,job.dates);
    // Pending blocks which overlap are created in one request/rollback scope.
    // The server can therefore reject every occupied range without exempting old Jira logs.
+   // Prepare EVERY group before crossing the irreversible 80% boundary.
+   const receipts=new Map();let preparedCount=0;
+   if(window.QuickJiraWorklogCommit){
+    for(const group of batches){
+     if(current.stopRequested||window.QuickJiraOperations?.stopped){const e=new Error('Đã ngưng; chưa ghi dữ liệu lên Jira.');e.code='OPERATION_CANCELLED';e.status=409;throw e;}
+     const date=group[0].date,groupKey=date+'|'+group.map(p=>p.key).sort().join('|');
+     const requestId=current.requestIds[groupKey]||=createRequestId('batch-plan');
+     const body={date,requestId,items:group.map(p=>({key:p.key,project:p.project,timeSpent:p.minutes+'m',description:p.description||p.summary,overtime:false})),confirmOverlaps:group.some(p=>p.allowOverlap===true),exactPlan:group.map(p=>({key:p.key,date:p.date,segments:p.segments,allowOverlap:p.allowOverlap===true}))};
+     const receipt=await window.QuickJiraWorklogCommit.prepare('/api?action=bulk-worklog',{method:'POST',requestId,body:JSON.stringify(body),onProgress:event=>updateLogProgress({percent:14+65*(preparedCount+group.length*Math.min(79,Number(event.percent)||0)/79)/pending.length,phase:event.phase})},api);
+     receipts.set(group,receipt);preparedCount+=group.length;
+    }
+   }
    let completed=0;
    for(const group of batches){
     if(current.stopRequested||window.QuickJiraOperations?.stopped){current.error='Đã ngưng. Các nhóm chưa gửi được giữ nguyên.';break;}
     if(state.user!==current.owner)throw Error('Phiên đăng nhập đã thay đổi.');
-    const groupKey=group.map(p=>p.key).sort().join('|'),date=group[0].date;
+    const date=group[0].date,groupKey=date+'|'+group.map(p=>p.key).sort().join('|');
     const requestId=current.requestIds[groupKey]||=createRequestId('batch-plan');
     const body={date,requestId,items:group.map(p=>({key:p.key,project:p.project,timeSpent:p.minutes+'m',description:p.description||p.summary,overtime:false})),confirmOverlaps:group.some(p=>p.allowOverlap===true),exactPlan:group.map(p=>({key:p.key,date:p.date,segments:p.segments,allowOverlap:p.allowOverlap===true}))};
     group.forEach(p=>{current.status[p.key]='Đang gửi';freeze(p.key);});update();
     try{
-     const result=await api('/api?action=bulk-worklog',{method:'POST',requestId,body:JSON.stringify(body),onProgress:event=>updateLogProgress({percent:15+80*(completed+group.length*Math.min(100,Number(event.percent)||0)/100)/pending.length,phase:event.phase||'Đang ghi worklog'})});
-     completed+=group.length;updateLogProgress({percent:15+80*completed/pending.length,phase:`Đã log ${completed}/${pending.length} Subtask`});
+     const onProgress=event=>updateLogProgress({percent:80+19*(completed+group.length*Math.max(0,Math.min(99,Number(event.percent)||0)-80)/19)/pending.length,phase:event.phase||'Đang ghi worklog'});
+     const result=receipts.has(group)?await window.QuickJiraWorklogCommit.commit(receipts.get(group),api,onProgress):await api('/api?action=bulk-worklog',{method:'POST',requestId,body:JSON.stringify(body),onProgress});
+     completed+=group.length;updateLogProgress({percent:80+19*completed/pending.length,phase:`Đã log ${completed}/${pending.length} Subtask`});
      for(const p of group){const warnings=(result.transitions||[]).filter(x=>x.key===p.key&&x.ok===false).map(x=>x.message||'Chưa chuyển được trạng thái Jira');if(warnings.length)(current.notes||={})[p.key]=warnings.join('; ');current.status[p.key]='Đã log';freeze(p.key);}
     }catch(e){
      const known=[400,403,404,409,422].includes(e.status)&&!e.details?.resultUnknown;
@@ -251,7 +264,8 @@ window.QuickJiraBatch=(()=>{
     const complete=!current.error&&all.every(p=>current.status[p.key]==='Đã log');
     if(complete){
      completeReview(current);
-     finishLogProgress(true); // Jira has confirmed every write; history refresh is read-only.
+     if(Object.keys(current.notes||{}).length)finishLogProgress(false,{code:'TRANSITION_INCOMPLETE',message:'Worklog đã lưu; một số task chưa cập nhật trạng thái. Xem cảnh báo trong lịch, không log lại giờ đã lưu.'});
+     else finishLogProgress(true); // Jira has confirmed every write; history refresh is read-only.
      // Release draft state before reading; the history loader otherwise renders preview again.
      await loadWorklogHistory({quiet:true,force:true});
      if(state.user===current.owner&&Object.keys(current.notes||{}).length){state.historyNotice=[state.historyNotice,'Giờ đã log; một số trạng thái Jira chưa chuyển: '+Object.entries(current.notes).map(([key,note])=>key+' — '+note).join('; ')].filter(Boolean).join(' · ');renderWorklogHistory();}

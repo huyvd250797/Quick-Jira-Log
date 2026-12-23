@@ -1,3 +1,36 @@
+# Quick Jira Log V1.50.11 — Safe Logwork Submission
+
+## Mốc lưu và nút Ngưng xử lý
+
+- 0–79% là giai đoạn chuẩn bị. Máy chủ đọc dữ liệu Jira, kiểm tra giờ trống và phân lịch, chưa tạo/sửa worklog hoặc chuyển trạng thái task. Ngưng được chấp nhận trong giai đoạn này sẽ hủy lượt chuẩn bị, không gửi lệnh lưu.
+- Tại 80%, ứng dụng khóa nút Ngưng trước khi gửi lệnh lưu đầu tiên. Phần trăm ước lượng bị chặn ở 79% cho đến khi ứng dụng chuyển sang lưu. Nút vẫn bị khóa cho tới khi lượt lưu kết thúc.
+- 80–94% hiển thị việc gửi/tạo worklog; 95–99% hiển thị cập nhật trạng thái và hoàn tất theo phản hồi máy chủ. Với nhiều nhóm, tiến độ được tổng hợp cho cả lượt, còn nội dung mô tả theo nhóm đang xử lý.
+- Chỉ hiện 100% khi nhận đầy đủ xác nhận thành công. Nếu worklog đã lưu nhưng một số trạng thái task chưa cập nhật, hiển thị cảnh báo và giữ kết quả đã lưu, không báo 100%.
+- Khi lưu đã bắt đầu, đóng trình duyệt hoặc mất kết nối không phải yêu cầu hoàn tác. Nếu chưa biết kết quả, ứng dụng khóa lượt gửi tiếp cho đến khi người dùng kiểm tra Jira.
+
+## Luồng kỹ thuật
+
+Thêm giao thức chuẩn bị rồi lưu cho log đơn, log tất cả và lịch xem trước nhiều nhóm. Chuẩn bị trả về phiếu có xác thực, gắn với tài khoản, nội dung và mã yêu cầu, hạn dùng 10 phút. Lệnh lưu kiểm tra phiếu trước khi ghi. Phản hồi chuẩn bị muộn hoặc thuộc phiên/lượt trước bị bỏ qua. Kết quả chuẩn bị không đi vào bộ nhớ chống gửi trùng của lượt ghi.
+
+Các nhóm lịch được chuẩn bị hết trước khi nhóm đầu tiên lưu. Nút Ngưng khóa cho cả lượt. Tận dụng dữ liệu vừa kiểm tra để giảm đọc lại; nếu dữ liệu chuẩn bị cũ hơn 2 giây, máy chủ kiểm tra lại giờ trống trước khi ghi nhóm đó. Duy trì cơ chế chống gửi trùng và xử lý hoàn tác khi gặp lỗi ghi.
+
+Ngưng sau khi bước lưu đã bắt đầu không hủy các lệnh ghi đang chạy. Log nhiều nhóm có thể lưu được một số nhóm trước khi nhóm sau lỗi; giao diện giữ rõ trạng thái từng nhóm để tránh log trùng.
+
+API không gửi trường operationPhase được giữ tương thích với các tích hợp cũ. Cơ chế mốc 80% được áp dụng qua ứng dụng V1.50.11, vì vậy cần cập nhật các tab/PWA đang mở trước khi sử dụng. Phiếu chuẩn bị không chứa mật khẩu hoặc cookie Jira.
+
+## Cập nhật từ V1.50.10
+
+Đồng bộ toàn bộ thư mục Quick-Jira-Log lên repository và deploy bằng cấu hình Vercel hiện có. Giữ nguyên APP_SESSION_SECRET và các biến môi trường. Không cần chạy migration mới. Bấm Cập nhật trên mỗi thiết bị, kiểm tra nhãn V1.50.11 và đóng các tab cũ nếu còn mở.
+
+Giữ nguyên bộ ảnh/video HD và hiệu ứng 60 fps của V1.50.10. Không đổi cơ chế thông báo hoặc lịch công ty.
+
+## Kiểm tra bản phát hành
+
+npm test chạy bộ kiểm thử hồi quy và ba chương trình kiểm thử mốc 80% mới. npm run test:logwork-boundary chạy riêng kiểm thử API, trình duyệt giả lập DOM và chuẩn bị nhiều nhóm. npm run test:logwork-boundary:browser chạy kiểm thử Chromium khi môi trường có Playwright và QJL_CHROMIUM_PATH trỏ tới trình duyệt.
+
+Kiểm tra trước khi dùng thực tế bằng một lượt thử phù hợp. Kiểm thử phát hành dùng Jira giả lập, chưa ghi vào Jira production.
+
+
 # Quick Jira Log V1.50.10 — High Resolution Seasonal Motion
 
 ## Nội dung bản phát hành

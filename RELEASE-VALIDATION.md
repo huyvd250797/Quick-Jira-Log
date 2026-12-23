@@ -1,3 +1,12 @@
+# V1.50.11 — Safe Logwork Submission
+
+- Nguồn V1.50.10. Bộ ảnh, video, CSS và migrations giữ nguyên. Không cần migration mới.
+- npm test đạt 106 chương trình, gồm 103 chương trình hồi quy và 3 chương trình mới. Ba chương trình bổ sung xác nhận bước chuẩn bị có 0 worklog/transition, phiếu sai tài khoản hoặc bị chỉnh sửa bị từ chối, commit đang chạy bỏ qua ngưng muộn, lượt gửi lại không ghi trùng và kế hoạch cũ phải kiểm tra lại giờ trống.
+- DOM xác nhận khóa nút/đặt mốc 80 trước lệnh commit, phản hồi cũ không ghi sau khi ngưng hoặc mở lượt mới, số thực tế lẫn animation không vượt 79 trong chuẩn bị.
+- Kiểm tra nhiều ngày/nhóm bằng chính hàm save và bộ điều phối chuẩn bị/lưu. Tất cả nhóm chuẩn bị trước commit đầu; ngưng trong lần chuẩn bị cuối tạo 0 worklog.
+- Chromium 138 với API và Jira giả lập ở 1440 × 900 và 390 × 900. Bấm Ngưng thực tế trong popup lúc chuẩn bị, kiểm tra 0 worklog/transition. Log đơn và log tất cả khóa nút tại 80, bỏ qua gọi Ngưng muộn, chỉ lên 100 sau xác nhận lưu.
+- Chưa thử trên iPhone/Safari thật và chưa ghi vào Jira production. Chưa push hoặc deploy.
+
 # V1.50.10 — High Resolution Seasonal Motion
 
 - Nguồn V1.50.9. Giữ nguyên toàn bộ CSS bố cục, API/handlers và hai ảnh Giáng sinh HD. Chín nguồn nghệ thuật được phục dựng theo mẫu cũ ở kích thước hơn 2100 px chiều ngang, không phải phóng lớn video cũ. Chi tiết nét vẽ được tái tạo.

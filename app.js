@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.10';
+const APP_VERSION = '1.50.11';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -969,13 +969,18 @@ async function installPwa() {
 }
 
 async function api(path, options = {}) {
+  if(!options.worklogTransport && state.logProgress?.active && String(options.method||'GET').toUpperCase()==='POST' && /action=(?:worklog|bulk-worklog)(?:&|$)/.test(path)){
+    if(!window.QuickJiraWorklogCommit)throw new Error('Chưa tải đủ ứng dụng. Hãy cập nhật trước khi logwork.');
+    return window.QuickJiraWorklogCommit.execute(path,options,api);
+  }
   if (state.user && /action=(?:bulk-worklog|worklog-history|calendar-history|day-audit)(?:&|$)/.test(path)) await window.QuickJiraCompanyCalendar?.ensureReady();
-  const { requestId, onProgress, silentBusy = false, ...fetchOptions } = options;
+  const { requestId, onProgress, silentBusy = false, worklogTransport = false, ...fetchOptions } = options;
   const requestUser = state.user;
   const method = String(fetchOptions.method || 'GET').toUpperCase();
   const dedupeKey = method === 'GET' && !fetchOptions.signal ? `${state.apiEpoch}:${requestUser?.username||'anonymous'}:${method}:${path}` : '';
   if (dedupeKey && state.apiInflight.has(dedupeKey)) return state.apiInflight.get(dedupeKey);
 
+  const preparing=worklogTransport && JSON.parse(fetchOptions.body||'{}').operationPhase==='prepare';
   const operation=window.QuickJiraOperations?.begin(path,fetchOptions,requestId);if(operation)fetchOptions.signal=operation.signal;
   const releaseBusy = silentBusy ? ()=>{} : QuickJiraBusy.begin(QuickJiraBusy.titleFor(path,method), { blocking: method !== 'GET', action: new URL(path,location.href).searchParams.get('action') });
   const run = (async () => {
@@ -983,18 +988,19 @@ async function api(path, options = {}) {
     const response = await fetch(path, {
       credentials: 'same-origin',
       cache: fetchOptions.cache || 'no-store',
+      ...fetchOptions,
       headers: {
         'Content-Type': 'application/json',
         ...(requestId ? { 'X-Request-ID': requestId } : {}),
         ...(onProgress ? { Accept: 'application/x-ndjson' } : {}),
         ...(fetchOptions.headers || {})
-      },
-      ...fetchOptions
+      }
     }).catch(error => {
-      if(method==='GET'&&error.name==='AbortError'){const cancelled=new Error('Đã ngưng truy vấn.');cancelled.code='OPERATION_CANCELLED';throw cancelled;}
-      if (onProgress && method !== 'GET') {
+      if((method==='GET'||preparing)&&error.name==='AbortError'){const cancelled=new Error('Đã ngưng truy vấn.');cancelled.code='OPERATION_CANCELLED';throw cancelled;}
+      if (onProgress && method !== 'GET' && !preparing) {
         const unknown = new Error('Kết nối gián đoạn; chưa xác định kết quả log. Hãy kiểm tra lịch sử trước khi gửi lại.');
         unknown.code = 'RESULT_UNKNOWN';
+        window.QuickJiraOperations?.markUnknown?.();
         throw unknown;
       }
       throw error;
@@ -1002,7 +1008,7 @@ async function api(path, options = {}) {
     if(!response.headers.get('content-type')?.includes('application/x-ndjson'))releaseBusy.update?.({percent:90});
     let decoded;
     try { decoded = await consumeApiResponse(response, event=>{releaseBusy.update?.({percent:event.percent,detail:event.phase});onProgress?.(event);}); }
-    catch(error) { if(method==='GET'&&error.code==='RESULT_UNKNOWN'){error.message='Kết nối gián đoạn khi tải dữ liệu. Vui lòng tải lại.';error.code='READ_INTERRUPTED';}throw error; }
+    catch(error) { if((method==='GET'||preparing)&&error.code==='RESULT_UNKNOWN'){error.message='Kết nối gián đoạn khi tải dữ liệu. Vui lòng tải lại.';error.code='READ_INTERRUPTED';}else if(worklogTransport&&error.code==='RESULT_UNKNOWN')window.QuickJiraOperations?.markUnknown?.();throw error; }
 
     let data = decoded.data;
     const resultStatus = decoded.status;
@@ -1026,6 +1032,7 @@ async function api(path, options = {}) {
       error.jiraUrl = data?.jiraUrl || '';
       error.retryAfterSeconds = Number(data?.retryAfterSeconds || response.headers.get('retry-after') || 0) || 0;
       error.status = resultStatus;
+      if(worklogTransport&&!preparing&&error.details?.resultUnknown)window.QuickJiraOperations?.markUnknown?.();
       throw error;
     }
     let debugPerformance = false;
@@ -2024,7 +2031,7 @@ async function consumeApiResponse(response, onProgress) {
 
 function startLogProgress(mode, count = 1) {
   clearInterval(state.logProgressTimer); clearTimeout(state.logProgressHideTimer);
-  state.logProgress = { mode, count, started: Date.now(), percent: 0, phase: 'Đang gửi yêu cầu…', active: true };
+  state.logProgress = { mode, count, started: Date.now(), percent: 0, phase: 'Đang chuẩn bị; chưa ghi dữ liệu lên Jira', active: true, commitLocked: false };
   const panel = $('logProgressPanel'), dialog = $('logProgressDialog');
   clearUiAnimation(panel);
   panel.classList.remove('hidden', 'is-error', 'is-complete');
@@ -2055,8 +2062,9 @@ function closeLogProgress() {
 function updateLogProgress(event) {
   const progress = state.logProgress;
   if (!progress?.active) return;
-  progress.percent = Math.max(progress.percent, Math.min(99, Math.round(Number(event.percent) || 0)));
+  progress.percent = Math.max(progress.percent, Math.min(progress.commitLocked ? 99 : 79, Math.round(Number(event.percent) || 0)));
   progress.phase = String(event.phase || progress.phase);
+  window.QuickJiraOperations?.sync();
   paintLogProgress();
 }
 
@@ -2072,12 +2080,17 @@ function paintLogProgress() {
 
 }
 
+function finishWorklogResult(data) {
+  const warnings=data.commitConfirmed ? [data.transition,...(data.transitions||[])].filter(x=>x&&x.ok===false) : [];
+  if(warnings.length)finishLogProgress(false,{code:'TRANSITION_INCOMPLETE',message:'Worklog đã lưu trên Jira, nhưng '+warnings.length+' task chưa cập nhật trạng thái. Không log lại phần giờ đã lưu.'});
+  else finishLogProgress(true);
+}
 function finishLogProgress(success, error) {
   const progress = state.logProgress;
   if (!progress) return;
   clearInterval(state.logProgressTimer);
   progress.active = false;window.QuickJiraOperations?.sync();
-  progress.phase = success ? 'Đã nhận kết quả hoàn tất từ Jira' : error?.code === 'RESULT_UNKNOWN' ? 'Chưa xác định kết quả; hãy kiểm tra lịch sử trước khi gửi lại' : `Chưa hoàn tất: ${error?.message || 'Có lỗi xảy ra'}`;
+  progress.phase = success ? 'Đã nhận kết quả hoàn tất từ Jira' : error?.code === 'OPERATION_CANCELLED' && !progress.commitLocked ? 'Đã ngưng; chưa ghi dữ liệu lên Jira' : error?.code === 'RESULT_UNKNOWN' ? 'Chưa xác định kết quả; hãy kiểm tra lịch sử trước khi gửi lại' : `Chưa hoàn tất: ${error?.message || 'Có lỗi xảy ra'}`;
   if (success) {
     progress.percent = 100;
   } else progress.percent = Math.min(99,progress.percent);
@@ -3329,7 +3342,7 @@ async function submitBulkWorklog(event) {
       onProgress: updateLogProgress
     });
     if (items.some(item => item.overtime && !(data.items || []).some(saved => saved.key === item.key && saved.overtime === true && saved.overtimeVerified === true))) throw new Error('Chưa xác nhận Overtime cho tất cả task. Hãy tải lại lịch/Jira trước khi log lại.');
-    finishLogProgress(true);
+    finishWorklogResult(data);
     for (const item of data.items || []) {
       addRecentIssue({ key: item.key, project: item.project, summary: item.summary });
     }
@@ -3793,7 +3806,7 @@ $('worklogForm').addEventListener('submit', async event => {
     const data = await api('/api?action=worklog', { method: 'POST', body: JSON.stringify({ ...payload, requestId }), requestId, onProgress: updateLogProgress });
     if (calendarSubmission && (data.exactStart !== true || !data.segments?.length || data.segments[0].start !== payload.startTime || data.segments.reduce((n,s)=>n+s.minutes,0)!==parseTimeSpentClient(payload.timeSpent))) throw new Error('Chưa xác nhận worklog đúng giờ đã chọn. Hãy tải lại lịch/Jira trước khi log lại.');
     if (payload.overtime && (data.overtime !== true || data.overtimeVerified !== true)) throw new Error('Chưa xác nhận Overtime trên Jira. Hãy tải lại lịch/Jira trước khi log lại.');
-    finishLogProgress(true);
+    finishWorklogResult(data);
 
     state.prefs.lastProject = payload.project;
     state.prefs.lastTimeSpent = payload.timeSpent;

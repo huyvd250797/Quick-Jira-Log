@@ -9,7 +9,7 @@ window.QuickJiraProgress=(()=>{
  const actual=Number(meter.getAttribute('aria-valuenow'))||0;
  const active=id==='logProgressMeter' ? (typeof state!=='undefined'&&state.logProgress?.active) : id==='appUpdateMeter' ? document.getElementById('appUpdateBtn')?.disabled : true;
  if(!active&&actual<100){meter.classList.remove('qjl-progress-running');values.delete(meter);continue;}
- const old=values.get(meter);const v=estimate(!old||actual<old.actual?actual:old.visual,actual,dt);values.set(meter,{actual,visual:v});
+ const old=values.get(meter);const v=actual>=100?100:Math.min(id==='logProgressMeter'&&typeof state!=='undefined'&&!state.logProgress?.commitLocked&&actual<100?79:99,estimate(!old||actual<old.actual?actual:old.visual,actual,dt));values.set(meter,{actual,visual:v});
  meter.classList.toggle('qjl-progress-running',actual<100);meter.dataset.estimated=actual<100?'true':'false';
  const bar=meter.firstElementChild;if(bar)bar.style.width=v+'%';const text=document.getElementById(label);if(text)text.textContent=Math.floor(v)+'%';
  meter.setAttribute('aria-valuetext',actual>=100?'Hoàn tất':`Đang xử lý · khoảng ${Math.floor(v)}%`);
