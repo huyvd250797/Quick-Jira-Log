@@ -5,6 +5,7 @@ window.QuickJiraGentleScenes = (() => {
   const original = window.QuickJiraSeasonalScenes;
   const themes = window.QuickJiraDashboardSeasonal.gentle;
   const root = document.documentElement;
+  const assetRevision = '?v=1.50.10';
   const slots = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const supported = id => themes.includes(id);
@@ -35,7 +36,7 @@ window.QuickJiraGentleScenes = (() => {
     }
     if (slot.active) return;
     slot.active = true;
-    if (!video.hasAttribute('src')) video.src = slot.path + '.mp4';
+    if (!video.hasAttribute('src')) video.src = slot.path + '.mp4' + assetRevision;
     video.hidden = false;
     video.play().catch(() => {
       if (slot.video === video && video.paused) poster.hidden = false;
@@ -66,7 +67,7 @@ window.QuickJiraGentleScenes = (() => {
     slot.path = '/seasonal-motion/gentle/' + id;
     const poster = slot.poster = document.createElement('img');
     poster.alt = '';
-    poster.src = slot.path + '.webp';
+    poster.src = slot.path + '.webp' + assetRevision;
     const video = slot.video = document.createElement('video');
     video.loop = video.muted = video.defaultMuted = video.playsInline = true;
     video.disablePictureInPicture = true;

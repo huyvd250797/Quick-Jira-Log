@@ -1,3 +1,34 @@
+# Quick Jira Log V1.50.10 — High Resolution Seasonal Motion
+
+## Nội dung bản phát hành
+
+Phục dựng ảnh của cả chín chủ đề theo bố cục và màu sắc đã duyệt. Nguồn chi tiết mới rộng hơn 2100 px (khoảng 2122 × 741 px). Ảnh WebP dự phòng và video trong ứng dụng đều có độ phân giải 1536 × 536 px, thay cho 488 × 170 px ở V1.50.9. Các chi tiết nhỏ được tái tạo khi phục dựng ảnh.
+
+Dùng bộ ảnh và video mới cho cả Light Mode và Dark Mode ở dashboard, phần xem thử và màn khởi động. Giữ nguyên cách phối màu giao diện, vị trí banner, nút và thẻ. Giáng sinh tiếp tục dùng hai ảnh HD riêng của V1.50.8.
+
+- Sinh nhật, Halloween, Tết Dương lịch, Tết Nguyên Tiêu, Vu Lan và Ngày Lập trình viên dùng vòng lặp 12 giây, 720 khung hình.
+- Trung thu, Thất Tịch và Giao thừa dùng vòng lặp 16 giây, 960 khung hình.
+- Toàn bộ video H.264 im lặng ở 60 fps. Chuyển động được dựng lại trực tiếp ở độ phân giải đầu ra theo nhịp và loại hiệu ứng đã duyệt. Không phóng lớn video 488 px cũ.
+- Đổi sáng/tối tiếp tục dùng cùng video đang phát. Giữ tùy chọn ánh sao, tắt chuyển động và Giảm chuyển động. Video chỉ tải khi cần hiển thị và tạm dừng khi mở popup hoặc ẩn tab.
+- Tài nguyên có mã phiên bản mới để tải đúng bản HD. Ảnh dự phòng được cache cho PWA, video vẫn dùng cơ chế tải/range của trình duyệt.
+
+## Cập nhật từ V1.50.9
+
+Đồng bộ toàn bộ thư mục Quick-Jira-Log vào repository hiện có, giữ biến môi trường và cấu hình Vercel. Không cần chạy migration mới. Chờ deploy hoàn tất, chọn Cập nhật trong ứng dụng và kiểm tra nhãn V1.50.10.
+
+Bật một trong chín chủ đề qua Cài đặt → Cấu hình giao diện → Xem trước. Kiểm tra cả chế độ sáng/tối và bật/tắt chuyển động. Nếu đã tắt hiệu ứng trước đó, bật hiệu ứng chung và hiệu ứng riêng của chủ đề. Thiết bị Giảm chuyển động dùng ảnh HD tĩnh.
+
+## Dựng lại media khi phát triển
+
+Media hoàn chỉnh được đóng gói sẵn, Vercel không cần FFmpeg hoặc C++. Thư mục scripts/seasonal-masters chứa chín ảnh nguồn phục dựng ở độ phân giải gốc. scripts/seasonal-hd-render.cpp lưu bộ dựng hiệu ứng. scripts/rebuild-seasonal-hd.sh là công cụ phát triển tùy chọn, chạy trên máy có Bash, trình biên dịch C++17 và FFmpeg.
+
+Thư mục seasonal-motion/gentle có artwork-manifest.json ghi độ phân giải, fps, thời lượng, số khung hình và SHA-256 video của bản phát hành. Nếu tự dựng lại video, cập nhật manifest theo tệp thực tế.
+
+## Kiểm tra và giới hạn
+
+Chạy npm test cho các luồng cũ. Kiểm tra media bằng FFprobe, giải mã các khung hình và kiểm tra trình duyệt qua tests/browser/gentle.cjs với Playwright. Chất lượng chuyển động thực tế phụ thuộc trình duyệt, khả năng giải mã và chế độ tiết kiệm pin. Chưa kiểm tra trên iPhone/Safari thật.
+
+
 # Quick Jira Log V1.50.9 — Unified Seasonal Motion
 
 Áp dụng bộ ảnh và chuyển động mới của chín chủ đề cho cả Light Mode và Dark Mode. Nền, thẻ, chữ, viền và nút tiếp tục dùng bảng màu sáng/tối của từng chủ đề. Giữ nhịp chuyển động nhẹ 12 hoặc 16 giây, video 60 fps và tùy chọn ánh sao.

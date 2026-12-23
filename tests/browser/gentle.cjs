@@ -54,7 +54,7 @@ async function start() {
     args: ['--no-sandbox', '--disable-dev-shm-usage']});
   try {
     for (const viewport of [{width: 1440, height: 900}, {width: 390, height: 844}]) {
-      const context = await browser.newContext({viewport, serviceWorkers: 'block'});
+      const context = await browser.newContext({viewport, deviceScaleFactor: viewport.width===390?3:2, serviceWorkers: 'block'});
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message) && console.error(error.message));
@@ -104,7 +104,7 @@ async function start() {
           await page.waitForFunction(({id,mode})=>{
             let h=document.querySelector('#seasonalHomeScene');
             if(id==='christmas')return h.querySelector('.collection-backdrop-'+mode)?.naturalWidth>1500;
-            return h.classList.contains('gentle-banner') && h.querySelector('video')?.currentTime>.04;
+            return h.classList.contains('gentle-banner') && h.querySelector('video')?.videoWidth===1536 && h.querySelector('video')?.videoHeight===536 && h.querySelector('video')?.currentTime>.04;
           },{id,mode});
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&!document.documentElement.hasAttribute('data-dashboard-night')));
           await page.waitForTimeout(350);

@@ -1,0 +1,153 @@
+{
+  "version": "1.50.10",
+  "displayModes": [
+    "light",
+    "dark"
+  ],
+  "entries": [
+    {
+      "theme": "birthday",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "12.000000",
+      "nb_read_frames": "720",
+      "bytes": 1909031,
+      "sha256": "ae3b80817f65a4aefdd605c6c0567f43aed6a0f4b63ecd2423b6fe657a94e996",
+      "uniqueFrames": 720,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "509a72b5c35bc7290b79d6b61d65db3471077262111bb5c036730a200347c592"
+    },
+    {
+      "theme": "eve",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "16.000000",
+      "nb_read_frames": "960",
+      "bytes": 3624796,
+      "sha256": "210e65335d0a0bd13a812f6d07a907ca85655a8eb6198629da44e417ad4b71fd",
+      "uniqueFrames": 960,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "50860ad8300c4a7e75922cf5e875f87e8b20f822b113db868b701c09b8b188c1"
+    },
+    {
+      "theme": "halloween",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "12.000000",
+      "nb_read_frames": "720",
+      "bytes": 3288424,
+      "sha256": "dc243a12dc0114df99afd9ebff6209fffc9b64f369f224d8d3dc1f19750c32d7",
+      "uniqueFrames": 720,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "3868f195fd9efbd8953c3cf0d3740862041e0d7e09d832b6ab7a27b34e0c4c2a"
+    },
+    {
+      "theme": "lantern",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "12.000000",
+      "nb_read_frames": "720",
+      "bytes": 3171104,
+      "sha256": "7a4ff3748a3e99749df18cc3e58374ba0e3179983d3c1da84ecb4678bbb00f03",
+      "uniqueFrames": 720,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "16e74f8e50247de852d3023111650959b3da986f0d963bd9a0cbb747624a9f6a"
+    },
+    {
+      "theme": "moon",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "16.000000",
+      "nb_read_frames": "960",
+      "bytes": 3651513,
+      "sha256": "3a8e85ace88b858f982706a8ea4c28ce066fe1536828a64b9dd7a0ddd63cf204",
+      "uniqueFrames": 960,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "cd7fd9bbfea046f779a4c938701dcad9b95bcf07e94f01debb4aa3f292d47031"
+    },
+    {
+      "theme": "newyear",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "12.000000",
+      "nb_read_frames": "720",
+      "bytes": 3945832,
+      "sha256": "777821cf623b17c1135a447b97e226f3a043bd978ed167f5d5408cb312e7e345",
+      "uniqueFrames": 720,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "922e9ae60a3ffe3c856f802a74d943fbd76e255358313a9200ec12e5027fe839"
+    },
+    {
+      "theme": "programmer",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "12.000000",
+      "nb_read_frames": "720",
+      "bytes": 2061777,
+      "sha256": "291c3cc8a983cdbf51b6eafdf197eb459b6f99e3bb3681059035e7980e261a74",
+      "uniqueFrames": 720,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "4c7966a224ed7aee664b539dc1f58583963d4c894b575967f57eaae05da0ccb9"
+    },
+    {
+      "theme": "qixi",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "16.000000",
+      "nb_read_frames": "960",
+      "bytes": 2932562,
+      "sha256": "a9a4c86370dfbf914bc71fb9225ca59a9e52784976d139d7933e81a38ca1dc90",
+      "uniqueFrames": 960,
+      "nativeArtwork": {
+        "width": 2124,
+        "height": 740
+      },
+      "posterSha256": "877867b0bcfebc34b19dfdb8889f30d6f0e83d9f285d104a6add8e4758c44767"
+    },
+    {
+      "theme": "vulan",
+      "width": 1536,
+      "height": 536,
+      "avg_frame_rate": "60/1",
+      "duration": "12.000000",
+      "nb_read_frames": "720",
+      "bytes": 3481167,
+      "sha256": "8d8baf7d28786461844db1eccea289dde7dc01c5432aa0e01fc366de764cb732",
+      "uniqueFrames": 720,
+      "nativeArtwork": {
+        "width": 2122,
+        "height": 741
+      },
+      "posterSha256": "7333a3fdc1e773bf0a69c9a534517d97436c7858bfba97093ff4943b428a724e"
+    }
+  ]
+}

@@ -1,3 +1,12 @@
+# V1.50.10 — High Resolution Seasonal Motion
+
+- Nguồn V1.50.9. Giữ nguyên toàn bộ CSS bố cục, API/handlers và hai ảnh Giáng sinh HD. Chín nguồn nghệ thuật được phục dựng theo mẫu cũ ở kích thước hơn 2100 px chiều ngang, không phải phóng lớn video cũ. Chi tiết nét vẽ được tái tạo.
+- Chín ảnh tĩnh và chín video đầu ra đều 1536 × 536 px. FFprobe xác nhận 60/1 fps, 6 × 720 khung hình/12 giây và 3 × 960 khung hình/16 giây. Giải mã toàn bộ, kiểm tra mỗi khung hình có nội dung khác nhau, không lặp khung để tăng fps. Manifest ghi kích thước, thời lượng, SHA-256 và số khung hình riêng biệt.
+- npm test đạt 103 chương trình. Sau khi điều chỉnh cache, chạy thêm tests/run-tests.js, tests/seasonal-ui-tests.js và tests/seasonal-hd-cache-tests.cjs. Bản thử offline xác nhận ảnh có đúng mã phiên bản được lấy từ cache, video giữ cơ chế range gốc.
+- Chromium 138 headless với API giả lập. Kiểm tra chín chủ đề và Giáng sinh ở 1440 × 900 DPR 2 và 390 × 844 DPR 3. Bốn lượt sáng → tối → sáng → tối. Video thực tế tải ở 1536 × 536 và tiếp tục dùng cùng phần tử khi chuyển chế độ. Kiểm tra không tràn ngang và màu thẻ tối.
+- Thử tạm dừng Trung thu khi mở popup, phát tiếp khi đóng, bật/tắt Giảm chuyển động. Mẫu 2 giây headless ở PC đo khoảng 60 fps, không ghi nhận rơi khung; mẫu mobile mô phỏng đo khoảng 59 fps, rơi 2 khung trong 2 giây. Đây không phải kết quả đo trên điện thoại thật.
+- Chưa kiểm tra iPhone/Safari thật và chưa kết nối Jira production. Source chưa push hoặc deploy.
+
 # V1.50.9 — Unified Seasonal Motion
 
 - Nền nguồn V1.50.8. Cập nhật bộ điều phối để cả hai chế độ dùng chín bộ video/ảnh dự phòng mới. Không thay API, schema, lịch thông báo hoặc tài sản Giáng sinh.
