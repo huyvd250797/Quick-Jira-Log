@@ -1,9 +1,10 @@
-# Xác minh V1.50.16
+# Xác minh V1.50.17
 
 - npm test hồi quy ứng dụng.
-- summary-quality-tests.cjs phân biệt thiếu giờ, giới hạn Jira, metadata và OT chưa biết, giữ tổng và giờ chưa xác định.
-- Browser summary-year.cjs ở 1440, 390, 320 px. OT-only vẫn hiện tổng 46h30m, giờ thường không tự cộng, cảnh báo rõ.
-- Chỉ một tháng lỗi bị chặn tổng. Retry chỉ tạo đúng 1 request cho tháng đó, giữ 11 tháng thành công. Sau retry, tổng không nhân đôi.
-- Khi mọi request lỗi, báo từng khoảng và không hiện tổng. Thành công/partial, năm nhuận, đổi năm, tháng, dự án và chi tiết giữ hành vi.
-- Kiểm tra screenshot bố cục PC/mobile. Không đo bằng Jira production hoặc iPhone thật.
-- Không có migration, media không đổi, ZIP CRC kiểm tra.
+- summary-resume-tests.cjs đọc 3.500 task từ 2.105 task chính và 1.500 task bổ sung có giao nhau. Không cắt ở trần cũ; loại trùng. Lỗi tại task thứ tư giữ ba task đầu, lần tiếp theo không đọc lại discovery hoặc ba task đã xong.
+- Kiểm tra chia tháng thành các khoảng <=7 ngày sau timeout giả lập, khoảng con liên tục phủ đủ tháng và không đọc lại phần hoàn tất.
+- Task có 1.001 worklog, lỗi ở offset 1.000: retry chỉ đọc offset đó, giữ đúng tổng 1.001 giây.
+- Từ chối trang lặp và phiên đã ngưng/đổi. Tổng thay đổi không được xem là đủ dữ liệu.
+- summary-page-tests.cjs gọi HTTP qua API app với Jira giả lập. Quyền/session/đầu vào, ngày giờ/seconds, các phase, timesheet không hỗ trợ không gọi ngay fallback, timesheet timeout chỉ 1 upstream attempt và trả 504 riêng. Deadline thực abort trước timeout đơn lẻ.
+- Chromium 1440, 390 và 320 px. Tổng năm, hai biên/năm nhuận, filter/detail, OT warning, giữ các tháng đã xong, retry chỉ trong tháng lỗi, adaptive split sau 504 giữ tổng đúng.
+- API khác và luồng ghi logwork giữ nguyên. Media/migrations không đổi. Không đo tốc độ production hoặc iPhone thật.
