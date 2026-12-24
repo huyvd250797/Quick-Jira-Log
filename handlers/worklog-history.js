@@ -179,7 +179,8 @@ module.exports = async function handler(req, res) {
     if (metadata.fatal) throw metadata.fatal;
     if (!metadata.ok) sourceDetails.metadataError = metadata.error;
     const issueMap = new Map((metadata.issues || []).map(issue => [String(issue?.key || '').toUpperCase(), issue]));
-    if (keys.some(key => !issueMap.has(key.toUpperCase()))) sourceDetails.metadataError ||= 'Một số task chưa có thông tin phân loại.';
+    sourceDetails.metadataMissingKeys=keys.filter(key=>!issueMap.has(key.toUpperCase()));
+    if (sourceDetails.metadataMissingKeys.length) sourceDetails.metadataError ||= 'Một số task chưa có thông tin phân loại.';
     const items = [];
     const seen = new Set();
 

@@ -1,9 +1,9 @@
-# Xác minh V1.50.15
+# Xác minh V1.50.16
 
-- npm test cho hồi quy ứng dụng.
-- Chromium 1440, 390 và 320 px. Giữ phản hồi tháng chậm, xác nhận không lộ số liệu trước khi tải hết. Thanh đo có aria-valuenow 1–99 trong lúc tải.
-- Thành công đầy đủ mới hiện tổng, tiến độ 100% và tự ẩn.
-- Partial và lỗi không hiển thị tổng, không báo 100%, tải lại khôi phục được.
-- Tổng năm, bộ lọc dự án, chi tiết, năm trước/sau/hiện tại, biên năm và năm nhuận. Quay lại tháng vẫn đúng tổng.
-- Giữ trình đọc nhanh, API/migrations/media byte giống V1.50.14.
-Không đo với Jira production hoặc iPhone thật, chưa push/deploy.
+- npm test hồi quy ứng dụng.
+- summary-quality-tests.cjs phân biệt thiếu giờ, giới hạn Jira, metadata và OT chưa biết, giữ tổng và giờ chưa xác định.
+- Browser summary-year.cjs ở 1440, 390, 320 px. OT-only vẫn hiện tổng 46h30m, giờ thường không tự cộng, cảnh báo rõ.
+- Chỉ một tháng lỗi bị chặn tổng. Retry chỉ tạo đúng 1 request cho tháng đó, giữ 11 tháng thành công. Sau retry, tổng không nhân đôi.
+- Khi mọi request lỗi, báo từng khoảng và không hiện tổng. Thành công/partial, năm nhuận, đổi năm, tháng, dự án và chi tiết giữ hành vi.
+- Kiểm tra screenshot bố cục PC/mobile. Không đo bằng Jira production hoặc iPhone thật.
+- Không có migration, media không đổi, ZIP CRC kiểm tra.

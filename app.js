@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.15';
+const APP_VERSION = '1.50.16';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1452,54 +1452,78 @@ function summaryDuration(seconds) {
 
 function summaryDateLabel(date) { return date.split('-').reverse().join('/'); }
 
-async function loadSummary({ force = false } = {}) {
+async function loadSummary({ force = false, retryFailed = false } = {}) {
   if (!state.user) return;
-  const summary = state.summary, sequence = ++summary.seq, user = state.user;
-  const range = summaryRange();
+  const summary=state.summary,sequence=++summary.seq,user=state.user,range=summaryRange();
   const retainDetail=$('summaryDetail').open&&summary.loaded;
-  summary.loading = true; if(!retainDetail){summary.loaded=false;summary.items=[];} summary.error = ''; summary.partial = false; summary.typeNotice = '';
+  const annual=summary.mode==='year',parts=annual?QuickJiraSummary.monthChunks(range):QuickJiraSummary.chunks(range);
+  const scope=[summary.mode,range.start,range.end,state.historyRevision].join('|');
+  let attempt=summary.readAttempt;
+  if(!retryFailed||!attempt||attempt.owner!==user||attempt.scope!==scope)attempt={owner:user,scope,pages:new Map()};
+  summary.readAttempt=attempt;
+  const pending=parts.filter(part=>{const page=attempt.pages.get(part.start);return !page||page.error||QuickJiraSummary.pageQuality(page.data).retry;});
+  summary.loading=true;if(!retainDetail){summary.loaded=false;summary.items=[];}
+  summary.error='';summary.partial=false;summary.qualityIssues=[];
+  summary.parts=parts.length;summary.completed=parts.length-pending.length;summary.progress=0;
   $('summaryDetailStatus').textContent=retainDetail?'Đang cập nhật dữ liệu từ Jira…':'';
-  const annual = summary.mode === 'year';
-  const parts = annual ? QuickJiraSummary.monthChunks(range) : QuickJiraSummary.chunks(range), collected = [];
-  summary.completed=0;summary.parts=parts.length;summary.progress=0;
   renderSummary();
-  let cursor = 0, completed = 0;
-  try {
+  let cursor=0;
+  try{
     await window.QuickJiraCompanyCalendar?.ensureReady();
-    await Promise.all(Array.from({ length: Math.min(2, parts.length) }, async () => {
-      while (cursor < parts.length) {
-        if (sequence !== summary.seq || user !== state.user) return;
-        const part = parts[cursor++];
-        const data = await fetchHistoryRange(part, '', force, annual ? 'fast' : true);
-        if (sequence !== summary.seq || user !== state.user) return;
-        collected.push(...(data.items || []));
-        summary.partial ||= historyIsPartial(data);
-        if (data.sourceDetails?.subtaskTypeField?.ok === false) summary.typeNotice = data.sourceDetails.subtaskTypeField.message;
-        else if (data.sourceDetails?.subtaskTypeUnavailable && !summary.typeNotice) summary.typeNotice = 'Một số worklog chưa đọc được Sub-task Type; được giữ trong nhóm Chưa xác định.';
-        completed += 1;
-        summary.completed=completed;
-        summary.progress=Math.min(99,Math.round(completed/parts.length*100));
-        renderSummary();
+    await Promise.all(Array.from({length:Math.min(2,pending.length)},async()=>{
+      while(cursor<pending.length){
+        if(sequence!==summary.seq||user!==state.user)return;
+        const part=pending[cursor++];
+        try{
+          const data=await fetchHistoryRange(part,'',force||retryFailed,annual?'fast':true);
+          if(sequence!==summary.seq||user!==state.user)return;
+          attempt.pages.set(part.start,{part,data});
+        }catch(error){
+          if(sequence!==summary.seq||user!==state.user)return;
+          if(error.status===401)throw error;
+          attempt.pages.set(part.start,{part,error:error.message||'Không đọc được dữ liệu Jira.'});
+        }
+        summary.completed++;summary.progress=Math.min(99,Math.round(summary.completed/parts.length*100));renderSummary();
       }
     }));
-    if (sequence !== summary.seq || user !== state.user) return;
-    summary.items = QuickJiraSummary.uniqueItems(collected, range);
-    summary.loaded = !summary.partial;
-    summary.progress=summary.partial?99:100;
-    summary.updated = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }).format(new Date());
-  } catch (error) {
-    if (sequence !== summary.seq || user !== state.user) return;
-    // Invalidate concurrent workers. No incomplete subset is shown as a complete result.
-    summary.seq += 1;
-    summary.error = error.message || 'Không tải được tổng hợp.';
-  } finally {
-    if (user === state.user && (sequence === summary.seq || summary.error)) {
-      summary.loading = false;
-      renderSummary();
+    if(sequence!==summary.seq||user!==state.user)return;
+    const collected=[];
+    for(const part of parts){
+      const page=attempt.pages.get(part.start);
+      if(!page||page.error){summary.qualityIssues.push({kind:'request',blocking:true,part,message:page?.error||'Chưa nhận được dữ liệu.'});continue;}
+      collected.push(...(page.data.items||[]));
+      summary.qualityIssues.push(...QuickJiraSummary.pageQuality(page.data).issues.map(issue=>({...issue,part})));
+    }
+    summary.partial=summary.qualityIssues.some(x=>x.blocking);
+    summary.typeNotice=summary.qualityIssues.some(x=>['metadata','type'].includes(x.kind))?'Một số task chưa đọc được thông tin phân loại, giữ trong nhóm Chưa xác định.':'';
+    summary.items=QuickJiraSummary.uniqueItems(collected,range);
+    summary.loaded=!summary.partial;summary.progress=summary.partial?99:100;
+    summary.updated=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'}).format(new Date());
+  }catch(error){
+    if(sequence!==summary.seq||user!==state.user)return;
+    summary.seq++;summary.error=error.message||'Không tải được tổng hợp.';
+  }finally{
+    if(user===state.user&&(sequence===summary.seq||(sequence+1===summary.seq&&summary.error))){
+      summary.loading=false;renderSummary();
     }
   }
 }
-
+function renderSummaryProblems(){
+  const summary=state.summary,issues=summary.qualityIssues||[],box=$('summaryProblems');
+  box.hidden=summary.loading||!issues.length;
+  if(box.hidden)return;
+  const label=issue=>({
+    request:'Không đọc được khoảng ngày này từ Jira. '+(issue.message||''),
+    worklogs:'Không đọc được worklog của '+issue.count+' task'+(issue.keys?.length?' ('+issue.keys.slice(0,8).join(', ')+(issue.keys.length>8?'…':'')+')':'')+'. Chưa xác định được số giờ thiếu.',
+    limit:'Jira giới hạn kết quả tìm kiếm. Chưa xác định được số task/worklog bị thiếu.',
+    metadata:'Chưa đọc đủ thông tin phân loại'+(issue.count?' của '+issue.count+' task':'')+'. Tổng giờ vẫn được giữ.',
+    type:'Có '+issue.count+' worklog chưa xác định Sub-task Type. Tổng giờ vẫn được giữ.',
+    overtime:'Có '+issue.count+' worklog chưa xác minh Overtime. Giữ trong phần Chưa xác định OT.'
+  })[issue.kind];
+  $('summaryProblemList').innerHTML=issues.map(issue=>'<li><strong>'+escapeHtml(summaryDateLabel(issue.part.start)+' – '+summaryDateLabel(issue.part.end))+'</strong><span>'+escapeHtml(label(issue))+'</span></li>').join('');
+  $('summaryProblemTitle').textContent=summary.partial?'Chưa tải đủ worklog để tính tổng':'Đã tải giờ, còn thông tin chưa xác minh';
+  $('summaryRetryPartsBtn').textContent='Tải lại phần gặp lỗi';
+}
 let summaryLoadingTimer;
 function renderSummaryLoading() {
   clearTimeout(summaryLoadingTimer);
@@ -1511,8 +1535,8 @@ function renderSummaryLoading() {
   meter.setAttribute('aria-valuenow',String(value));
   $('summaryLoadingBar').style.width=value+'%';
   $('summaryLoadingPercent').textContent=value+'%';
-  $('summaryLoadingTitle').textContent=complete?'Đã tổng hợp đầy đủ':s.completed===s.parts?'Đang kiểm tra và tổng hợp kết quả…':'Đang tổng hợp từ Jira…';
-  $('summaryLoadingNote').textContent=complete?'Kết quả đã sẵn sàng.':(s.mode==='year'?('Đã tải '+s.completed+'/'+s.parts+' tháng'):('Đã tải '+s.completed+'/'+s.parts+' phần'))+' · Kết quả sẽ hiển thị khi tải đầy đủ.';
+  $('summaryLoadingTitle').textContent=complete?'Đã tải đầy đủ worklog':s.completed===s.parts?'Đang kiểm tra và tổng hợp kết quả…':'Đang tổng hợp từ Jira…';
+  $('summaryLoadingNote').textContent=complete?(s.qualityIssues?.length?'Có thông tin chưa xác minh, xem lưu ý bên dưới.':'Kết quả đã sẵn sàng.'):(s.mode==='year'?('Đã tải '+s.completed+'/'+s.parts+' tháng'):('Đã tải '+s.completed+'/'+s.parts+' phần'))+' · Kết quả sẽ hiển thị khi tải đầy đủ.';
   box.classList.toggle('is-complete',complete);
   if(complete){const seq=s.seq;summaryLoadingTimer=setTimeout(()=>{if(seq===state.summary.seq&&!state.summary.loading){box.hidden=true;state.summary.progress=null;}},900);}
 }
@@ -1520,6 +1544,7 @@ function renderSummaryLoading() {
 function renderSummary() {
   const summary = state.summary, range = summaryRange();
   renderSummaryLoading();
+  renderSummaryProblems();
   $('summaryDate').value = summary.date;
   $('summaryWeekBtn').setAttribute('aria-pressed', String(summary.mode === 'week'));
   $('summaryMonthBtn').setAttribute('aria-pressed', String(summary.mode === 'month'));
@@ -1535,7 +1560,7 @@ function renderSummary() {
   if (summary.loading) { status.textContent = ''; return; }
   if(!summary.loading)$('summaryDetailStatus').textContent=summary.error||summary.partial?'Chưa cập nhật đầy đủ. Đang hiển thị chi tiết của lần tải trước.':'';
   if (summary.error) { status.textContent = `Lỗi tải · ${summary.error} Bấm ↻ để thử lại.`; return; }
-  if (summary.partial) { status.textContent = 'Chưa tải đủ dữ liệu từ Jira. Bấm ↻ để thử lại. Kết quả chưa được hiển thị để tránh nhầm với tổng đầy đủ.'; return; }
+  if (summary.partial) { status.textContent = 'Chưa tải đủ worklog từ Jira. Xem nguyên nhân bên dưới và bấm Tải lại phần gặp lỗi.'; return; }
   if (!summary.loaded) { status.textContent = ''; return; }
   const all = QuickJiraSummary.aggregate(summary.items, range, '', vietnamToday());
   if (summary.project && !all.availableProjects.includes(summary.project)) summary.project = '';
@@ -1552,9 +1577,9 @@ function renderSummary() {
   $('summaryOvertime').textContent = unclassified ? (data.overtime ? `≥ ${fmt(data.overtime)}` : '—') : fmt(data.overtime);
   $('summaryTotal').textContent = fmt(data.total);
   $('summaryRegularHint').textContent = summary.project ? summary.project : 'Tất cả dự án';
-  $('summaryTotalHint').textContent = unclassified ? 'Gồm giờ chưa xác nhận OT' : 'Giờ thường + Overtime';
+  $('summaryTotalHint').textContent = unclassified ? 'Gồm phần Chưa xác định OT' : 'Giờ thường + Overtime';
   $('summaryUnknown').classList.toggle('hidden', !unclassified);
-  $('summaryUnknown').textContent = unclassified ? `${fmt(data.unknown)} chưa xác nhận được Overtime trên Jira. Giờ thường và OT mới tính phần đã xác nhận; tổng giờ vẫn bao gồm phần này.` : '';
+  $('summaryUnknown').textContent = unclassified ? `${fmt(data.unknown)} Chưa xác định OT. Chỉ cộng vào tổng giờ, không tự quy thành giờ thường hoặc Overtime.` : '';
   $('summaryGoalText').textContent = `${fmt(all.credited)} / ${fmt(all.target)} · ${Math.floor(all.percent)}%`;
   $('summaryGoalBar').style.width = `${all.percent}%`;
   $('summaryGoalMeter').setAttribute('aria-valuenow', String(Math.floor(all.percent)));
@@ -1636,6 +1661,7 @@ function changeSummaryPeriod(mode, delta) {
 }
 
 $('summaryRefreshBtn').addEventListener('click', () => { void loadSummary({ force: true }); });
+$('summaryRetryPartsBtn').addEventListener('click',()=>{void loadSummary({retryFailed:true});});
 $('summaryWeekBtn').addEventListener('click', () => changeSummaryPeriod('week'));
 $('summaryMonthBtn').addEventListener('click', () => changeSummaryPeriod('month'));
 $('summaryYearBtn').addEventListener('click', () => changeSummaryPeriod('year'));

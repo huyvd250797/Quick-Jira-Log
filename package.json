@@ -1,6 +1,6 @@
 {
   "name": "quick-jira-log",
-  "version": "1.50.15",
+  "version": "1.50.16",
   "private": true,
   "engines": {
     "node": "24.x"
@@ -89,7 +89,8 @@
     "test:logwork-boundary": "node tests/worklog-boundary-api-tests.cjs && node tests/worklog-boundary-ui-tests.cjs && node tests/worklog-boundary-batch-tests.cjs",
     "test:logwork-boundary:browser": "node tests/browser/worklog-boundary.cjs",
     "test:summary:year": "node tests/summary-year-tests.cjs && node tests/browser/summary-year.cjs",
-    "test:summary:fast": "node tests/summary-fast-tests.cjs && node tests/stats-timesheet-tests.cjs && node tests/browser/summary-year.cjs"
+    "test:summary:fast": "node tests/summary-fast-tests.cjs && node tests/stats-timesheet-tests.cjs && node tests/browser/summary-year.cjs",
+    "test:summary:quality": "node tests/summary-quality-tests.cjs && node tests/browser/summary-year.cjs"
   },
   "dependencies": {
     "web-push": "3.6.7"

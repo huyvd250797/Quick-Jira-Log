@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),S=require('../lib/worklog-summary');
+const base={items:[{overtimeKnown:true,overtime:false}],skipped:[],sourceDetails:{}};
+assert(!S.pageQuality(base).retry);
+const unknown=S.pageQuality({...base,items:[{overtimeKnown:false}],sourceDetails:{overtimeUnavailable:1}});
+assert(!unknown.blocking);assert(unknown.retry);assert.equal(unknown.issues[0].count,1);
+assert(S.pageQuality({...base,skipped:[{key:'TEST-1'}]}).blocking);
+assert(S.pageQuality({...base,truncated:true}).blocking);
+const missing=S.pageQuality({...base,sourceDetails:{metadataError:'Missing',metadataMissingKeys:['TEST-1']}});
+assert(!missing.blocking);assert(missing.retry);assert.equal(missing.issues[0].count,1);
+const items=[{id:'1',key:'TEST-1',date:'2026-01-01',minutes:60,overtimeKnown:false}];
+const a=S.aggregate(items,{start:'2026-01-01',end:'2026-01-01'});assert.equal(a.total,3600);assert.equal(a.regular,0);assert.equal(a.overtime,0);assert.equal(a.unknown,3600);
+console.log('Quality distinguishes missing hours from OT/type metadata, preserves exact unclassified total and retry scope');

@@ -1,3 +1,15 @@
+# V1.50.16 — Compact Summary & Targeted Recovery
+
+- Bộ lọc mobile được xếp lại để không chồng Dự án và Hiện tại trên màn hình hẹp.
+- Ba thẻ Tổng hợp nhỏ gọn hơn trên PC và mobile. Số giờ PC tối đa 30px, giảm khoảng đệm và giữ chữ đậm, màu OT riêng.
+- Thiếu worklog/task hoặc Jira cắt kết quả vẫn chặn tổng cuối. Hiện từng khoảng ngày gặp lỗi, các mã task bị ảnh hưởng khi có, và số task/worklog xác định được. Nếu Jira không trả số bị thiếu thì ghi chưa xác định, không suy đoán.
+- Đủ worklog nhưng chưa xác minh OT vẫn hiện tổng giờ. Phần Chưa xác định OT được ghi riêng, không gán thành giờ thường hoặc OT. Thiếu metadata/loại công việc giữ giờ trong nhóm Chưa xác định.
+- Nút Tải lại phần gặp lỗi đọc lại riêng các khoảng ngày có lỗi/thiếu hoặc cần xác minh. Giữ các trang đã hoàn tất trong cùng tài khoản, kỳ, chế độ và revision lịch sử. Chuyển kỳ/tài khoản hoặc log/sửa/xóa làm thay đổi revision thì tạo lượt mới. Nút ↻ vẫn tải mới toàn bộ.
+- Giữ loading % đến khi toàn bộ phần đã xử lý. Chỉ hiện tổng khi đã đủ worklog, cảnh báo riêng nếu phân loại còn chưa xác minh.
+- Không cần chạy migration mới. Biến môi trường không đổi. Cập nhật toàn bộ source rồi tải lại các tab/PWA.
+- Giữ media và API timesheet nhanh hiện tại. Kiểm tra local dùng Jira giả lập, chưa xác minh bằng tài khoản production đang gặp lỗi.
+- Source đã đóng gói, chưa push GitHub/deploy Vercel.
+
 # V1.50.15 — Complete Summary & Loading Progress
 
 - Tổng hợp theo Tuần, Tháng, Năm chỉ hiển thị số giờ và biểu đồ sau khi toàn bộ các phần đã tải và kiểm tra đầy đủ.

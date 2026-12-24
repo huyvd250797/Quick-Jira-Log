@@ -7,13 +7,13 @@ const { server } = require('./serve.cjs');
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 683 }]) {
     const context = await browser.newContext({ viewport, serviceWorkers: 'block', timezoneId: 'Asia/Ho_Chi_Minh' });
     const page = await context.newPage(), errors = [], calls = [];
-    let failed = false, partial = false, slow = false, fieldDenied = false, patchCount = 0;
+    let failed = false, partial = false, slow = false, fieldDenied = false, patchCount = 0, failMonth='',unknownOt=false;
     let logs = [];
     const make = (id, date, minutes, extra = {}) => ({ id: String(id), key: `EPU01-${id}`, project: 'EPU01', summary: 'Hỗ trợ vận hành và trao đổi yêu cầu nghiệp vụ với nhà trường', description: 'Mô tả worklog', date, start: '08:00', end: '09:00', minutes, timeSpentSeconds: minutes * 60, issueType: 'Sub-task', issueTypeId: '5', subtaskTypeKnown: true, subtaskType: 'Supporting', subtaskTypeId: '101', subtaskTypeFieldId: 'customfield_12345', isSubtask: true, overtimeKnown: true, overtime: false, ...extra });
     for (let i = 0; i < 5; i++) logs.push(make(i + 1, `2026-10-${12 + i}`, 480));
     logs.push(make(6, '2026-10-16', 120, { overtime: true, start: '17:30', end: '19:30', subtaskType: 'Testing', subtaskTypeId: '102', project: 'INTRACOM01' }));
     logs.push(make(7, '2026-09-01', 90, { subtaskType: 'Developing', subtaskTypeId: '103' }));
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => {errors.push(e.message);console.error('PAGE',e.message)});
     await page.addInitScript(() => { const D = Date; window.Date = class extends D { constructor(...args) { super(...args.length ? args : ['2026-10-16T13:00:00Z']); } static now() { return D.parse('2026-10-16T13:00:00Z'); } }; });
     await page.route('**/api?*', async route => {
       const u = new URL(route.request().url()), action = u.searchParams.get('action'); calls.push(u.toString());
@@ -24,8 +24,9 @@ const { server } = require('./serve.cjs');
       if (action === 'day-audit') data = { ok: true, regularOccupiedMinutes: 0, occupiedMinutes: 0, freeMinutes: 480, occupied: [], available: [] };
       if (action === 'worklog-history') {
         if (slow) await new Promise(r => setTimeout(r, 150));
-        if (failed) { status = 502; data = { ok: false, error: 'Jira tạm thời không phản hồi.' }; }
+        if (failed || (failMonth&&u.searchParams.get('date').startsWith(failMonth))) { status = 502; data = { ok: false, error: 'Jira tạm thời không phản hồi.' }; }
         else data = { ok: true, items: logs.filter(x => x.date >= u.searchParams.get('date') && x.date <= (u.searchParams.get('endDate') || u.searchParams.get('date'))), skipped: partial ? [{ key: 'MISSING-1' }] : [] };
+        if(unknownOt&&data.items){data.items=data.items.map(x=>({...x,overtimeKnown:false,overtime:false}));data.sourceDetails={overtimeUnavailable:data.items.length};}
         if (fieldDenied && data.items) { data.items = data.items.map(x=>({...x,subtaskTypeKnown:false,subtaskType:'',subtaskTypeId:''})); data.sourceDetails={subtaskTypeField:{ok:false,message:'Chưa đọc được trường Sub-task Type trên Jira.'},subtaskTypeUnavailable:data.items.length}; }
       }
       if (action === 'worklog-correction') {
@@ -92,16 +93,35 @@ const { server } = require('./serve.cjs');
     assert(await page.locator('#summaryContent').isVisible());
     assert.equal(await page.locator('#summaryLoadingMeter').getAttribute('aria-valuenow'),'100');
     await page.waitForFunction(()=>document.getElementById('summaryLoading').hidden);
+    unknownOt=true;await page.locator('#summaryRefreshBtn').click();
+    await page.waitForFunction(()=>!state.summary.loading&&state.summary.loaded);
+    assert(await page.locator('#summaryContent').isVisible());
+    assert((await page.locator('#summaryUnknown').textContent()).includes('Chưa xác định OT'));
+    assert.equal(await page.locator('#summaryTotal').textContent(),'46h 30m');
+    assert.equal(await page.locator('#summaryRegular').textContent(),'—');
+    unknownOt=false;
+    failMonth='2026-11';await page.locator('#summaryRefreshBtn').click();
+    await page.waitForFunction(()=>!state.summary.loading&&state.summary.partial);
+    assert(await page.locator('#summaryContent').isHidden());
+    assert((await page.locator('#summaryProblemList').textContent()).includes('01/11/2026'));
+    const beforeRetry=calls.length;failMonth='';
+    await page.locator('#summaryRetryPartsBtn').click();
+    await page.waitForFunction(()=>!state.summary.loading&&state.summary.loaded);
+    const retryCalls=calls.slice(beforeRetry).filter(x=>x.includes('worklog-history'));
+    assert.equal(retryCalls.length,1);assert(new URL(retryCalls[0]).searchParams.get('date')==='2026-11-01');
+    assert.equal(await page.locator('#summaryTotal').textContent(),'46h 30m');
+    assert(await page.locator('#summaryProblems').isHidden());
+    await page.screenshot({path:path.resolve(__dirname,'../../../summary-compact-'+viewport.width+'.png')});
     failed=true;await page.locator('#summaryRefreshBtn').click();
-    await page.waitForFunction(()=>!state.summary.loading&&!!state.summary.error);
+    await page.waitForFunction(()=>!state.summary.loading&&state.summary.partial);
     assert(await page.locator('#summaryContent').isHidden());
     assert(await page.locator('#summaryLoading').isHidden());
     assert.notEqual(await page.locator('#summaryLoadingMeter').getAttribute('aria-valuenow'),'100');
-    assert((await page.locator('#summaryState').textContent()).includes('thử lại'));
+    assert((await page.locator('#summaryProblemList').textContent()).includes('Jira tạm thời'));
     assert(await page.locator('#summaryYearBtn').isVisible());
     assert.equal(await page.locator('#summaryYearBtn').getAttribute('aria-pressed'),'true');
     assert(await page.locator('#summaryYearBtn').evaluate(e=>e.getBoundingClientRect().right<=innerWidth));
-    console.log('Year summary '+viewport.width+'px passed annual totals, scope, navigation, leap year, filter/detail, partial and month regression');
+    console.log('Summary '+viewport.width+'px passed compact totals, OT-only warnings, one-month retry only, full-error diagnostics, annual/navigation/detail regression');
     await context.close();
   }
   await browser.close();server.close();
