@@ -1,9 +1,7 @@
-# Xác minh V1.50.12
+# Xác minh V1.50.13
 
-Chạy npm test cho toàn bộ hồi quy. Kiểm tra trình duyệt Chromium tại 1440 × 900 và 390 × 900.
-- Nhận click tức thì, disabled/aria-busy và nhãn đang logwork, không nhận click kép hoặc hủy sau khi đã xác nhận, mở lại reset.
-- 26 chủ đề × 2 chế độ, biến màu tại các modal cấp cao và lồng.
-- Kiểm tra trực quan modal thống kê PC/mobile.
-- Hồi quy HTTP/DOM logwork, bulk, chuẩn bị/commit 80% và giới hạn ngưng.
-- Ảnh/video, migrations giữ nguyên byte so V1.50.11.
-Không đo tốc độ với Jira thật hoặc thiết bị iPhone thật. Không push/deploy.
+- Hồi quy npm test.
+- Chromium tại 1440, 390, 320 px. Mở Tổng hợp, chọn năm, kiểm tra tổng xuyên tháng và hai biên 01/01, 31/12. Loại dữ liệu ngoài năm.
+- Lọc dự án, modal chi tiết và phạm vi năm, chuyển năm trước/sau/hiện tại, 29/02, quay lại tháng, cảnh báo thiếu dữ liệu.
+- Mọi request đọc tối đa 31 ngày, giữ hai worker, không gửi request nguyên năm vượt giới hạn API.
+- Không kiểm tra với Jira sản xuất hoặc iPhone thật. Không tạo worklog trong lần nâng cấp này.

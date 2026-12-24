@@ -140,3 +140,7 @@ html[data-theme="dark"] .summary-deficit, html[data-theme="dark"] .summary-state
 @media(max-width:899px) { .summary-distribution-tabs { width:100%; box-sizing:border-box; } .summary-distribution-tabs button { flex:1; padding:9px; font-size:12px; } .summary-detail-head { padding: max(12px,env(safe-area-inset-top)) 14px 12px; } .summary-detail-head h2 { font-size:18px; } .summary-detail-range,#summaryDetailMeta { font-size:12px; } .summary-detail-body { padding:12px 10px max(18px,env(safe-area-inset-bottom)); } }
 
 @media(max-width:899px){#summaryDetail{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px;}}
+
+/* Three equal period controls fit on narrow screens. */
+.summary-switch button{flex:1;white-space:nowrap;}
+@media(max-width:600px){.summary-switch{width:100%;}.summary-switch button{padding-inline:12px;}}

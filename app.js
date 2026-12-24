@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.12';
+const APP_VERSION = '1.50.13';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1441,7 +1441,7 @@ function closePlanner() {
 
 function summaryRange() {
   const date = state.summary.date || vietnamToday();
-  return state.summary.mode === 'month' ? QuickJiraUi.monthRange(date) : QuickJiraUi.weekRange(date);
+  return state.summary.mode === 'year' ? QuickJiraUi.yearRange(date) : state.summary.mode === 'month' ? QuickJiraUi.monthRange(date) : QuickJiraUi.weekRange(date);
 }
 
 function summaryDuration(seconds) {
@@ -1460,7 +1460,7 @@ async function loadSummary({ force = false } = {}) {
   summary.loading = true; if(!retainDetail){summary.loaded=false;summary.items=[];} summary.error = ''; summary.partial = false; summary.typeNotice = '';
   $('summaryDetailStatus').textContent=retainDetail?'Đang cập nhật dữ liệu từ Jira…':'';
   renderSummary();
-  const parts = QuickJiraSummary.chunks(range), collected = [];
+  const parts = QuickJiraSummary.chunks(range, summary.mode === 'year' ? 31 : 3), collected = [];
   let cursor = 0, completed = 0;
   try {
     await window.QuickJiraCompanyCalendar?.ensureReady();
@@ -1500,7 +1500,8 @@ function renderSummary() {
   $('summaryDate').value = summary.date;
   $('summaryWeekBtn').setAttribute('aria-pressed', String(summary.mode === 'week'));
   $('summaryMonthBtn').setAttribute('aria-pressed', String(summary.mode === 'month'));
-  $('summaryRangeLabel').textContent = `${summary.mode === 'week' ? 'Tuần' : 'Tháng'} · ${summaryDateLabel(range.start)} – ${summaryDateLabel(range.end)} · Giờ Việt Nam`;
+  $('summaryYearBtn').setAttribute('aria-pressed', String(summary.mode === 'year'));
+  $('summaryRangeLabel').textContent = `${summary.mode === 'week' ? 'Tuần' : summary.mode === 'year' ? 'Năm' : 'Tháng'} · ${summaryDateLabel(range.start)} – ${summaryDateLabel(range.end)} · Giờ Việt Nam`;
   $('summaryRefreshBtn').disabled = summary.loading;
   $('summaryProject').disabled = summary.loading || !summary.loaded;
   const retainedDetail=$('summaryDetail').open&&summary.loaded;
@@ -1606,7 +1607,7 @@ function renderSummaryDetail(data) {
 
 function changeSummaryPeriod(mode, delta) {
   if (mode) state.summary.mode = mode;
-  if (delta !== undefined) state.summary.date = delta === 0 ? vietnamToday() : state.summary.mode === 'week' ? QuickJiraUi.shiftDate(state.summary.date, delta * 7) : QuickJiraUi.shiftMonth(state.summary.date, delta);
+  if (delta !== undefined) state.summary.date = delta === 0 ? vietnamToday() : state.summary.mode === 'week' ? QuickJiraUi.shiftDate(state.summary.date, delta * 7) : QuickJiraUi.shiftMonth(state.summary.date, delta * (state.summary.mode === 'year' ? 12 : 1));
   state.summary.detail = null;
   void loadSummary();
 }
@@ -1614,6 +1615,7 @@ function changeSummaryPeriod(mode, delta) {
 $('summaryRefreshBtn').addEventListener('click', () => { void loadSummary({ force: true }); });
 $('summaryWeekBtn').addEventListener('click', () => changeSummaryPeriod('week'));
 $('summaryMonthBtn').addEventListener('click', () => changeSummaryPeriod('month'));
+$('summaryYearBtn').addEventListener('click', () => changeSummaryPeriod('year'));
 $('summaryPrevBtn').addEventListener('click', () => changeSummaryPeriod(null, -1));
 $('summaryNextBtn').addEventListener('click', () => changeSummaryPeriod(null, 1));
 $('summaryTodayBtn').addEventListener('click', () => changeSummaryPeriod(null, 0));

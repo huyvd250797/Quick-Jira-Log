@@ -1,0 +1,86 @@
+const assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const { server } = require('./serve.cjs');
+(async () => {
+  await new Promise(r => server.listen(4193, '127.0.0.1', r));
+  const browser = await chromium.launch({ ...(process.env.QJL_CHROMIUM_PATH ? { executablePath: process.env.QJL_CHROMIUM_PATH } : {}), headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 683 }]) {
+    const context = await browser.newContext({ viewport, serviceWorkers: 'block', timezoneId: 'Asia/Ho_Chi_Minh' });
+    const page = await context.newPage(), errors = [], calls = [];
+    let failed = false, partial = false, slow = false, fieldDenied = false, patchCount = 0;
+    let logs = [];
+    const make = (id, date, minutes, extra = {}) => ({ id: String(id), key: `EPU01-${id}`, project: 'EPU01', summary: 'Hỗ trợ vận hành và trao đổi yêu cầu nghiệp vụ với nhà trường', description: 'Mô tả worklog', date, start: '08:00', end: '09:00', minutes, timeSpentSeconds: minutes * 60, issueType: 'Sub-task', issueTypeId: '5', subtaskTypeKnown: true, subtaskType: 'Supporting', subtaskTypeId: '101', subtaskTypeFieldId: 'customfield_12345', isSubtask: true, overtimeKnown: true, overtime: false, ...extra });
+    for (let i = 0; i < 5; i++) logs.push(make(i + 1, `2026-10-${12 + i}`, 480));
+    logs.push(make(6, '2026-10-16', 120, { overtime: true, start: '17:30', end: '19:30', subtaskType: 'Testing', subtaskTypeId: '102', project: 'INTRACOM01' }));
+    logs.push(make(7, '2026-09-01', 90, { subtaskType: 'Developing', subtaskTypeId: '103' }));
+    page.on('pageerror', e => errors.push(e.message));
+    await page.addInitScript(() => { const D = Date; window.Date = class extends D { constructor(...args) { super(...args.length ? args : ['2026-10-16T13:00:00Z']); } static now() { return D.parse('2026-10-16T13:00:00Z'); } }; });
+    await page.route('**/api?*', async route => {
+      const u = new URL(route.request().url()), action = u.searchParams.get('action'); calls.push(u.toString());
+      let data = { ok: true }, status = 200;
+      if (action === 'status') data = { ok: true, authenticated: true, user: { displayName: 'Boss', username: 'boss' } };
+      if (action === 'company-calendar') data={ok:true,schemaVersion:1,revision:0,overrides:[],canEdit:false};
+      if (action === 'subtasks') data = { ok: true, issues: [] };
+      if (action === 'day-audit') data = { ok: true, regularOccupiedMinutes: 0, occupiedMinutes: 0, freeMinutes: 480, occupied: [], available: [] };
+      if (action === 'worklog-history') {
+        if (slow) await new Promise(r => setTimeout(r, 150));
+        if (failed) { status = 502; data = { ok: false, error: 'Jira tạm thời không phản hồi.' }; }
+        else data = { ok: true, items: logs.filter(x => x.date >= u.searchParams.get('date') && x.date <= (u.searchParams.get('endDate') || u.searchParams.get('date'))), skipped: partial ? [{ key: 'MISSING-1' }] : [] };
+        if (fieldDenied && data.items) { data.items = data.items.map(x=>({...x,subtaskTypeKnown:false,subtaskType:'',subtaskTypeId:''})); data.sourceDetails={subtaskTypeField:{ok:false,message:'Chưa đọc được trường Sub-task Type trên Jira.'},subtaskTypeUnavailable:data.items.length}; }
+      }
+      if (action === 'worklog-correction') {
+        const payload = route.request().postDataJSON();
+        if (route.request().method() === 'PATCH') {
+          const found = logs.find(x => x.id === payload.worklogId);
+          found.minutes = 60; found.timeSpentSeconds = 3600; found.date = payload.date; found.description = payload.description; found.overtime = payload.overtime; patchCount++;
+          data = { ok: true, worklogVerified: true, overtimeVerified: true };
+        } else logs = logs.filter(x => x.id !== payload.worklogId);
+      }
+      await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
+    });
+
+    logs.push(make(90,'2026-01-01',60),make(91,'2026-12-31',120),make(92,'2025-12-31',999),make(93,'2027-01-01',999));
+    await page.goto('http://127.0.0.1:4193');
+    await page.waitForFunction(()=>!document.body.classList.contains('booting'));
+    await page.locator(viewport.width>=900?'#plannerBtn':'#mobilePlannerBtn').click();
+    await page.waitForFunction(()=>state.summary.loaded&&!state.summary.loading);
+    await page.locator('#summaryYearBtn').click();
+    await page.waitForFunction(()=>state.summary.mode==='year'&&state.summary.loaded&&!state.summary.loading);
+    assert((await page.locator('#summaryRangeLabel').textContent()).includes('01/01/2026 – 31/12/2026'));
+    assert.equal(await page.locator('#summaryTotal').textContent(),'46h 30m');
+    const ranges=await page.evaluate(()=>({r:summaryRange(),items:state.summary.items.map(x=>x.date)}));
+    assert(!ranges.items.includes('2025-12-31')&&!ranges.items.includes('2027-01-01'));
+    const yearCalls=calls.filter(x=>x.includes('worklog-history')&&x.includes('endDate='));
+    for(const url of yearCalls){const q=new URL(url).searchParams;assert((Date.parse(q.get('endDate'))-Date.parse(q.get('date')))/86400000<=30)}
+    await page.locator('#summaryProject').selectOption('INTRACOM01');
+    assert.equal(await page.locator('#summaryTotal').textContent(),'2h');
+    await page.locator('#summaryProject').selectOption('');
+    await page.locator('#summaryProjects button').first().click();
+    assert((await page.locator('#summaryDetailRange').textContent()).startsWith('Năm'));
+    await page.locator('#summaryCloseDetailBtn').click();
+    await page.locator('#summaryPrevBtn').click();
+    await page.waitForFunction(()=>state.summary.loaded&&!state.summary.loading&&summaryRange().start==='2025-01-01');
+    assert.equal(await page.locator('#summaryTotal').textContent(),'16h 39m');
+    await page.locator('#summaryNextBtn').click();
+    await page.waitForFunction(()=>state.summary.loaded&&!state.summary.loading&&summaryRange().start==='2026-01-01');
+    await page.evaluate(()=>{state.summary.date='2028-02-29';changeSummaryPeriod('year',1)});
+    await page.waitForFunction(()=>state.summary.loaded&&!state.summary.loading&&state.summary.date==='2029-02-28');
+    assert.deepEqual(await page.evaluate(()=>summaryRange()),{start:'2029-01-01',end:'2029-12-31'});
+    await page.locator('#summaryTodayBtn').click();
+    await page.waitForFunction(()=>state.summary.loaded&&!state.summary.loading&&summaryRange().start==='2026-01-01');
+    await page.locator('#summaryMonthBtn').click();
+    await page.waitForFunction(()=>state.summary.loaded&&!state.summary.loading&&state.summary.mode==='month');
+    assert((await page.locator('#summaryRangeLabel').textContent()).startsWith('Tháng'));
+    assert.equal(await page.locator('#summaryTotal').textContent(),'42h');
+    await page.locator('#summaryYearBtn').click();await page.waitForFunction(()=>state.summary.loaded&&!state.summary.loading&&state.summary.mode==='year');
+    partial=true;await page.locator('#summaryRefreshBtn').click();
+    await page.waitForFunction(()=>state.summary.partial&&!state.summary.loading);
+    assert((await page.locator('#summaryState').textContent()).includes('tạm tính'));
+    assert(await page.locator('#summaryYearBtn').isVisible());
+    assert.equal(await page.locator('#summaryYearBtn').getAttribute('aria-pressed'),'true');
+    assert(await page.locator('#summaryYearBtn').evaluate(e=>e.getBoundingClientRect().right<=innerWidth));
+    console.log('Year summary '+viewport.width+'px passed annual totals, scope, navigation, leap year, filter/detail, partial and month regression');
+    await context.close();
+  }
+  await browser.close();server.close();
+})().catch(e=>{console.error(e);process.exit(1)});
