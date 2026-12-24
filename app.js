@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.13';
+const APP_VERSION = '1.50.14';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1460,7 +1460,9 @@ async function loadSummary({ force = false } = {}) {
   summary.loading = true; if(!retainDetail){summary.loaded=false;summary.items=[];} summary.error = ''; summary.partial = false; summary.typeNotice = '';
   $('summaryDetailStatus').textContent=retainDetail?'Đang cập nhật dữ liệu từ Jira…':'';
   renderSummary();
-  const parts = QuickJiraSummary.chunks(range, summary.mode === 'year' ? 31 : 3), collected = [];
+  const annual = summary.mode === 'year';
+  const parts = annual ? QuickJiraSummary.monthChunks(range) : QuickJiraSummary.chunks(range), collected = [];
+  summary.completed=0;summary.parts=parts.length;
   let cursor = 0, completed = 0;
   try {
     await window.QuickJiraCompanyCalendar?.ensureReady();
@@ -1468,14 +1470,16 @@ async function loadSummary({ force = false } = {}) {
       while (cursor < parts.length) {
         if (sequence !== summary.seq || user !== state.user) return;
         const part = parts[cursor++];
-        const data = await fetchHistoryRange(part, '', force, true);
+        const data = await fetchHistoryRange(part, '', force, annual ? 'fast' : true);
         if (sequence !== summary.seq || user !== state.user) return;
         collected.push(...(data.items || []));
         summary.partial ||= historyIsPartial(data);
         if (data.sourceDetails?.subtaskTypeField?.ok === false) summary.typeNotice = data.sourceDetails.subtaskTypeField.message;
         else if (data.sourceDetails?.subtaskTypeUnavailable && !summary.typeNotice) summary.typeNotice = 'Một số worklog chưa đọc được Sub-task Type; được giữ trong nhóm Chưa xác định.';
         completed += 1;
-        $('summaryState').textContent = `Đang tổng hợp từ Jira… ${Math.round(completed / parts.length * 100)}%`;
+        summary.completed=completed;
+        if(annual){summary.items=QuickJiraSummary.uniqueItems(collected,range);summary.loaded=true;renderSummary();}
+        $('summaryState').textContent = `Đang tổng hợp từ Jira… ${Math.round(completed / parts.length * 100)}%${annual ? ' · Dữ liệu tạm tính' : ''}`;
       }
     }));
     if (sequence !== summary.seq || user !== state.user) return;
@@ -1505,12 +1509,12 @@ function renderSummary() {
   $('summaryRefreshBtn').disabled = summary.loading;
   $('summaryProject').disabled = summary.loading || !summary.loaded;
   const retainedDetail=$('summaryDetail').open&&summary.loaded;
-  $('summaryContent').classList.toggle('hidden', (summary.loading&&!retainedDetail) || !summary.loaded || !!summary.error);
+  $('summaryContent').classList.toggle('hidden', (summary.loading&&!retainedDetail&&!summary.loaded) || !summary.loaded || !!summary.error);
   $('plannerOverlay').querySelector('.summary-body').setAttribute('aria-busy', String(summary.loading));
   const status = $('summaryState');
   status.classList.toggle('is-warning', !!summary.error || summary.partial);
   status.dataset.reportState = summary.loading ? 'loading' : summary.error ? 'error' : summary.partial ? 'partial' : '';
-  if (summary.loading) { status.textContent = 'Đang tổng hợp từ Jira…'; return; }
+  if (summary.loading && !summary.loaded) { status.textContent = 'Đang tổng hợp từ Jira…'; return; }
   if(!summary.loading)$('summaryDetailStatus').textContent=summary.error?'Chưa cập nhật được dữ liệu. Đang hiển thị kết quả trước đó.':'';
   if (summary.error) { status.textContent = `Lỗi tải · ${summary.error} Bấm ↻ để thử lại.`; return; }
   if (!summary.loaded) { status.textContent = ''; return; }
@@ -1520,7 +1524,7 @@ function renderSummary() {
   $('summaryProject').innerHTML = `<option value="">Tất cả</option>${all.availableProjects.map(project => `<option value="${escapeHtml(project)}">${escapeHtml(project)}</option>`).join('')}`;
   $('summaryProject').value = summary.project;
   if (!summary.partial && !data.items.length) status.dataset.reportState = 'empty';
-  status.textContent = summary.partial ? 'Dữ liệu tạm tính · Một số worklog chưa tải đủ. Bấm ↻ để tải lại.'
+  status.textContent = summary.loading ? 'Đang tải '+summary.completed+'/'+summary.parts+' phần · Dữ liệu tạm tính, đang tiếp tục tổng hợp…' : summary.partial ? 'Dữ liệu tạm tính · Một số worklog chưa tải đủ. Bấm ↻ để tải lại.'
     : !data.items.length ? 'Chưa có worklog trong kỳ đã chọn.'
       : `Cập nhật ${summary.updated} · ${data.items.length} worklog · Bấm biểu đồ để xem chi tiết`;
   const fmt = summaryDuration;
@@ -1535,8 +1539,8 @@ function renderSummary() {
   $('summaryGoalText').textContent = `${fmt(all.credited)} / ${fmt(all.target)} · ${Math.floor(all.percent)}%`;
   $('summaryGoalBar').style.width = `${all.percent}%`;
   $('summaryGoalMeter').setAttribute('aria-valuenow', String(Math.floor(all.percent)));
-  $('summaryGoalMeter').classList.toggle('is-complete', all.remaining === 0 && !all.unknown && !summary.partial);
-  $('summaryGoalHint').textContent = `${all.unknown || summary.partial ? 'Tạm tính · ' : ''}${all.remaining ? `Còn ${fmt(all.remaining)} giờ thường để đủ mục tiêu kỳ.` : 'Đã đủ mục tiêu giờ thường.'} 8h/ngày làm việc theo lịch công ty; chưa trừ nghỉ phép cá nhân. OT không bù giờ thường.${summary.project ? ' Bộ lọc dự án không thay đổi mục tiêu cá nhân.' : ''}`;
+  $('summaryGoalMeter').classList.toggle('is-complete', all.remaining === 0 && !all.unknown && !summary.partial && !summary.loading);
+  $('summaryGoalHint').textContent = `${summary.loading || all.unknown || summary.partial ? 'Tạm tính · ' : ''}${all.remaining ? `Còn ${fmt(all.remaining)} giờ thường để đủ mục tiêu kỳ.` : 'Đã đủ mục tiêu giờ thường.'} 8h/ngày làm việc theo lịch công ty; chưa trừ nghỉ phép cá nhân. OT không bù giờ thường.${summary.project ? ' Bộ lọc dự án không thay đổi mục tiêu cá nhân.' : ''}`;
   const projectDenominator = data.total || 1;
   const projectPercent = seconds => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(seconds / projectDenominator * 100);
   $('summaryProjects').innerHTML = data.projects.length ? data.projects.map((row, index) => `<button type="button" class="summary-chart-row${summary.detail?.kind === 'project' && summary.detail.id === row.id ? ' is-selected' : ''}" data-summary-project="${index}" aria-label="Xem worklog dự án ${escapeHtml(row.name)}, ${escapeHtml(fmt(row.total))}, ${projectPercent(row.total)}% tổng giờ"><span class="summary-row-title"><strong>${escapeHtml(row.name)}</strong><b>${escapeHtml(fmt(row.total))} <span aria-hidden="true">›</span></b></span><span class="summary-stacked" aria-hidden="true"><i class="regular" style="width:${row.regular / projectDenominator * 100}%"></i><i class="ot" style="width:${row.overtime / projectDenominator * 100}%"></i><i class="unknown" style="width:${row.unknown / projectDenominator * 100}%"></i></span><small>${projectPercent(row.total)}% tổng giờ</small></button>`).join('') : '<p class="summary-empty">Chưa có worklog trong kỳ này.</p>';
@@ -1547,7 +1551,7 @@ function renderSummary() {
   $('summaryProjects').querySelectorAll('[data-summary-project]').forEach(button => button.addEventListener('click', () => showSummaryDetail('project', data.projects[Number(button.dataset.summaryProject)])));
   $('summaryTypes').querySelectorAll('[data-summary-type]').forEach(button => button.addEventListener('click', () => showSummaryDetail('type', data.types[Number(button.dataset.summaryType)])));
   const deficit = all.deficits[0];
-  const showDeficit = !!deficit && !summary.partial && !all.unknown;
+  const showDeficit = !!deficit && !summary.partial && !summary.loading && !all.unknown;
   $('summaryDeficit').classList.toggle('hidden', !showDeficit);
   $('summaryDeficit').innerHTML = showDeficit ? `<span><strong>${escapeHtml(summaryDateLabel(deficit.date))}</strong> chưa đủ ${escapeHtml(fmt(deficit.seconds))} giờ thường${all.deficits.length > 1 ? ` · ${all.deficits.length} ngày chưa đủ trong kỳ tính đến hôm nay` : ''}.</span><button type="button" class="soft-btn" id="summaryOpenCalendarBtn">Mở lịch</button>` : '';
   $('summaryOpenCalendarBtn')?.addEventListener('click', () => {
@@ -1844,10 +1848,10 @@ function vietnamToday() {
 async function fetchHistoryRange(range, key = '', force = false, summaryScope = false, monthOverview = false, calendarPreflight = false, {silentBusy=false}={}) {
   const user = state.user;
   const revision = state.historyRevision;
-  const cacheKey = `${range.start}|${range.end}|${key}|${calendarPreflight ? 'calendar-preflight' : summaryScope ? 'summary' : monthOverview ? 'month-overview' : 'history'}`;
+  const cacheKey = `${range.start}|${range.end}|${key}|${calendarPreflight ? 'calendar-preflight' : summaryScope === 'fast' ? 'summary-fast' : summaryScope ? 'summary' : monthOverview ? 'month-overview' : 'history'}`;
   const cached = state.historyCache.get(cacheKey);
-  if (!force && cached && Date.now() - cached.at < 20000) return cached.data;
-  const data = await api(`/api?action=worklog-history&date=${encodeURIComponent(range.start)}${range.end !== range.start ? `&endDate=${encodeURIComponent(range.end)}` : ''}${key ? `&key=${encodeURIComponent(key)}` : ''}&revision=${revision}${force ? '&force=1' : ''}${calendarPreflight ? '&scope=calendar-preflight' : summaryScope ? '&scope=summary' : monthOverview ? '&scope=calendar-month' : ''}`, { method: 'GET', cache: 'no-store',silentBusy });
+  if (!force && cached && Date.now() - cached.at < (summaryScope === 'fast' && !historyIsPartial(cached.data) ? 120000 : 20000)) return cached.data;
+  const data = await api(`/api?action=worklog-history&date=${encodeURIComponent(range.start)}${range.end !== range.start ? `&endDate=${encodeURIComponent(range.end)}` : ''}${key ? `&key=${encodeURIComponent(key)}` : ''}&revision=${revision}${force ? '&force=1' : ''}${calendarPreflight ? '&scope=calendar-preflight' : summaryScope === 'fast' ? '&scope=summary-fast' : summaryScope ? '&scope=summary' : monthOverview ? '&scope=calendar-month' : ''}`, { method: 'GET', cache: 'no-store',silentBusy });
   if (state.user === user && state.historyRevision === revision) state.historyCache.set(cacheKey, { at: Date.now(), data });
   return data;
 }

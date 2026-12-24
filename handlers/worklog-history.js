@@ -55,7 +55,7 @@ module.exports = async function handler(req, res) {
   const date = String(req.query?.date || '').trim();
   const endDate = String(req.query?.endDate || date).trim();
   const isRange = endDate !== date;
-  const summaryScope = req.query?.scope === 'summary';
+  const summaryScope = ['summary','summary-fast'].includes(req.query?.scope);
   const monthOverview = req.query?.scope === 'calendar-month';
   const calendarPreflight = req.query?.scope === 'calendar-preflight';
   const requestedKey = String(req.query?.key || '').trim().toUpperCase();
@@ -80,6 +80,34 @@ module.exports = async function handler(req, res) {
     }
 
     const me = session.me || await perf.step('myself', () => getMyself(session));
+    // Fast annual pages use the same validated WorklogPRO reader as project stats.
+    if (req.query?.scope === 'summary-fast' && !requestedKey && me?.name) {
+      try {
+        const data = await require('../lib/stats-timesheet').page({from:date,to:endDate,author:me.name,project:'',all:false},session);
+        if(data.supported){
+          const items=data.issues.flatMap(issue=>issue.worklogs.items.map(w=>{
+            const parsed=parseJiraStartedAtWorkTimezone(w.start);
+            return {id:w.id,key:issue.key,project:issue.project,summary:issue.summary,
+              issueType:issue.issueType,issueTypeId:issue.issueTypeId,isSubtask:issue.isSubtask,
+              subtaskType:issue.subtaskType,subtaskTypeId:issue.subtaskTypeId,
+              subtaskTypeFieldId:issue.subtaskTypeFieldId,subtaskTypeKnown:issue.subtaskTypeKnown,
+              date:w.date,start:minuteToHHMM(parsed.minute),end:minuteToHHMM(parsed.minute+Math.ceil(w.seconds/60)),
+              minutes:Math.ceil(w.seconds/60),timeSpentSeconds:w.seconds,started:w.start,
+              description:w.description,overtime:w.overtime,overtimeKnown:w.overtimeKnown,
+              overtimeSource:w.overtimeKnown?'worklogpro-timesheet':''};
+          }));
+          const unknown=items.filter(x=>!x.overtimeKnown);
+          if(unknown.length)await enrichHistory(unknown,session);
+          const unavailable=items.filter(x=>!x.overtimeKnown).length;
+          const typeUnavailable=items.filter(x=>x.isSubtask!==false&&!x.subtaskTypeKnown).length;
+          return sendJson(res,200,{ok:true,date,endDate,items,skipped:[],truncated:false,
+            issueCount:data.issues.length,source:'worklogpro-timesheet',
+            sourceDetails:{...(unavailable?{overtimeUnavailable:unavailable}:{}),subtaskTypeUnavailable:typeUnavailable},
+            performance:perf.snapshot()});
+        }
+      }catch(error){if(error?.status===401)throw error;}
+      // Unsupported, denied or malformed timesheets use the complete legacy reader.
+    }
     const keySet = new Set();
     let source = 'direct-key';
     const sourceDetails = {};
