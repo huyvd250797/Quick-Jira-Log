@@ -7,7 +7,7 @@ const { server } = require('./serve.cjs');
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 683 }]) {
     const context = await browser.newContext({ viewport, serviceWorkers: 'block', timezoneId: 'Asia/Ho_Chi_Minh' });
     const page = await context.newPage(), errors = [], calls = [];
-    let failed = false, partial = false, slow = false, fieldDenied = false, patchCount = 0, failMonth='',unknownOt=false,splitMonth='';
+    let failed = false, partial = false, slow = false, fieldDenied = false, patchCount = 0, failMonth='',unknownOt=false;
     let logs = [];
     const make = (id, date, minutes, extra = {}) => ({ id: String(id), key: `EPU01-${id}`, project: 'EPU01', summary: 'Hỗ trợ vận hành và trao đổi yêu cầu nghiệp vụ với nhà trường', description: 'Mô tả worklog', date, start: '08:00', end: '09:00', minutes, timeSpentSeconds: minutes * 60, issueType: 'Sub-task', issueTypeId: '5', subtaskTypeKnown: true, subtaskType: 'Supporting', subtaskTypeId: '101', subtaskTypeFieldId: 'customfield_12345', isSubtask: true, overtimeKnown: true, overtime: false, ...extra });
     for (let i = 0; i < 5; i++) logs.push(make(i + 1, `2026-10-${12 + i}`, 480));
@@ -22,22 +22,6 @@ const { server } = require('./serve.cjs');
       if (action === 'company-calendar') data={ok:true,schemaVersion:1,revision:0,overrides:[],canEdit:false};
       if (action === 'subtasks') data = { ok: true, issues: [] };
       if (action === 'day-audit') data = { ok: true, regularOccupiedMinutes: 0, occupiedMinutes: 0, freeMinutes: 480, occupied: [], available: [] };
-      if(action==='summary-page'){
-        const from=u.searchParams.get('from'),to=u.searchParams.get('to'),phase=u.searchParams.get('phase');
-        if(slow)await new Promise(r=>setTimeout(r,150));
-        if(failed||partial||(failMonth&&from.startsWith(failMonth))){status=403;data={ok:false,error:'Jira từ chối quyền đọc dữ liệu của khoảng này.',code:'SUMMARY_PERMISSION'};}
-        else if(phase==='timesheet'&&splitMonth&&from.startsWith(splitMonth)&&(Date.parse(to)-Date.parse(from))/86400000>7){status=504;data={ok:false,error:'Timeout fixture',code:'SUMMARY_TIMEOUT'};}
-        else{
-          const rows=logs.filter(x=>x.date>=from&&x.date<=to);
-          if(phase==='timesheet')data={ok:true,supported:true,items:rows};
-          else if(phase==='date'||phase==='recent'||phase==='any-date'){
-            const keys=[...new Set(rows.map(x=>x.key))],start=Number(u.searchParams.get('startAt')),size=Number(u.searchParams.get('pageSize')),slice=keys.slice(start,start+size);
-            data={ok:true,keys:slice,total:keys.length,nextStartAt:start+slice.length,hasMore:start+slice.length<keys.length};
-          }else{const rowsForKey=rows.filter(x=>x.key===u.searchParams.get('key')),start=Number(u.searchParams.get('startAt')),size=Number(u.searchParams.get('pageSize')),slice=rowsForKey.slice(start,start+size);
-            data={ok:true,items:slice,ids:slice.map(x=>x.id),total:rowsForKey.length,nextStartAt:start+slice.length,hasMore:start+slice.length<rowsForKey.length};}
-          if(unknownOt&&data.items){data.items=data.items.map(x=>({...x,overtimeKnown:false,overtime:false}));data.sourceDetails={overtimeUnavailable:data.items.length};}
-        }
-      }
       if (action === 'worklog-history') {
         if (slow) await new Promise(r => setTimeout(r, 150));
         if (failed || (failMonth&&u.searchParams.get('date').startsWith(failMonth))) { status = 502; data = { ok: false, error: 'Jira tạm thời không phản hồi.' }; }
@@ -123,22 +107,17 @@ const { server } = require('./serve.cjs');
     const beforeRetry=calls.length;failMonth='';
     await page.locator('#summaryRetryPartsBtn').click();
     await page.waitForFunction(()=>!state.summary.loading&&state.summary.loaded);
-    const retryCalls=calls.slice(beforeRetry).filter(x=>x.includes('summary-page'));
-    assert(retryCalls.length>0);assert(retryCalls.every(x=>new URL(x).searchParams.get('from')==='2026-11-01'));
+    const retryCalls=calls.slice(beforeRetry).filter(x=>x.includes('worklog-history'));
+    assert.equal(retryCalls.length,1);assert(new URL(retryCalls[0]).searchParams.get('date')==='2026-11-01');
     assert.equal(await page.locator('#summaryTotal').textContent(),'46h 30m');
     assert(await page.locator('#summaryProblems').isHidden());
-    splitMonth='2026-10';const beforeSplit=calls.length;
-    await page.locator('#summaryRefreshBtn').click();await page.waitForFunction(()=>!state.summary.loading&&state.summary.loaded);
-    assert.equal(await page.locator('#summaryTotal').textContent(),'46h 30m');
-    assert(calls.slice(beforeSplit).filter(x=>x.includes('summary-page')&&new URL(x).searchParams.get('from').startsWith('2026-10')).length>4);
-    splitMonth='';
     await page.screenshot({path:path.resolve(__dirname,'../../../summary-compact-'+viewport.width+'.png')});
     failed=true;await page.locator('#summaryRefreshBtn').click();
     await page.waitForFunction(()=>!state.summary.loading&&state.summary.partial);
     assert(await page.locator('#summaryContent').isHidden());
     assert(await page.locator('#summaryLoading').isHidden());
     assert.notEqual(await page.locator('#summaryLoadingMeter').getAttribute('aria-valuenow'),'100');
-    assert((await page.locator('#summaryProblemList').textContent()).includes('quyền'));
+    assert((await page.locator('#summaryProblemList').textContent()).includes('Jira tạm thời'));
     assert(await page.locator('#summaryYearBtn').isVisible());
     assert.equal(await page.locator('#summaryYearBtn').getAttribute('aria-pressed'),'true');
     assert(await page.locator('#summaryYearBtn').evaluate(e=>e.getBoundingClientRect().right<=innerWidth));
