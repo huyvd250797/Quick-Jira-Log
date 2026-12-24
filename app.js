@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.16';
+const APP_VERSION = '1.50.17';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1459,11 +1459,13 @@ async function loadSummary({ force = false, retryFailed = false } = {}) {
   const annual=summary.mode==='year',parts=annual?QuickJiraSummary.monthChunks(range):QuickJiraSummary.chunks(range);
   const scope=[summary.mode,range.start,range.end,state.historyRevision].join('|');
   let attempt=summary.readAttempt;
-  if(!retryFailed||!attempt||attempt.owner!==user||attempt.scope!==scope)attempt={owner:user,scope,pages:new Map()};
+  if((force&&!retryFailed)||!attempt||attempt.owner!==user||attempt.scope!==scope||(!retryFailed&&Date.now()-attempt.created>120000))attempt={owner:user,scope,pages:new Map(),created:Date.now()};
+  attempt.readers ||= new Map();
   summary.readAttempt=attempt;
   const pending=parts.filter(part=>{const page=attempt.pages.get(part.start);return !page||page.error||QuickJiraSummary.pageQuality(page.data).retry;});
   summary.loading=true;if(!retainDetail){summary.loaded=false;summary.items=[];}
   summary.error='';summary.partial=false;summary.qualityIssues=[];
+  summary.readNote='';
   summary.parts=parts.length;summary.completed=parts.length-pending.length;summary.progress=0;
   $('summaryDetailStatus').textContent=retainDetail?'Đang cập nhật dữ liệu từ Jira…':'';
   renderSummary();
@@ -1475,7 +1477,19 @@ async function loadSummary({ force = false, retryFailed = false } = {}) {
         if(sequence!==summary.seq||user!==state.user)return;
         const part=pending[cursor++];
         try{
-          const data=await fetchHistoryRange(part,'',force||retryFailed,annual?'fast':true);
+          const reader=window.QuickJiraSummaryReader;
+          let saved=attempt.readers.get(part.start);
+          if(!saved){saved=reader.create(part);attempt.readers.set(part.start,saved);}
+          const data=await reader.read(saved,{
+            api,active:()=>sequence===summary.seq&&user===state.user,
+            today:vietnamToday(),retryWarnings:retryFailed,
+            note:(range,phase,extra)=>{
+              if(sequence!==summary.seq||user!==state.user)return;
+              summary.readNote=summaryDateLabel(range.start)+' – '+summaryDateLabel(range.end)+' · '+
+                (phase==='timesheet'?'Đang đọc timesheet':phase==='logs'?'Đang đọc '+extra.key+' · trang '+(Math.floor(Number(extra.startAt)/Number(extra.pageSize))+1):'Đang tìm task · đã đọc '+extra.startAt);
+              renderSummaryLoading();
+            }
+          });
           if(sequence!==summary.seq||user!==state.user)return;
           attempt.pages.set(part.start,{part,data});
         }catch(error){
@@ -1515,7 +1529,7 @@ function renderSummaryProblems(){
   const label=issue=>({
     request:'Không đọc được khoảng ngày này từ Jira. '+(issue.message||''),
     worklogs:'Không đọc được worklog của '+issue.count+' task'+(issue.keys?.length?' ('+issue.keys.slice(0,8).join(', ')+(issue.keys.length>8?'…':'')+')':'')+'. Chưa xác định được số giờ thiếu.',
-    limit:'Jira giới hạn kết quả tìm kiếm. Chưa xác định được số task/worklog bị thiếu.',
+    limit:'Chưa đọc hết các trang kết quả. Bấm tải lại để tiếp tục phần còn lại.',
     metadata:'Chưa đọc đủ thông tin phân loại'+(issue.count?' của '+issue.count+' task':'')+'. Tổng giờ vẫn được giữ.',
     type:'Có '+issue.count+' worklog chưa xác định Sub-task Type. Tổng giờ vẫn được giữ.',
     overtime:'Có '+issue.count+' worklog chưa xác minh Overtime. Giữ trong phần Chưa xác định OT.'
@@ -1536,7 +1550,7 @@ function renderSummaryLoading() {
   $('summaryLoadingBar').style.width=value+'%';
   $('summaryLoadingPercent').textContent=value+'%';
   $('summaryLoadingTitle').textContent=complete?'Đã tải đầy đủ worklog':s.completed===s.parts?'Đang kiểm tra và tổng hợp kết quả…':'Đang tổng hợp từ Jira…';
-  $('summaryLoadingNote').textContent=complete?(s.qualityIssues?.length?'Có thông tin chưa xác minh, xem lưu ý bên dưới.':'Kết quả đã sẵn sàng.'):(s.mode==='year'?('Đã tải '+s.completed+'/'+s.parts+' tháng'):('Đã tải '+s.completed+'/'+s.parts+' phần'))+' · Kết quả sẽ hiển thị khi tải đầy đủ.';
+  $('summaryLoadingNote').textContent=complete?(s.qualityIssues?.length?'Có thông tin chưa xác minh, xem lưu ý bên dưới.':'Kết quả đã sẵn sàng.'):(s.mode==='year'?('Đã tải '+s.completed+'/'+s.parts+' tháng'):('Đã tải '+s.completed+'/'+s.parts+' phần'))+' · '+(s.readNote||'Kết quả sẽ hiển thị khi tải đầy đủ.');
   box.classList.toggle('is-complete',complete);
   if(complete){const seq=s.seq;summaryLoadingTimer=setTimeout(()=>{if(seq===state.summary.seq&&!state.summary.loading){box.hidden=true;state.summary.progress=null;}},900);}
 }

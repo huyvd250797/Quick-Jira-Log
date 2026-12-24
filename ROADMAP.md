@@ -1,3 +1,18 @@
+# V1.50.17 — Resumable Summary & Timeout Recovery
+
+Tổng hợp Tuần/Tháng/Năm chuyển sang các lượt đọc có phân trang và giữ tiến độ trong phiên.
+- Timesheet được chờ tối đa 20 giây/lượt trong ngân sách toàn request 28 giây. Chỉ thử một lần ở lớp đọc này, không tự thử 3 lần rồi đọc dự phòng trong cùng request.
+- Timesheet timeout sẽ chia đôi khoảng ngày và đọc tiếp, tối thiểu một ngày. Sai schema chuyển sang trình đọc phân trang dự phòng. Khi không có timesheet, dùng trình đọc task/worklog có phân trang riêng.
+- Trình dự phòng đọc tất cả các trang task theo ngày và task bổ sung gần đây, loại trùng rồi đọc tất cả trang worklog của từng task. Không dùng trần 2.000/1.200 task của trình đọc cũ. Lọc author/ngày giờ thật và giữ chính xác giây.
+- Mỗi trang có tối đa 100 bản ghi. Trang chậm được giảm kích thước 50/25/10/1 khi thích hợp; lỗi quyền không lặp vô ích. HTTP 429 được giữ để tải lại, không tăng truy vấn khi bị hạn chế.
+- Tháng, khoảng con, trang task và trang worklog đã thành công được giữ trong phiên. Tải lại phần gặp lỗi tiếp tục từ vị trí chưa xong, không cộng trùng. Danh sách có tổng thay đổi hoặc trang bị lặp sẽ bị chặn và yêu cầu đối chiếu lại.
+- Giữ tối đa hai khoảng đang đọc. Loading % dựa vào các phần đã hoàn tất, mô tả kèm khoảng ngày/task đang đọc.
+- Chỉ hiện tổng sau khi đã duyệt đủ các phần. Thiếu quyền, giới hạn phía Jira không phân trang được hoặc lỗi còn tồn tại vẫn báo rõ và giữ phần thành công để tải lại.
+- Thiếu xác minh OT/loại công việc vẫn giữ tổng giờ và nhóm chưa xác định. Không suy đoán OT. API chỉ đọc dữ liệu tài khoản hiện tại trong phạm vi Jira cho phép.
+- Nút ↻ tải lại toàn bộ. Đổi tài khoản/kỳ/revision sau log hoặc sửa dữ liệu tạo lượt mới. Checkpoint và cache là trong bộ nhớ tab, tải lại trang sẽ mất checkpoint.
+- Không cần migration mới, không có env mới. Cập nhật đầy đủ source rồi tải lại các tab/PWA.
+- Đã kiểm tra bằng Jira giả lập. Chưa xác minh trên tài khoản production gặp lỗi, chưa push/deploy.
+
 # V1.50.16 — Compact Summary & Targeted Recovery
 
 - Ba thẻ Tổng hợp nhỏ gọn hơn trên PC và mobile. Số giờ PC tối đa 30px, giảm khoảng đệm và giữ chữ đậm, màu OT riêng.
@@ -60,4 +75,4 @@ Bổ sung kỳ Năm trong Tổng hợp bên cạnh Tuần và Tháng.
 
 - V1.50.8 — Gentle Motion & Christmas HD. Chín chủ đề sáng, hiệu ứng 60 fps và hai ảnh Giáng sinh độ phân giải cao.
 - V1.50.7 — Christmas & Smooth Motion. Giáng sinh hai chế độ và tối ưu chuyển động Vía Thần Tài, Ông Công Ông Táo.
-- Đề xuất V1.50.17 — Live Jira Performance Diagnostics. Đo riêng thời gian chờ Jira, thời gian ghi và bước xác minh để xác định nguyên nhân chậm. Chưa triển khai.
+- Đề xuất V1.50.18 — Live Jira Performance Diagnostics. Đo riêng thời gian chờ Jira, thời gian ghi và bước xác minh để xác định nguyên nhân chậm. Chưa triển khai.
