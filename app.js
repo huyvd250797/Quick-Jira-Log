@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.14';
+const APP_VERSION = '1.50.15';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1459,10 +1459,10 @@ async function loadSummary({ force = false } = {}) {
   const retainDetail=$('summaryDetail').open&&summary.loaded;
   summary.loading = true; if(!retainDetail){summary.loaded=false;summary.items=[];} summary.error = ''; summary.partial = false; summary.typeNotice = '';
   $('summaryDetailStatus').textContent=retainDetail?'Đang cập nhật dữ liệu từ Jira…':'';
-  renderSummary();
   const annual = summary.mode === 'year';
   const parts = annual ? QuickJiraSummary.monthChunks(range) : QuickJiraSummary.chunks(range), collected = [];
-  summary.completed=0;summary.parts=parts.length;
+  summary.completed=0;summary.parts=parts.length;summary.progress=0;
+  renderSummary();
   let cursor = 0, completed = 0;
   try {
     await window.QuickJiraCompanyCalendar?.ensureReady();
@@ -1478,13 +1478,14 @@ async function loadSummary({ force = false } = {}) {
         else if (data.sourceDetails?.subtaskTypeUnavailable && !summary.typeNotice) summary.typeNotice = 'Một số worklog chưa đọc được Sub-task Type; được giữ trong nhóm Chưa xác định.';
         completed += 1;
         summary.completed=completed;
-        if(annual){summary.items=QuickJiraSummary.uniqueItems(collected,range);summary.loaded=true;renderSummary();}
-        $('summaryState').textContent = `Đang tổng hợp từ Jira… ${Math.round(completed / parts.length * 100)}%${annual ? ' · Dữ liệu tạm tính' : ''}`;
+        summary.progress=Math.min(99,Math.round(completed/parts.length*100));
+        renderSummary();
       }
     }));
     if (sequence !== summary.seq || user !== state.user) return;
     summary.items = QuickJiraSummary.uniqueItems(collected, range);
-    summary.loaded = true;
+    summary.loaded = !summary.partial;
+    summary.progress=summary.partial?99:100;
     summary.updated = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }).format(new Date());
   } catch (error) {
     if (sequence !== summary.seq || user !== state.user) return;
@@ -1499,8 +1500,26 @@ async function loadSummary({ force = false } = {}) {
   }
 }
 
+let summaryLoadingTimer;
+function renderSummaryLoading() {
+  clearTimeout(summaryLoadingTimer);
+  const s=state.summary,box=$('summaryLoading'),meter=$('summaryLoadingMeter');
+  const complete=!s.loading&&s.loaded&&!s.error&&!s.partial&&s.progress===100;
+  box.hidden=!s.loading&&!complete;
+  if(box.hidden)return;
+  const value=complete?100:Math.min(99,s.progress||0);
+  meter.setAttribute('aria-valuenow',String(value));
+  $('summaryLoadingBar').style.width=value+'%';
+  $('summaryLoadingPercent').textContent=value+'%';
+  $('summaryLoadingTitle').textContent=complete?'Đã tổng hợp đầy đủ':s.completed===s.parts?'Đang kiểm tra và tổng hợp kết quả…':'Đang tổng hợp từ Jira…';
+  $('summaryLoadingNote').textContent=complete?'Kết quả đã sẵn sàng.':(s.mode==='year'?('Đã tải '+s.completed+'/'+s.parts+' tháng'):('Đã tải '+s.completed+'/'+s.parts+' phần'))+' · Kết quả sẽ hiển thị khi tải đầy đủ.';
+  box.classList.toggle('is-complete',complete);
+  if(complete){const seq=s.seq;summaryLoadingTimer=setTimeout(()=>{if(seq===state.summary.seq&&!state.summary.loading){box.hidden=true;state.summary.progress=null;}},900);}
+}
+
 function renderSummary() {
   const summary = state.summary, range = summaryRange();
+  renderSummaryLoading();
   $('summaryDate').value = summary.date;
   $('summaryWeekBtn').setAttribute('aria-pressed', String(summary.mode === 'week'));
   $('summaryMonthBtn').setAttribute('aria-pressed', String(summary.mode === 'month'));
@@ -1508,15 +1527,15 @@ function renderSummary() {
   $('summaryRangeLabel').textContent = `${summary.mode === 'week' ? 'Tuần' : summary.mode === 'year' ? 'Năm' : 'Tháng'} · ${summaryDateLabel(range.start)} – ${summaryDateLabel(range.end)} · Giờ Việt Nam`;
   $('summaryRefreshBtn').disabled = summary.loading;
   $('summaryProject').disabled = summary.loading || !summary.loaded;
-  const retainedDetail=$('summaryDetail').open&&summary.loaded;
-  $('summaryContent').classList.toggle('hidden', (summary.loading&&!retainedDetail&&!summary.loaded) || !summary.loaded || !!summary.error);
+  $('summaryContent').classList.toggle('hidden', summary.loading || !summary.loaded || !!summary.error || summary.partial);
   $('plannerOverlay').querySelector('.summary-body').setAttribute('aria-busy', String(summary.loading));
   const status = $('summaryState');
   status.classList.toggle('is-warning', !!summary.error || summary.partial);
   status.dataset.reportState = summary.loading ? 'loading' : summary.error ? 'error' : summary.partial ? 'partial' : '';
-  if (summary.loading && !summary.loaded) { status.textContent = 'Đang tổng hợp từ Jira…'; return; }
-  if(!summary.loading)$('summaryDetailStatus').textContent=summary.error?'Chưa cập nhật được dữ liệu. Đang hiển thị kết quả trước đó.':'';
+  if (summary.loading) { status.textContent = ''; return; }
+  if(!summary.loading)$('summaryDetailStatus').textContent=summary.error||summary.partial?'Chưa cập nhật đầy đủ. Đang hiển thị chi tiết của lần tải trước.':'';
   if (summary.error) { status.textContent = `Lỗi tải · ${summary.error} Bấm ↻ để thử lại.`; return; }
+  if (summary.partial) { status.textContent = 'Chưa tải đủ dữ liệu từ Jira. Bấm ↻ để thử lại. Kết quả chưa được hiển thị để tránh nhầm với tổng đầy đủ.'; return; }
   if (!summary.loaded) { status.textContent = ''; return; }
   const all = QuickJiraSummary.aggregate(summary.items, range, '', vietnamToday());
   if (summary.project && !all.availableProjects.includes(summary.project)) summary.project = '';

@@ -144,3 +144,12 @@ html[data-theme="dark"] .summary-deficit, html[data-theme="dark"] .summary-state
 /* Three equal period controls fit on narrow screens. */
 .summary-switch button{flex:1;white-space:nowrap;}
 @media(max-width:600px){.summary-switch{width:100%;}.summary-switch button{padding-inline:12px;}}
+
+.summary-loading{padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:16px 0;}
+.summary-loading[hidden]{display:none;}
+.summary-loading-heading{display:flex;justify-content:space-between;gap:16px;align-items:center;font-size:14px;color:var(--text);}
+#summaryLoadingPercent{color:var(--primary);font-size:22px;font-variant-numeric:tabular-nums;}
+.summary-loading-meter{height:8px;margin:16px 0 12px;overflow:hidden;border-radius:8px;background:var(--primary-soft);}
+.summary-loading-meter>span{display:block;height:100%;width:0;background:var(--primary);transition:width .18s ease;border-radius:inherit;}
+.summary-loading p{color:var(--muted);font-size:13px;line-height:1.6;}
+@media(prefers-reduced-motion:reduce){.summary-loading-meter>span{transition:none;}}

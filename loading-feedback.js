@@ -68,11 +68,11 @@ window.QuickJiraBusy = (() => {
    'jira-create-meta':['jiraCreateState'],'jira-create-types':['jiraCreateState'],'jira-create-projects':['jiraCreateState'],
    'calendar-users':['calendarUserSearchState','jiraPersonState'],'jira-attachments':['jiraFilesState'],'issue-info':['issueLookupState'],
    'jira-saved-filters':['jiraSavedState'],'jira-create-users':['jiraCreatePeopleState'],'jira-issue-comments':['jiraCommentsState'],
-   'summary':['summaryState']
+   'summary':[]
   };
   function animations(){
    const needed=new Set();
-   if(typeof state!=='undefined'&&state.summary?.loading&&byId('summaryState'))needed.add(byId('summaryState'));
+   // Summary owns a measured progress meter instead of a skeleton.
    for(const task of pending.values())if(!task.blocking)for(const id of targets[task.action]||[])if(byId(id))needed.add(byId(id));
    for(const el of animated)if(!needed.has(el)){el.classList.remove('qjl-inline-loading');el.querySelector(':scope > .qjl-inline-skeleton')?.remove();animated.delete(el);}
    for(const el of needed){if(!el.classList.contains('qjl-inline-loading')){el.classList.add('qjl-inline-loading');animated.add(el);}if(!el.querySelector(':scope > .qjl-inline-skeleton')){const skeleton=document.createElement('span');skeleton.className='qjl-inline-skeleton';skeleton.setAttribute('aria-hidden','true');skeleton.innerHTML='<i></i><i></i><i></i>';el.prepend(skeleton);}}
