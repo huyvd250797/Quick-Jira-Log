@@ -27,7 +27,7 @@ ctx.closeSummaryDetail({restoreFocus:false});assert.equal(state.summary.detail,n
 console.log('PASS centered summary detail DOM lifecycle: type/project filters, tabs, no parent scroll, nested correction scroll/focus restoration after list rebuild, X-only Escape policy and cleanup; no API reads/writes used.');
 (async()=>{
   state.user={username:'boss'};state.summary.seq=0;state.summary.loaded=true;state.summary.mode='month';ctx.renderSummary=()=>{};ctx.historyIsPartial=()=>false;
-  let release;const pending=new Promise(r=>release=r);ctx.fetchHistoryRange=async()=>{await pending;return {items:[]};};
+  let release;const pending=new Promise(r=>release=r);ctx.fetchHistoryRange=async()=>{await pending;return {items:[]};};ctx.window.QuickJiraSummaryReader=require('../lib/summary-reader');ctx.api=async()=>{await pending;return {supported:true,items:[]};};
   ctx.showSummaryDetail('project',{id:'QA',name:'QA'});
   vm.runInContext(app.slice(app.indexOf('async function loadSummary('),app.indexOf('function renderSummary()')),ctx);
   const load=ctx.loadSummary({force:true});assert.equal(state.summary.loaded,true,'Keep prior rendered summary while editing refreshes');assert.equal(state.summary.items.length,80,'Do not clear underlying data or collapse its scroll range');assert.equal(state.summary.loading,true);release();await load;
