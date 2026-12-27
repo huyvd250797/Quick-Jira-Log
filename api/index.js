@@ -2,7 +2,6 @@
 const { withJiraReadScope } = require('../lib/jira-read-scope');
 
 const handlers = Object.freeze({
-  'summary-page': require('../handlers/summary-page'),
   'company-calendar': require('../handlers/company-calendar'),
   'push-config': require('../handlers/push'),
   'push-schedule': require('../handlers/push'),
