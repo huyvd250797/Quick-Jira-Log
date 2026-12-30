@@ -1,3 +1,11 @@
+# Xác minh V1.50.21
+
+- npm test kiểm tra hồi quy toàn bộ ứng dụng.
+- Chromium 1440/390 px, HuyVD và tài khoản thường, switch cùng component thông báo 52x32, dùng bàn phím, kiểm tra light/dark, giữ scroll, quyền và bật/tắt khôi phục lịch cá nhân.
+- Clock cố định 25/12/2026, lịch Giáng sinh tùy chỉnh đã hết hạn không tự áp lại lịch lễ mặc định. Kiểm tra cả lịch cá nhân và lịch chung có fallback cũ.
+- API chấp nhận dữ liệu cũ nhưng chuẩn hóa fallback về plain. Không có migration mới. Giữ media nguyên byte từ V1.50.20.
+- Kiểm thử local, API Jira giả lập và PGlite. Chưa triển khai hoặc chạy trên dịch vụ production.
+
 # Xác minh V1.50.20
 
 - npm test hoàn tất toàn bộ hồi quy.

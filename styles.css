@@ -1412,3 +1412,8 @@ html[data-theme="dark"] { --holiday-bg:#3c2029; --holiday-ink:#ffb2bd; --holiday
 /* Outrank today/selection/weekend palettes loaded after styles.css, including dark mode. */
 html[data-theme] #historyOverlay.is-calendar-view :is(.week-day-column,.week-day-heading,.calendar-day).is-holiday { background-color:var(--holiday-bg); }
 html[data-theme] #historyOverlay .calendar-day.is-holiday.is-today .calendar-day-number { background:var(--holiday-ink); color:var(--holiday-bg); }
+
+/* V1.50.21 shared schedule switch uses the notification switch component. */
+.seasonal-common-toggle-row { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:16px 0 10px; color:var(--text); }
+.seasonal-common-toggle-row > span { min-width:0; line-height:1.5; }
+.seasonal-common-toggle-row[hidden] { display:none; }

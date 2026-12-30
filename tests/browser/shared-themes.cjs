@@ -35,6 +35,16 @@ for(const width of [1440,390]){
   else await page.waitForFunction(()=>!document.getElementById('seasonalCommonToggleRow').hidden);
  }
  const [admin,user]=pages;
+ assert.equal(await admin.locator('#seasonalCommonEnabled').getAttribute('role'),'switch');
+ for(const mode of ['light','dark']){
+  await admin.evaluate(mode=>document.documentElement.dataset.theme=mode,mode);
+  assert.deepEqual(await admin.locator('#seasonalCommonEnabled').evaluate(e=>({w:e.offsetWidth,h:e.offsetHeight})),{w:52,h:32});
+ }
+
+ assert.deepEqual(await admin.locator('#seasonalCommonEnabled').evaluate(e=>({w:e.offsetWidth,h:e.offsetHeight})),{w:52,h:32});
+ await admin.locator('#seasonalCommonEnabled').focus();await admin.keyboard.press('Space');assert.equal(await admin.locator('#seasonalCommonEnabled').getAttribute('aria-checked'),'true');
+ await admin.keyboard.press('Space');assert.equal(await admin.locator('#seasonalCommonEnabled').getAttribute('aria-checked'),'false');
+
  const save=async page=>{
   await page.locator('#seasonalSaveStatus').evaluate(e=>e.textContent='');
   await page.locator('#seasonalForm button[type=submit]').evaluate(e=>e.click());
@@ -46,26 +56,41 @@ for(const width of [1440,390]){
  await admin.selectOption('#seasonalScheduleType','specific');
  await admin.locator('#seasonalOnceStart').fill('2020-01-01');await admin.locator('#seasonalOnceEnd').fill('2030-12-31');
  await admin.locator('#seasonalUp').evaluate(e=>{while(!e.disabled)e.click()});
- await admin.locator('#seasonalCommonEnabled').check();await save(admin);
+ await admin.locator('#seasonalCommonEnabled').click();await save(admin);
  assert.equal(common.applyShared,true);
  await user.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await user.waitForFunction(()=>document.documentElement.dataset.seasonal==='vacation');
  // Personal form and selected values survive shared sync, save never writes common API.
  assert.equal(await user.locator('#seasonalTheme').inputValue(),'programmer');
- await user.selectOption('#seasonalFallback','plain');const n=posts;await save(user);assert.equal(posts,n);
+ assert.equal(await user.locator('#seasonalFallback').count(),0);const n=posts;await save(user);assert.equal(posts,n);
  assert.equal(await user.evaluate(()=>JSON.parse(localStorage.getItem('qjl:seasonal:v1:other')).rules.programmer.schedule.start),'2020-01-01');
- await admin.locator('#seasonalCommonEnabled').uncheck();
+ await admin.locator('#seasonalCommonEnabled').click();
  await admin.evaluate(()=>document.querySelector('#seasonalDialog .seasonal-settings-scroll').scrollTop=120);
  const top=await admin.locator('#seasonalDialog .seasonal-settings-scroll').evaluate(e=>e.scrollTop);await save(admin);
  assert.equal(await admin.locator('#seasonalDialog .seasonal-settings-scroll').evaluate(e=>e.scrollTop),top);
  await user.evaluate(()=>window.dispatchEvent(new Event('focus')));
  await user.waitForFunction(()=>document.documentElement.dataset.seasonal==='programmer');
  // Enable again with unchanged dates and disable again to verify roundtrip retention.
- await admin.locator('#seasonalCommonEnabled').check();await save(admin);
+ await admin.locator('#seasonalCommonEnabled').click();await save(admin);
  await user.evaluate(()=>window.dispatchEvent(new Event('focus')));await user.waitForFunction(()=>document.documentElement.dataset.seasonal==='vacation');
- await admin.locator('#seasonalCommonEnabled').uncheck();await save(admin);
+ await admin.locator('#seasonalCommonEnabled').click();await save(admin);
  await user.evaluate(()=>window.dispatchEvent(new Event('focus')));await user.waitForFunction(()=>document.documentElement.dataset.seasonal==='programmer');
  assert.equal(await user.evaluate(()=>JSON.parse(localStorage.getItem('qjl:seasonal:v1:other')).fallback),'plain');
+ // Expired custom Christmas period must not fall back to its default holiday date.
+ await user.clock.setFixedTime(new Date('2026-12-25T05:00:00Z'));
+ await user.selectOption('#seasonalTheme','programmer');await user.locator('#seasonalEnabled').uncheck();
+ await user.selectOption('#seasonalTheme','christmas');await user.locator('#seasonalEnabled').check();
+ await user.selectOption('#seasonalScheduleType','specific');
+ await user.locator('#seasonalOnceStart').fill('2020-01-01');await user.locator('#seasonalOnceEnd').fill('2020-01-02');await save(user);
+ await user.waitForFunction(()=>!document.documentElement.dataset.seasonal);
+ // Shared expired period follows the same rule with legacy fallback data.
+ await admin.selectOption('#seasonalTheme','vacation');await admin.locator('#seasonalOnceStart').fill('2020-01-01');await admin.locator('#seasonalOnceEnd').fill('2020-01-02');
+ await admin.selectOption('#seasonalTheme','programmer');await admin.locator('#seasonalEnabled').uncheck();
+ await admin.selectOption('#seasonalTheme','christmas');await admin.locator('#seasonalEnabled').check();
+ await admin.selectOption('#seasonalScheduleType','specific');await admin.locator('#seasonalOnceStart').fill('2020-01-01');await admin.locator('#seasonalOnceEnd').fill('2020-01-02');
+ await admin.locator('#seasonalCommonEnabled').click();await save(admin);common.fallback='default';revision++;
+ await user.evaluate(()=>window.dispatchEvent(new Event('focus')));await user.waitForTimeout(100);
+ assert.equal(await user.evaluate(()=>document.documentElement.dataset.seasonal||''),'');
  // Dirty admin draft cannot overwrite remote changes.
  await admin.locator('#seasonalEndTime').fill('23:58');revision++;const old=posts;
  await admin.evaluate(()=>window.dispatchEvent(new Event('focus')));await admin.waitForTimeout(100);

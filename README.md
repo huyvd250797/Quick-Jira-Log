@@ -1,3 +1,17 @@
+# V1.50.21 — Automatic Theme Return & Shared Toggle
+
+- Bỏ mục “Ngoài khoảng cấu hình” ở mọi tài khoản. App chỉ chọn các chủ đề đang khớp lịch đã lưu, theo thứ tự ưu tiên. Không có lịch nào khớp thì trở về giao diện mặc định theo chế độ sáng/tối của người dùng.
+- Không tự xóa lịch tùy chỉnh để quay lại thử lịch lễ mặc định. Ví dụ Giáng sinh đã đặt lịch riêng kết thúc trước 25/12 thì không tự bật lại vào 25/12, trừ khi chủ đề khác có lịch hợp lệ đang khớp.
+- Đổi công tắc áp dụng lịch chung sang toggle kiểu iPhone, dùng đúng component của nút thông báo. Bật/tắt bằng chạm, click, Space/Enter, có role switch và trạng thái aria-checked. Lưu cài đặt để áp dụng thay đổi.
+- Chỉ HuyVD thấy và thao tác toggle. Bật ưu tiên lịch HuyVD cho toàn app, tắt khôi phục lịch cá nhân. Mọi tài khoản vẫn chỉnh và lưu lịch riêng. Lịch công ty vẫn chỉ HuyVD quản lý.
+- Giữ sáng/tối, hiệu ứng cá nhân, lưu tại chỗ và vị trí cuộn. Không thay đổi ảnh/video, ghi logwork hoặc bộ truy vấn thống kê.
+
+## Nâng cấp từ V1.50.20
+
+Không cần chạy migration mới. Dùng lại migration 010 của V1.50.19 nếu đã áp dụng. Cập nhật toàn bộ source, tải lại tab/PWA. Giá trị fallback cũ được bỏ qua, không cần xóa dữ liệu hoặc reset cấu hình. Giữ lịch cá nhân và lịch chung đã lưu.
+
+Source tiếp nối V1.50.20 đã bàn giao, giữ nền rollback được Boss chọn. Kiểm thử local với Jira giả lập và PGlite, chưa push/deploy hoặc kiểm thử Supabase/Jira production.
+
 # V1.50.20 — Personal Schedules & Shared Override
 
 - Khôi phục chỉnh lịch cá nhân cho mọi tài khoản ngay trong Cấu hình giao diện. Mỗi tài khoản được chọn lịch mặc định/tùy chỉnh, ngày giờ, ưu tiên và cách hiển thị ngoài lịch. Lưu riêng trên trình duyệt theo tài khoản như cơ chế cũ, chưa đồng bộ lịch cá nhân giữa thiết bị.
