@@ -1,3 +1,27 @@
+# Roadmap hiện tại
+
+| Phiên bản | Mục tiêu | Chức năng/kỹ thuật | Điều kiện hoàn thành | Phụ thuộc/trạng thái |
+| --- | --- | --- | --- | --- |
+| V1.50.19 | Lịch chủ đề dùng chung | API, Supabase 010, HuyVD | Lưu lịch chung có kiểm tra quyền | Đã bàn giao |
+| V1.50.20 | Lịch cá nhân và bật/tắt áp dụng chung | JSON applyShared, lịch cá nhân theo tài khoản | Bật ưu tiên chung, tắt khôi phục riêng, mọi người chỉnh được | Hoàn thành source và kiểm thử local trên V1.50.19 |
+| V1.50.21 | Xem lịch sắp áp dụng | Đề xuất xem trước lịch hiệu lực và nguồn lịch cá nhân/chung | Chưa chốt | Đề xuất, chưa triển khai |
+
+# V1.50.20 — Personal Schedules & Shared Override
+
+- Khôi phục chỉnh lịch cá nhân cho mọi tài khoản ngay trong Cấu hình giao diện. Mỗi tài khoản được chọn lịch mặc định/tùy chỉnh, ngày giờ, ưu tiên và cách hiển thị ngoài lịch. Lưu riêng trên trình duyệt theo tài khoản như cơ chế cũ, chưa đồng bộ lịch cá nhân giữa thiết bị.
+- Chỉ Jira HuyVD thấy công tắc “Áp dụng lịch chủ đề chung cho tất cả người dùng”. Máy chủ tiếp tục kiểm tra quyền ghi lịch chung.
+- Khi HuyVD lưu, bản lịch đang chỉnh được lưu cho cá nhân và làm bản lịch chung. Bật công tắc sẽ ưu tiên lịch đó cho toàn bộ người dùng. Tắt công tắc trả về lịch cá nhân của từng người, giữ bản lịch chung và lịch riêng đã lưu.
+- Người dùng khác vẫn chỉnh/lưu được lịch riêng khi đang bật lịch chung. Lịch riêng chỉ có hiệu lực sau khi HuyVD tắt lịch chung. Trạng thái giải thích được hiển thị ngay trong form.
+- Sáng/tối và hiệu ứng động giữ theo cá nhân trong cả hai trạng thái.
+- Chỉ HuyVD thấy và quản lý Lịch công ty. Lưu giao diện vẫn ở lại màn hình, giữ scroll/chủ đề đang chọn, bảo vệ revision khỏi ghi đè tab khác.
+- Dữ liệu chung cũ của V1.50.19 chưa có công tắc được hiểu là đang bật, giữ nguyên hành vi khi nâng cấp. HuyVD có thể tắt và lưu để chuyển về cá nhân.
+
+## Nâng cấp từ V1.50.19
+
+Không cần chạy migration mới. Dùng lại bảng/RPC của migration 010 đã chạy. Cờ bật/tắt lưu trong config JSON hiện có. Giữ env, cập nhật toàn bộ source và tải lại tab/PWA. Source này tiếp nối V1.50.19 đã bàn giao, vốn dựa trên bản rollback V1.50.15, không khôi phục các bản nâng cấp bị bỏ.
+
+Đồng bộ lịch chung khi đăng nhập, focus và mỗi 60 giây ở tab hiển thị. Các lịch riêng và bản nháp không bị dữ liệu chung ghi đè.
+
 # Trạng thái roadmap
 
 | Phiên bản | Trạng thái | Phạm vi |

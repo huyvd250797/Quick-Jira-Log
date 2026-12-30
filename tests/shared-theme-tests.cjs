@@ -2,6 +2,10 @@ const assert=require('node:assert/strict'),C=require('../lib/seasonal-calendar')
 const {isAdmin}=require('../lib/company-calendar');
 process.env.APP_PUBLIC_URL='https://fixture.app';
 const config=validate({...C.normalize(),fallback:'default'});
+assert.equal(config.applyShared,true);
+assert.equal(validate({...config,applyShared:false}).applyShared,false);
+assert.throws(()=>validate({...config,applyShared:'false'}));
+assert.equal(C.normalize({...C.normalize(),fallback:'plain'}).fallback,'plain');
 let stored={config:null,revision:0},owner='HuyVD',fresh='HuyVD',writes=0;
 const handler=createHandler({getSession:()=>({me:{name:owner}}),getMyself:async()=>({name:fresh}),config:()=>({}),repository:()=>({rpc:async(name,args)=>{
  if(name.endsWith('save')){writes++;if(args.p_revision!==stored.revision)throw Error('CALENDAR_CONFLICT');stored={config:args.p_config,revision:stored.revision+1};}

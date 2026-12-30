@@ -4,12 +4,12 @@ const {getSession}=require('../lib/session'),{getMyself}=require('../lib/jira'),
 const {calendarConfig}=require('../lib/company-calendar'),{repository}=require('../lib/push/repository');
 const admin=name=>String(name||'').trim().toLowerCase()==='huyvd';
 function validate(value){
- if(!value||!['default','plain'].includes(value.fallback)||!Array.isArray(value.order)||value.order.length!==C.ids.length||new Set(value.order).size!==C.ids.length||value.order.some(id=>!C.ids.includes(id)))throw Error('INVALID');
+ if(!value||(value.applyShared!==undefined&&typeof value.applyShared!=='boolean')||!['default','plain'].includes(value.fallback)||!Array.isArray(value.order)||value.order.length!==C.ids.length||new Set(value.order).size!==C.ids.length||value.order.some(id=>!C.ids.includes(id)))throw Error('INVALID');
  for(const id of C.ids){const r=value.rules?.[id];if(!r||typeof r.enabled!=='boolean'||(r.schedule!==null&&!C.validSchedule(r.schedule)))throw Error('INVALID');
  if(r.schedule&&['startTime','endTime'].some(k=>r.schedule[k]!==undefined&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.schedule[k])))throw Error('INVALID');
  if(r.schedule&&r.schedule.start===r.schedule.end&&(r.schedule.startTime||'00:00')>(r.schedule.endTime||'23:59'))throw Error('INVALID');
  }
- return {fallback:value.fallback,order:[...value.order],rules:Object.fromEntries(C.ids.map(id=>[id,{enabled:value.rules[id].enabled,schedule:value.rules[id].schedule}]))};
+ return {applyShared:value.applyShared!==false,fallback:value.fallback,order:[...value.order],rules:Object.fromEntries(C.ids.map(id=>[id,{enabled:value.rules[id].enabled,schedule:value.rules[id].schedule}]))};
 }
 function createHandler(deps={}){return async(req,res)=>{
  if(!['GET','POST'].includes(req.method))return methodNotAllowed(res,['GET','POST']);

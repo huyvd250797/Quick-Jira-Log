@@ -1,3 +1,11 @@
+# Xác minh V1.50.20
+
+- npm test hoàn tất toàn bộ hồi quy.
+- Kiểm tra API applyShared true/false, tương thích config cũ, từ chối kiểu dữ liệu sai và quyền HuyVD phía server.
+- Chromium 1440 và 390 px, hai tài khoản HuyVD/người dùng thường. Kiểm tra mọi người chỉnh được lịch, chỉ HuyVD thấy công tắc, bật/tắt hai vòng khôi phục lịch cá nhân, lưu riêng không POST lịch chung, giữ bản nháp, giữ scroll và xung đột revision.
+- Giữ nguyên media và migration 010. Không có migration mới.
+- Kiểm thử Jira giả lập và PGlite cục bộ. Chưa kiểm thử Jira/Supabase production, chưa push hoặc deploy.
+
 # Xác minh V1.50.19
 
 - npm test hoàn tất bộ hồi quy ứng dụng.
