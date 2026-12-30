@@ -9,7 +9,7 @@
   const value=await response.json();if(!response.ok||!value.ok)throw Error(value.error||'Chưa tải được lịch công ty.');if(value.schemaVersion!==1||!Array.isArray(value.overrides))throw Error('Cần chạy migration 008 cho lịch công ty.');return value;
  }
  function openManager(){
-  if(!user||$('companyCalendarDialog').open)return;
+  if(!user||!data?.canEdit||$('companyCalendarDialog').open)return;
   const sheet=$('settingsOverlay').querySelector('.settings-sheet');
   modalOrigin={source:document.activeElement,top:sheet?.scrollTop||0,left:sheet?.scrollLeft||0};
   $('companyCalendarDialog').showModal();$('companyCalendarBody').scrollTop=0;
@@ -30,7 +30,8 @@
  function status(text){$('companyCalendarStatus').textContent=text;}
  function render(){
   if(!$('companyCalendarSection'))return;
-  $('companyCalendarOpen').disabled=!user;
+  $('companyCalendarSection').hidden=!data?.canEdit;
+  $('companyCalendarOpen').disabled=!data?.canEdit;
   $('companyCalendarOpen').textContent=data?.canEdit?'Quản lý lịch làm việc công ty':'Xem lịch làm việc công ty';
   $('companyCalendarForm').hidden=!data?.canEdit;
   $('companyCalendarAccess').textContent=data?.canEdit?'Quản trị lịch chung':'Chỉ xem';

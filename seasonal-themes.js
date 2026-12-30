@@ -10,6 +10,43 @@ window.QuickJiraSeasonalThemes = (() => {
   const picker = byId('seasonalTheme');
   const previewBar = byId('seasonalPreviewBar');
   const preview = byId('seasonalPreview');
+  let draftFallback='default',draftSharedRevision=0;
+  let shared=null,sharedRevision=0,canEdit=false,accountEpoch=0,sharedPending=null,sharedSaving=false,sharedDirty=false;
+  function adminUI(){
+    byId('seasonalSharedFields').hidden=!canEdit;
+    byId('seasonalEnabled').closest('label').hidden=!canEdit;
+  }
+  function effective(local){
+    const prefs=calendar.normalize(local),common=calendar.normalize(shared||{});
+    prefs.order=common.order;
+    for(const id of calendar.ids){prefs.rules[id].enabled=common.rules[id].enabled;prefs.rules[id].schedule=common.rules[id].schedule;}
+    return prefs;
+  }
+  function selectedTheme(local){
+    const prefs=effective(local);let id=calendar.activeTheme(prefs,calendar.today());
+    if(!id&&shared?.fallback!=='plain'){
+      for(const rule of Object.values(prefs.rules))rule.schedule=null;
+      id=calendar.activeTheme(prefs,calendar.today());
+    }
+    return id;
+  }
+  async function syncShared(){
+    if(!key||sharedPending||sharedSaving)return;
+    const epoch=accountEpoch;
+    sharedPending=(async()=>{
+      try{
+        const response=await fetch('/api?action=theme-calendar',{credentials:'same-origin',cache:'no-store'});
+        const value=await response.json();if(!response.ok||!value.ok)throw Error(value.error||'Chưa đồng bộ lịch chung.');
+        if(epoch!==accountEpoch)return;
+        const changed=sharedRevision!==value.revision||JSON.stringify(shared)!==JSON.stringify(value.config);
+        shared=value.config;sharedRevision=value.revision;canEdit=value.canEdit===true;adminUI();
+        try{localStorage.setItem('qjl:theme-common-cache',JSON.stringify({config:shared,revision:sharedRevision}));}catch{}
+        if(changed&&dialog.open&&draft&&!sharedDirty){draftSharedRevision=sharedRevision;draftFallback=shared?.fallback||'default';const prefs=effective(draft);draft.order=prefs.order;for(const id of calendar.ids){draft.rules[id].schedule=prefs.rules[id].schedule;draft.rules[id].enabled=prefs.rules[id].enabled;}renderRule();}
+        refreshSchedule();
+      }catch(e){if(epoch===accountEpoch&&dialog.open)byId('seasonalSaveStatus').textContent=e.message;}
+    })();
+    try{await sharedPending;}finally{if(epoch===accountEpoch)sharedPending=null;}
+  }
   let livePreview = false;
   let previewScroll = 0;
   let settingsWasOpen = false;
@@ -40,8 +77,8 @@ window.QuickJiraSeasonalThemes = (() => {
   }
 
   function renderHome() {
-    const id = livePreview ? editing : calendar.activeTheme(saved, calendar.today());
-    const prefs = livePreview ? draft : saved;
+    const id = livePreview ? editing : selectedTheme(saved);
+    const prefs = livePreview ? draft : effective(saved);
     const rule = prefs.rules[id];
     const stamp = id ? `${id}:${rule.effect}` : '';
     if (stamp !== displayed) {
@@ -64,7 +101,7 @@ window.QuickJiraSeasonalThemes = (() => {
   function refreshSchedule() {
     clearTimeout(midnightTimer);
     renderHome();
-    if (!document.hidden) midnightTimer = setTimeout(refreshSchedule, calendar.untilMidnight() + 30);
+    if (!document.hidden) midnightTimer = setTimeout(refreshSchedule, Math.min(calendar.untilMidnight() + 30,60000-Date.now()%60000+30));
     if (dialog.open) renderStatus();
   }
 
@@ -74,7 +111,9 @@ window.QuickJiraSeasonalThemes = (() => {
     stopPreview({ restore: false });
     if (dialog.open) dialog.close();
     draft = null;
-    key = next;
+    key = next;accountEpoch++;sharedSaving=false;form.querySelector('button[type=submit]').disabled=false;sharedPending=null;canEdit=false;adminUI();
+    try{const cached=JSON.parse(localStorage.getItem('qjl:theme-common-cache'));shared=cached?.config||null;sharedRevision=cached?.revision||0;}catch{shared=null;}
+    if(key)void syncShared();
     name = user?.displayName || user?.username || user?.name || '';
     saved = readPreferences();
     window.dispatchEvent(new Event('qjl-seasonal-preferences-change'));
@@ -180,6 +219,7 @@ window.QuickJiraSeasonalThemes = (() => {
   function renderRule() {
     const rule = draft.rules[editing];
     const schedule = rule.schedule;
+    byId('seasonalStartTime').value=schedule?.startTime||'00:00';byId('seasonalEndTime').value=schedule?.endTime||'23:59';byId('seasonalFallback').value=draftFallback;
     picker.value = editing;
     byId('seasonalEnabled').checked = rule.enabled;
     byId('seasonalRuleMotion').checked = rule.motion;
@@ -202,6 +242,7 @@ window.QuickJiraSeasonalThemes = (() => {
   }
 
   function commitSchedule(silent = false) {
+    if(!canEdit)return true;
     if (scheduleType.value === 'default') {
       draft.rules[editing].schedule = null;
       return true;
@@ -215,6 +256,7 @@ window.QuickJiraSeasonalThemes = (() => {
       if (!silent) announceError(repeat ? 'Nhập hai ngày hợp lệ theo DD/MM.' : 'Nhập hai ngày hợp lệ, ngày kết thúc từ ngày bắt đầu trở đi.', !value.start ? start : end);
       return false;
     }
+    value.startTime=byId('seasonalStartTime').value||'00:00';value.endTime=byId('seasonalEndTime').value||'23:59';
     draft.rules[editing].schedule = value;
     return true;
   }
@@ -250,6 +292,7 @@ window.QuickJiraSeasonalThemes = (() => {
   }
 
   function movePriority(offset) {
+    if(!canEdit)return;sharedDirty=true;
     const from = draft.order.indexOf(editing);
     const to = from + offset;
     if (to < 0 || to >= draft.order.length) return;
@@ -263,7 +306,7 @@ window.QuickJiraSeasonalThemes = (() => {
     if (!key || dialog.open) return;
     saved = readPreferences();
     editedVersion = JSON.stringify(saved);
-    draft = calendar.normalize(saved);
+    draft = effective(saved);draftSharedRevision=sharedRevision;draftFallback=shared?.fallback||'default';sharedDirty=false;byId('seasonalSaveStatus').textContent='';
     editing = calendar.activeTheme(draft, calendar.today()) || calendar.ids[0];
     byId('seasonalAccount').textContent = name;
     byId('seasonalMotion').checked = draft.motion;
@@ -295,9 +338,9 @@ window.QuickJiraSeasonalThemes = (() => {
     if (input.id === 'seasonalRuleMotion') draft.rules[editing].motion = input.checked;
     if (input.id === 'seasonalEffect') draft.rules[editing].effect = Number(input.value);
     if (input === picker) return;
-    if (input === annualRepeat) carryDateFields();
-    if (input === scheduleType || input === annualRepeat) renderScheduleFields();
-    if (input.closest('.seasonal-date-fields') || input === scheduleType || input === annualRepeat) {
+    if (input === annualRepeat || ['seasonalStartTime','seasonalEndTime'].includes(input.id)) carryDateFields();
+    if (input === scheduleType || input === annualRepeat || ['seasonalStartTime','seasonalEndTime'].includes(input.id)) renderScheduleFields();
+    if (input.closest('.seasonal-date-fields') || input === scheduleType || input === annualRepeat || ['seasonalStartTime','seasonalEndTime'].includes(input.id)) {
       if (!commitSchedule(true)) return;
     }
     announceError();
@@ -316,22 +359,38 @@ window.QuickJiraSeasonalThemes = (() => {
 
   byId('seasonalUp').addEventListener('click', () => movePriority(-1));
   byId('seasonalDown').addEventListener('click', () => movePriority(1));
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!key || !commitSchedule()) return;
+    if (!key || sharedSaving || !commitSchedule()) return;
     if (JSON.stringify(readPreferences()) !== editedVersion) {
       announceError('Cấu hình đã đổi ở tab khác. Đóng và mở lại để chỉnh theo bản mới nhất.');
       return;
+    }
+    const epoch=accountEpoch,button=form.querySelector('button[type=submit]');
+    sharedSaving=true;button.disabled=true;
+    try{
+    if(canEdit){
+      const config={order:draft.order,rules:draft.rules,fallback:byId('seasonalFallback').value};
+      const response=await fetch('/api?action=theme-calendar',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:draftSharedRevision,config})});
+      const value=await response.json();if(epoch!==accountEpoch)return;if(!response.ok||!value.ok)throw Error(value.error||'Chưa lưu được lịch chung.');
+      shared=value.config;sharedRevision=value.revision;draftSharedRevision=sharedRevision;sharedDirty=false;
+      try{localStorage.setItem('qjl:theme-common-cache',JSON.stringify({config:shared,revision:sharedRevision}));}catch{}
     }
     try { localStorage.setItem(key, JSON.stringify(draft)); }
     catch { announceError('Trình duyệt không thể lưu cấu hình trên thiết bị này.'); return; }
     saved = calendar.normalize(draft);
     window.dispatchEvent(new Event('qjl-seasonal-preferences-change'));
-    dialog.close();
+    editedVersion=JSON.stringify(readPreferences());
+    byId('seasonalSaveStatus').textContent='Đã lưu cấu hình thành công.';
     refreshSchedule();
+    }catch(e){announceError(e.message);}finally{if(epoch===accountEpoch){sharedSaving=false;button.disabled=false;}}
   });
 
+  form.addEventListener('input',e=>{if(e.target.id==='seasonalFallback')draftFallback=e.target.value;if(canEdit&&(e.target.closest('#seasonalSharedFields')||e.target.id==='seasonalEnabled'))sharedDirty=true;});
+  setInterval(()=>{if(!document.hidden)void syncShared();},60000);
+  adminUI();
   function refreshMotionAndSchedule() {
+    if(!document.hidden)void syncShared();
     refreshSchedule();
     if (dialog.open && draft) renderPreview();
   }
@@ -347,5 +406,5 @@ window.QuickJiraSeasonalThemes = (() => {
   });
 
   refreshSchedule();
-  return { setAccount, syncThemeColor, get preferences() { return calendar.normalize(saved); }, get previewing() { return livePreview; } };
+  return { setAccount, syncThemeColor, get preferences() { return effective(saved); }, get previewing() { return livePreview; } };
 })();

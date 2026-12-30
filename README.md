@@ -1,3 +1,22 @@
+# V1.50.19 — Shared Theme Schedule & Admin Controls
+
+Phát triển trực tiếp từ ZIP rollback được cung cấp, có version gốc V1.50.15. Không áp dụng lại V1.50.16–V1.50.18.
+
+- Chỉ Jira HuyVD thấy và sửa lịch chủ đề chung ngay trong Cấu hình giao diện, gồm ngày/giờ Việt Nam, bật/tắt, thứ tự ưu tiên và chế độ ngoài lịch.
+- Chỉ HuyVD thấy nút quản lý Lịch làm việc công ty. Máy chủ kiểm tra quyền ghi cả hai chức năng. APP_ADMIN_JIRA_USERS không cấp quyền cho người khác.
+- Tất cả người dùng áp dụng lịch chung. Dark/light và lựa chọn hiệu ứng cá nhân vẫn giữ riêng.
+- Lưu cấu hình vẫn ở lại màn hình, giữ chủ đề được chọn và vị trí cuộn, có trạng thái lưu thành công.
+- Đồng bộ khi đăng nhập, quay lại tab và mỗi 60 giây khi tab hiển thị. Kiểm tra chủ đề ở ranh giới phút theo Asia/Ho_Chi_Minh. Cache hỗ trợ khi tạm mất mạng.
+- Revision ngăn ghi đè thay đổi từ tab khác. Đồng bộ không ghi đè bản nháp đang sửa.
+
+## Cập nhật
+
+1. Chạy migrations/010_shared_theme_calendar.sql trên Supabase trước khi deploy. Migration bổ sung lịch chủ đề, không thay đổi worklog và lịch công ty đã có.
+2. Giữ cấu hình Supabase service role hiện có và APP_PUBLIC_URL đúng domain ứng dụng. Service role chỉ dùng trên máy chủ.
+3. Cập nhật toàn bộ source và tải lại tab/PWA. Đăng nhập Jira HuyVD để thiết lập lịch chung.
+
+Kiểm thử cục bộ với Jira giả lập và PostgreSQL PGlite. Chưa chạy migration trên Supabase production, chưa push/deploy.
+
 # V1.50.15 — Complete Summary & Loading Progress
 
 - Tổng hợp theo Tuần, Tháng, Năm chỉ hiển thị số giờ và biểu đồ sau khi toàn bộ các phần đã tải và kiểm tra đầy đủ.
