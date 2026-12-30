@@ -1,3 +1,16 @@
+# Kiểm tra riêng lịch tuần V1.50.23
+
+- API tuần cho cả cá nhân/người khác bỏ qua timesheet probe và đọc trực tiếp đủ fixture 551 task.
+- Browser kiểm tra lúc mở tuần đang chờ phản hồi: lưới và tổng giờ đều ẩn. Yêu cầu tuần/tháng đều đi nhánh legacy trực tiếp.
+
+# Xác minh V1.50.23
+
+- Bộ hồi quy npm test trên source nâng cấp, kiểm tra bổ sung adapter OT.
+- API fixture xác nhận kỳ tháng legacy đọc trực tiếp đủ 551 task, không gọi timesheet, không trả yêu cầu chia nhỏ bắt buộc; kiểm tra phân trang 2.501 task giữ nguyên.
+- Adapter OT khử trùng ID, giữ giá trị đã biết, không suy dữ liệu chưa xác nhận.
+- Chromium 1440/390/320 px kiểm tra trong lúc đang tải cả lưới và tổng giờ đều ẩn; tải thành công mới hiện. Giữ stop/close, retry phần lỗi, edit-return, OT/check tròn và cancellation drag.
+- Giới hạn: nguồn Jira giả lập, chưa benchmark Jira production hoặc thiết bị iPhone thật. Không khẳng định thời gian tải cụ thể.
+
 # Xác minh V1.50.22
 
 - npm test hoàn tất bộ hồi quy, bổ sung calendar-reliable-tests, calendar-fast-api-tests và calendar-pagination-tests.

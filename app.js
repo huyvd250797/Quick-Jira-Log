@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.22';
+const APP_VERSION = '1.50.23';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -2161,7 +2161,7 @@ function syncCalendarControls() {
   $('calendarMonthBtn').setAttribute('aria-pressed', String(!weekly));
   $('weeklyCalendar').classList.toggle('hidden', !weekly);
   $('monthlyCalendar').classList.toggle('hidden', weekly);
-  $('calendarWeekSummary').classList.remove('hidden');
+  $('calendarWeekSummary').classList.toggle('hidden',state.historyLoading||!state.historyLoaded||!!state.historyError);
   $('calendarMonthWorkspace').hidden=weekly;
   $('calendarDayLog').hidden=calendarReadOnly();
   if (weekly && (state.historyLoading || !state.historyLoaded || state.historyError)) $('calendarWeekSummary').innerHTML = '<strong>—</strong><span>Chưa xác định tổng giờ và mục tiêu theo lịch công ty</span>';
@@ -2265,14 +2265,14 @@ function renderWorklogHistory() {
   syncCalendarZoom();
   if (calendar) syncCalendarControls();
   wrap.classList.toggle('hidden', calendar);
-  $('worklogCalendar').classList.toggle('hidden', !calendar || !!state.historyError);
+  $('worklogCalendar').classList.toggle('hidden', !calendar || state.historyLoading || !state.historyLoaded || !!state.historyError);
   $('worklogCalendar').classList.toggle('calendar-is-loading',state.historyLoading&&!state.historyLoaded);
   $('historyListViewBtn').classList.toggle('is-active', !calendar);
   $('historyCalendarViewBtn').classList.toggle('is-active', calendar);
   $('historyListViewBtn').setAttribute('aria-pressed', String(!calendar));
   $('historyCalendarViewBtn').setAttribute('aria-pressed', String(calendar));
   $('historySummary').classList.toggle('hidden', !calendar && (state.historyLoading || !state.historyLoaded || !!state.historyError));
-  if (calendar && !retainGrid && (state.historyLoading || !state.historyLoaded || state.historyError)) {
+  if (calendar && (state.historyLoading || !state.historyLoaded || state.historyError)) {
     $('historySummary').textContent = 'Worklog cá nhân · Giờ Việt Nam';
     $('historySummary').dataset.reportState = '';
   }
@@ -2299,10 +2299,10 @@ function renderWorklogHistory() {
   stateEl.classList.toggle('is-warning', !!state.historyNotice && !state.historyError);
   stateEl.classList.toggle('is-error', !!state.historyError);
   $('historyResults').setAttribute('aria-busy', String(state.historyLoading));
-  if(retainGrid){stateEl.classList.add('hidden');return;}
+  if(retainGrid){return;}
   if (state.historyLoading || state.historyError || !state.historyLoaded) {
     wrap.innerHTML = '';
-    if(calendar&&!state.historyError)renderWorklogCalendar();
+    if(calendar&&!state.historyLoading&&!state.historyError)renderWorklogCalendar();
     return;
   }
   const total = state.historyItems.reduce((sum, item) => sum + Number(item.minutes || 0), 0);

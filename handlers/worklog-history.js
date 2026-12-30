@@ -109,7 +109,7 @@ module.exports = async function handler(req, res) {
       }catch(error){if(error?.status===401)throw error;}
       // Unsupported, denied or malformed timesheets use the complete legacy reader.
     }
-    if(calendarFast&&dayDistance(date,endDate)>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
+    if(calendarFast&&req.query?.legacy!=='1'&&dayDistance(date,endDate)>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
     const keySet = new Set();
     let source = 'direct-key';
     const sourceDetails = {};
@@ -225,7 +225,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (summaryScope) sourceDetails.subtaskTypeUnavailable = items.filter(item => item.isSubtask !== false && !item.subtaskTypeKnown).length;
-    const nativeOvertime = (monthOverview||calendarPreflight) ? { unavailable:0 } : await perf.step('worklogproOvertime', () => enrichHistory(items, session));
+    const nativeOvertime = (monthOverview||calendarPreflight) ? { unavailable:0 } : await perf.step('worklogproOvertime', () => calendarFast?require('../lib/calendar-overtime').enrich(items,session):enrichHistory(items, session));
     if(monthOverview||calendarPreflight)sourceDetails.overtimeDeferred=true;if(calendarPreflight)sourceDetails.calendarPreflight=true;
     if (nativeOvertime.unavailable) sourceDetails.overtimeUnavailable = nativeOvertime.unavailable;
     items.sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start) || a.key.localeCompare(b.key));

@@ -24,7 +24,7 @@ module.exports=async(req,res)=>{
     if(calendarFast){
       const fast=req.query?.legacy==='1'?null:await require('../lib/calendar-fast').read(date,endDate,target.name,session);
       if(fast)return sendJson(res,200,{...fast,readOnly:true,viewedUser:publicUser(target),items:fast.items.map(x=>({...x,calendarReadOnly:true}))});
-      if((Date.parse(endDate)-Date.parse(date))/86400000>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
+      if(req.query?.legacy!=='1'&&(Date.parse(endDate)-Date.parse(date))/86400000>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
     }
     let discovery=await safeKeys(()=>discoverCalendarUserIssues(date,endDate,target,session,calendarFast?Infinity:2000));
     sourceDetails.authorDay={ok:discovery.ok};
@@ -48,7 +48,7 @@ module.exports=async(req,res)=>{
       const fields=issueMap.get(key)?.fields||{},label=readLabel(worklog.comment),minutes=Math.ceil(seconds/60);
       items.push({id,key,project:String(fields.project?.key||key.split('-')[0]||''),summary:String(fields.summary||''),issueType:String(fields.issuetype?.name||''),issueTypeId:String(fields.issuetype?.id||''),isSubtask:typeof fields.issuetype?.subtask==='boolean'?fields.issuetype.subtask:null,status:String(fields.status?.name||''),date:parsed.date,start:minuteToHHMM(parsed.minute),end:minuteToHHMM(parsed.minute+minutes),minutes,timeSpentSeconds:seconds,started:String(worklog.started||''),description:label.description,legacyOvertime:label.overtime,overtime:false,overtimeKnown:false,overtimeSource:'',calendarReadOnly:true});
     }
-    const overtime=monthOverview?{unavailable:0}:await enrichHistory(items,session);if(monthOverview)sourceDetails.overtimeDeferred=true;if(overtime.unavailable)sourceDetails.overtimeUnavailable=overtime.unavailable;
+    const overtime=monthOverview?{unavailable:0}:await (calendarFast?require('../lib/calendar-overtime').enrich(items,session):enrichHistory(items,session));if(monthOverview)sourceDetails.overtimeDeferred=true;if(overtime.unavailable)sourceDetails.overtimeUnavailable=overtime.unavailable;
     items.sort((a,b)=>b.date.localeCompare(a.date)||b.start.localeCompare(a.start)||a.key.localeCompare(b.key));
     return sendJson(res,200,{ok:true,readOnly:true,viewedUser:publicUser(target),date,endDate,items,skipped,truncated,issueCount:keys.length,sourceDetails});
   }catch(error){if(error.status===401)res.setHeader('Set-Cookie',clearSessionCookie());return sendJson(res,error.status||502,{ok:false,error:error.message||'Không tải được lịch người dùng đã chọn.'});}

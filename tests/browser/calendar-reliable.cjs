@@ -13,7 +13,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{ser
    if(action==='worklog-history'){
     const a=u.searchParams.get('date'),b=u.searchParams.get('endDate')||a;
     if(u.searchParams.get('scope')==='calendar-fast'){
-     reads.push(a+'|'+b);
+     assert.equal(u.searchParams.get('legacy'),'1','Week and month must use direct reader');reads.push(a+'|'+b);
      if(hold)await new Promise(r=>setTimeout(r,400));
      if(split&&a!==b){await route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({ok:false,error:'CALENDAR_SPLIT'})});return;}
      if(fail&&a<= '2027-01-20'&&b>='2027-01-20'){await route.fulfill({status:504,contentType:'application/json',body:JSON.stringify({ok:false,error:'Fixture slow Jira'})});return;}
@@ -23,8 +23,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{ser
    await route.fulfill({contentType:'application/json',body:JSON.stringify(d)});
   });
   await page.goto('http://127.0.0.1:4198');await page.waitForFunction(()=>!document.body.classList.contains('booting'));
-  await page.evaluate(()=>openHistory());await page.waitForFunction(()=>state.historyLoaded&&!state.historyLoading);
-  assert.equal(await page.locator('#historyListViewBtn').isVisible(),false);
+  hold=true;await page.evaluate(()=>openHistory());assert(await page.locator('#worklogCalendar').isHidden());assert(await page.locator('#calendarWeekSummary').isHidden());await page.waitForFunction(()=>state.historyLoaded&&!state.historyLoading);
+  hold=false;assert.equal(await page.locator('#historyListViewBtn').isVisible(),false);
   const labels=page.locator('[data-calendar-date="2027-01-19"] .week-holiday-label');assert.equal(await labels.count(),2);assert((await labels.first().textContent()).includes('Nghỉ bù'));
   // A cancelled drag must release interaction locks immediately.
   const block=page.locator('#weeklyCalendar [data-week-event]').first();await block.scrollIntoViewIfNeeded();const pos=await block.boundingBox();
@@ -48,7 +48,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{ser
   split=true;fail=true;await page.evaluate(()=>loadWorklogHistory({quiet:true,force:true}));await page.waitForFunction(()=>!state.historyLoading);assert(!await page.evaluate(()=>state.historyLoaded));assert(await page.locator('.history-retry-btn').isVisible());
   const before=reads.length;fail=false;await page.locator('.history-retry-btn').click();await page.waitForFunction(()=>state.historyLoaded&&!state.historyLoading);const retried=reads.slice(before);assert(retried.filter(x=>x.split('|')[0]===x.split('|')[1]).every(x=>x.startsWith('2027-01-20')));
   // Stop and close respond during an outstanding read; no late response repaints.
-  hold=true;await page.evaluate(()=>{void loadWorklogHistory({quiet:true,force:true})});await page.locator('#calendarLoadStop').click();await page.waitForFunction(()=>!state.historyLoading);assert((await page.locator('#worklogHistoryState').textContent()).includes('ngưng'));
+  hold=true;await page.evaluate(()=>{void loadWorklogHistory({quiet:true,force:true})});assert(await page.locator('#worklogCalendar').isHidden());assert(await page.locator('#calendarWeekSummary').isHidden());await page.locator('#calendarLoadStop').click();await page.waitForFunction(()=>!state.historyLoading);assert((await page.locator('#worklogHistoryState').textContent()).includes('ngưng'));
   await page.locator('#closeHistoryBtn').click();await page.waitForFunction(()=>document.getElementById('historyOverlay').getAttribute('aria-hidden')==='true');
   await page.waitForTimeout(450);assert.equal(await page.locator('#historyOverlay').getAttribute('aria-hidden'),'true');
   assert.deepEqual(errors,[]);console.log(width+'px complete totals/OT/check circles, holiday sessions, daily sheet/edit return, retry retention, stop/close and late-response guards passed');await ctx.close();

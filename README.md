@@ -1,3 +1,21 @@
+# V1.50.23 — Calendar Loading Speed & Final Results
+
+- Trong lúc tải, ẩn hoàn toàn lưới tuần/tháng và tổng giờ. Chỉ hiển thị loading, ngữ cảnh kỳ đang chọn và các điều khiển đóng/ngưng/đổi kỳ. Tải đủ mới hiển thị dữ liệu. Lỗi hiển thị thông báo và Thử lại, không hiện lịch trống gây hiểu nhầm.
+- Màn Lịch ưu tiên lại trình đọc Jira trực tiếp, bỏ bước thử timesheet trước mỗi kỳ. Giữ đầy đủ phân trang, không phục hồi giới hạn 500 task.
+- Đọc kỳ tháng trực tiếp, không bắt buộc chia nhị phân về khoảng tối đa 7 ngày khi chưa có lỗi. Chỉ chia nhỏ khi đọc lỗi/quá hạn, giữ các phần thành công để thử lại.
+- Phân loại OT dùng lại trình đọc báo cáo đã có với concurrency tối đa 10, khử trùng ID và giữ phân loại đã biết. Không suy OT không rõ thành giờ thường, không thay đổi tổng giờ hoặc cơ chế ghi Jira.
+- Giữ layout V1.50.22, check tròn, OT vàng, nhãn ngày nghỉ sáng/chiều, loại bỏ Danh sách riêng, cache theo tài khoản/revision và bảo vệ phản hồi muộn.
+
+## Nguyên nhân phát hiện qua source
+
+V1.50.22 thêm bước thử timesheet trước khi fallback và chia nhỏ tháng khi timesheet không dùng được. Phần OT cả kỳ cũng được chờ trước khi hiện lịch, trong khi lịch tháng cũ hoãn OT. Các nhánh này có thể tăng thời gian chờ. Không có số đo Jira production nên không khẳng định một nguyên nhân duy nhất hoặc cam kết tốc độ tuyệt đối.
+
+## Nâng cấp
+
+Không cần chạy migration mới. Cập nhật toàn bộ source V1.50.23, giữ env và tải lại tab/PWA. Không thay đổi database, ảnh/video hoặc các cấu hình đã lưu. Chạy `npm ci` và `npm test`; kiểm tra UI bằng `QJL_CHROMIUM_PATH=/duong-dan/chromium npm run test:calendar-reliable` khi có Playwright/Chromium.
+
+Đã kiểm thử local với Jira giả lập, chưa đo trên Jira production, chưa push/deploy. Bản này không triển khai đề xuất tìm kiếm/lọc lịch của roadmap cũ.
+
 # V1.50.22 — Reliable Calendar & Monthly Overview
 
 ## Phạm vi hoàn thành

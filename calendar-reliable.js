@@ -27,7 +27,7 @@ async function loadCalendarExperience({force=false,preserveCorrection=false}={})
    const timer=setTimeout(()=>request.abort(),25000);
    try{
     const params=new URLSearchParams({action:target?'calendar-history':'worklog-history',date:part.start,endDate:part.end,scope:'calendar-fast',revision:String(revision)});
-    if(part.legacy)params.set('legacy','1');if(target)params.set('userKey',target.key);if(force)params.set('force','1');
+    params.set('legacy','1');if(target)params.set('userKey',target.key);if(force)params.set('force','1');
     const response=await fetch('/api?'+params,{credentials:'same-origin',cache:'no-store',signal:request.signal});
     const data=await response.json();if(!response.ok||!data.ok){const e=Error(data.error||'Không đọc được lịch Jira.');e.status=response.status;throw e;}
     if(target&&(data.readOnly!==true||data.viewedUser?.key!==target.key))throw Error('Jira chưa xác nhận đúng người đang xem.');
