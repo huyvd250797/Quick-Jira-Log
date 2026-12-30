@@ -1,3 +1,14 @@
+# Xác minh V1.50.22
+
+- npm test hoàn tất bộ hồi quy, bổ sung calendar-reliable-tests, calendar-fast-api-tests và calendar-pagination-tests.
+- Calendar reader kiểm tra chia qua tháng/năm, hai request đồng thời, giữ phần thành công, thử lại, hủy và cô lập account/revision, không xác nhận tổng khi thiếu dữ liệu.
+- API self/viewer giả lập 551 task, xác minh bỏ giới hạn 500, lọc đúng tác giả/OT. Nguồn nhanh không đọc từng worklog task.
+- Ba nhánh discovery đọc thực tế trong fixture đủ 2.501 task/26 trang, từ chối tổng thiếu hoặc trang lặp. Worklog phân trang strict kiểm tra đủ dữ liệu.
+- Chromium 1440/390/320 px, lưới tháng không tràn ngang, giờ thường/OT/check tròn, nhãn lễ sáng/chiều, đóng form sửa quay lại bottom sheet, light/dark, retry không đọc lại ngày đã thành công, stop/close bỏ phản hồi muộn và hủy pointer gesture không khóa sót.
+- Cập nhật hai fixture cũ cho dependency model lịch tháng và AbortSignal môi trường trình duyệt. Giữ các xác nhận nghiệp vụ cũ.
+- Hồi quy ghi logwork/ranh giới dừng, lịch công ty, summary và theme giữ nguyên. Media giữ nguyên byte từ V1.50.21. Không có migration mới.
+- Chưa kiểm thử tải Jira/Supabase production hoặc thiết bị iPhone thật, chưa push/deploy. Không dùng kết quả fixture làm cam kết thời gian production.
+
 # Xác minh V1.50.21
 
 - npm test kiểm tra hồi quy toàn bộ ứng dụng.

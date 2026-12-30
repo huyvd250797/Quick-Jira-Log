@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Quick Jira Log" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="format-detection" content="telephone=no" />
-  <title>Quick Jira Log · V1.50.21</title>
+  <title>Quick Jira Log · V1.50.22</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64-v1152.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v1152.png" />
@@ -55,6 +55,7 @@
 <link rel="stylesheet" href="/worklog-analytics.css">
 <link rel="stylesheet" href="/unified-experience.css" />  <link rel="stylesheet" href="/celebrations.css" />
   <link rel="stylesheet" href="/global-seasonal.css" />
+<link rel="stylesheet" href="/calendar-month-modern.css">
 </head>
 <body class="booting">
   <div id="bootSplash" class="boot-splash" role="status" aria-live="polite">
@@ -62,7 +63,7 @@
       <div id="seasonalBootScene" class="seasonal-scene" aria-hidden="true"></div>
       <img class="boot-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" />
       <div class="boot-title">Quick Jira Log</div>
-      <div class="boot-version">V1.50.21</div>
+      <div class="boot-version">V1.50.22</div>
       <div class="boot-spinner" aria-hidden="true"></div>
       <div id="bootMessage" class="boot-message">Đang kiểm tra phiên Jira...</div>
     </div>
@@ -72,7 +73,7 @@
       <div id="seasonalHomeScene" class="seasonal-scene" aria-hidden="true"></div>
       <button id="brandRefreshBtn" class="logo-refresh-btn" type="button" aria-label="Làm mới dữ liệu, giữ phiên hiện tại" title="Làm mới dữ liệu"><img class="brand-icon brand-logo" src="/icons/icon-192-v1152.png" alt="Quick Jira Log" /></button>
       <div class="brand-copy">
-        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.50.21</span></div>
+        <div class="brand-title-row"><h1>Quick Jira Log</h1><span class="version-badge">V1.50.22</span></div>
       </div>
       <div class="brand-actions" aria-label="Thao tác ứng dụng">
         <button id="themeBtn" class="header-icon-btn theme-toggle" type="button" aria-label="Chuyển giao diện tối" title="Dark mode">
@@ -461,9 +462,9 @@
         </div>
         <div class="tool-modal-body">
           <div id="historyControls" class="history-controls">
-          <div class="history-view-switch" role="group" aria-label="Kiểu xem worklog">
+          <div class="history-view-switch" hidden aria-hidden="true">
             <button id="historyCalendarViewBtn" type="button" class="is-active" aria-pressed="true">▦ Lịch</button>
-            <button id="historyListViewBtn" type="button" aria-pressed="false">☷ Danh sách</button>
+            <button id="historyListViewBtn" type="button" hidden inert aria-hidden="true"></button>
           </div>
           <div id="historyListFilters" class="history-toolbar">
             <label>Ngày<input id="historyDate" type="date" /></label>
@@ -489,18 +490,20 @@
           </div>
           <p id="calendarGestureHint" class="calendar-gesture-hint hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg><span class="calendar-touch-hint">Nhấn giữ để sửa · Kéo cạnh dưới đổi thời lượng.</span><span class="calendar-desktop-hint">Kéo block đổi giờ · Kéo cạnh dưới đổi thời lượng · Bấm ô trống để logwork.</span></p>
           <div id="calendarInteractionState" class="calendar-interaction-state hidden" role="status" aria-live="polite"></div>
+          <section id="calendarLoadPanel" class="calendar-load-panel" hidden aria-live="polite"><div><span id="calendarLoadText">Đang tải lịch</span><strong id="calendarLoadPercent">0%</strong><button id="calendarLoadStop" class="text-btn" type="button">Ngưng tải</button></div><div id="calendarLoadMeter" class="calendar-load-meter" role="progressbar" aria-label="Tiến độ tải lịch" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="calendarLoadBar"></i></div></section>
           <div id="historyResults" class="history-results">
           <div id="worklogHistoryState" class="history-state" role="status" aria-live="polite">Chọn ngày hoặc nhập KEY, sau đó bấm “Tìm worklog đã log”.</div>
           <div id="worklogHistoryList" class="worklog-history-list"></div>
           <div id="worklogCalendar" class="worklog-calendar hidden">
             <p id="calendarHelp" class="calendar-help">Bấm block worklog để xem, sửa hoặc xóa.</p>
             <div id="weeklyCalendar" class="weekly-calendar hidden" aria-describedby="calendarGestureHint"></div>
-            <div id="monthlyCalendar">
+            <div id="calendarMonthWorkspace"><div id="monthlyCalendar">
             <div class="calendar-weekdays" aria-hidden="true"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>
             <div id="calendarGrid" class="calendar-grid" role="group" aria-label="Chọn ngày xem worklog"></div>
             </div>
-            <div id="calendarDayHeading" class="calendar-day-heading"></div>
-            <div id="calendarAgenda" class="calendar-agenda"></div>
+            <button id="calendarSheetShade" type="button" hidden tabindex="-1" aria-label="Đóng chi tiết ngày"></button>
+            <section id="calendarDayPanel" aria-label="Chi tiết ngày"><div class="month-sheet-handle" aria-hidden="true"></div><button id="calendarDayClose" class="icon-btn" type="button" aria-label="Đóng chi tiết ngày">×</button><div id="calendarDayHeading" class="calendar-day-heading"></div>
+            <div id="calendarAgenda" class="calendar-agenda"></div><button id="calendarDayLog" class="primary" type="button">+ Logwork</button></section></div>
           </div>
           <div id="worklogCorrectionPanel" class="worklog-correction-panel hidden">
             <div class="correction-head"><div><strong id="correctionTitle">Sửa worklog</strong><small id="correctionMeta"></small></div><button id="cancelCorrectionBtn" class="text-btn" type="button">Đóng</button></div>
@@ -559,7 +562,7 @@
     </nav>
 
     <section id="resultCard" class="result hidden" aria-live="polite"></section>
-    <footer class="app-footer"><div>Quick Jira Log · Version 1.50.21 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
+    <footer class="app-footer"><div>Quick Jira Log · Version 1.50.22 <button id="appIconHelpBtn" class="icon-help-link" type="button" aria-haspopup="dialog">Icon ứng dụng</button></div><div class="app-footer-copyright">© 2026 HuyVo. All rights reserved.</div></footer>
     <dialog id="appUpdateBanner" class="app-update-modal hidden" aria-labelledby="appUpdateTitle" aria-describedby="appUpdateDescription">
       <div class="app-update-copy"><h2 id="appUpdateTitle">Có phiên bản Quick Jira Log mới</h2><p id="appUpdateDescription">Cập nhật để dùng phiên bản mới nhất. Ứng dụng sẽ tải lại sau khi cập nhật.</p></div>
       <div id="appUpdateProgress" class="update-progress" hidden><div class="update-progress-label"><span>Tiến trình cập nhật</span><strong id="appUpdatePercent">0%</strong></div><div id="appUpdateMeter" class="log-progress-meter" role="progressbar" aria-label="Các bước cập nhật ứng dụng" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="appUpdateBar"></span></div></div>
@@ -736,7 +739,7 @@
   <script src="/push-notifications.js" defer></script>
   <script src="/operation-control.js" defer></script>
   <script src="/worklog-submit.js" defer></script>
-  <script src="/app.js" defer></script>
+  <script src="/lib/calendar-reader.js" defer></script><script src="/lib/calendar-month-model.js" defer></script><script src="/calendar-reliable.js" defer></script><script src="/app.js" defer></script>
   <script src="/lib/batch-review.js" defer></script>
   <script src="/batch-calendar.js" defer></script>
   <script src="/lib/jira-content.js" defer></script>

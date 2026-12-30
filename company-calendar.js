@@ -5,7 +5,7 @@
  let user=null,epoch=0,data=null,pending=null,busy=false,loadedAt=0,modalOrigin=null;
  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function request(options={}){
-  const response=await fetch('/api?action=company-calendar',{credentials:'same-origin',cache:'no-store',...options,headers:{'Content-Type':'application/json'}});
+  const response=await fetch('/api?action=company-calendar',{credentials:'same-origin',cache:'no-store',...options,...(options.method==='POST'?{}:{signal:AbortSignal.timeout(8000)}),headers:{'Content-Type':'application/json'}}).catch(e=>{if(['TimeoutError','AbortError'].includes(e.name))throw Error('Đồng bộ lịch công ty quá thời gian chờ. Bấm thử lại để tiếp tục.');throw e;});
   const value=await response.json();if(!response.ok||!value.ok)throw Error(value.error||'Chưa tải được lịch công ty.');if(value.schemaVersion!==1||!Array.isArray(value.overrides))throw Error('Cần chạy migration 008 cho lịch công ty.');return value;
  }
  function openManager(){

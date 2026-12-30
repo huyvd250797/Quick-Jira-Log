@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '1.50.21';
+const APP_VERSION = '1.50.22';
 const STORAGE = {
   prefs: 'quick-jira-log:prefs:v1',
   recent: 'quick-jira-log:recent-issues:v1',
@@ -1711,7 +1711,7 @@ function openHistory() {
   closeCorrection({ immediate: true });
   const saved = historyNavigation;
   if (saved) {
-    state.historyView = saved.view;
+    state.historyView = 'calendar';
     state.calendarMode = saved.mode;
     $('historyDate').value = saved.date;
   } else {
@@ -1735,6 +1735,7 @@ function closeHistory() {
   closeCalendarZoom(false);
   if (state.calendarMovePending) return;
   if (state.calendarDrafts.size) { openCalendarSave({ closeAfter: true }); return; }
+  calendarStopRead(true);closeCalendarMonthSheet();
   resetCalendarInteraction();
   void exitCalendarFullscreen();
   closeCorrection({ immediate: true });
@@ -1992,7 +1993,9 @@ function renderWeeklyCalendar(date) {
     const slots = Array.from({ length: Math.ceil((to - from) / 30) }, (_, index) => from + index * 30)
       .filter(minute => !events.some(event => event.start < minute + 30 && event.end > minute))
       .map(minute => `<button type="button" class="calendar-time-slot" data-calendar-slot="${timeText(minute)}" style="top:calc(${minute - from} * var(--week-minute-px, 1px));height:calc(30 * var(--week-minute-px, 1px))" aria-label="Logwork ngày ${day.split('-').reverse().join('/')} lúc ${timeText(minute)}"${calendarReadOnly() ? ' disabled' : ''}><span>${timeText(minute)}</span></button>`).join('');
-    return `<div class="week-day-column${QuickJiraWorkHolidays.isHoliday(day) ? ' is-holiday' : ''}${isWeekendDateClient(day) ? ' is-weekend' : ''}" data-calendar-date="${day}" data-from-minute="${from}">${slots}${events.map(event => {
+    const holiday=QuickJiraWorkHolidays.name(day);
+    const holidayLabels=holiday?[[480,720],[810,1050]].map(([a,b])=>`<span class="week-holiday-label" style="top:calc(${(a+b)/2-from} * var(--week-minute-px, 1px))">${escapeHtml(holiday)}</span>`).join(''):'';
+    return `<div class="week-day-column${QuickJiraWorkHolidays.isHoliday(day) ? ' is-holiday' : ''}${isWeekendDateClient(day) ? ' is-weekend' : ''}" data-calendar-date="${day}" data-from-minute="${from}">${holidayLabels}${slots}${events.map(event => {
       const globalIndex = eventIndexes.get(event.item);
       const appearance = calendarAppearance(event.item);
       const logState = calendarLogLabel(event.item);
@@ -2017,7 +2020,7 @@ function renderWeeklyCalendar(date) {
 
 function setCalendarMode(mode) {
   if (state.calendarMode === mode) return;
-  state.calendarMode = mode;
+  closeCalendarMonthSheet();state.calendarMode = mode;
   void loadWorklogHistory({ quiet: true });
 }
 
@@ -2158,12 +2161,14 @@ function syncCalendarControls() {
   $('calendarMonthBtn').setAttribute('aria-pressed', String(!weekly));
   $('weeklyCalendar').classList.toggle('hidden', !weekly);
   $('monthlyCalendar').classList.toggle('hidden', weekly);
-  $('calendarWeekSummary').classList.toggle('hidden', !weekly);
+  $('calendarWeekSummary').classList.remove('hidden');
+  $('calendarMonthWorkspace').hidden=weekly;
+  $('calendarDayLog').hidden=calendarReadOnly();
   if (weekly && (state.historyLoading || !state.historyLoaded || state.historyError)) $('calendarWeekSummary').innerHTML = '<strong>—</strong><span>Chưa xác định tổng giờ và mục tiêu theo lịch công ty</span>';
   $('calendarProjectColorsBtn').setAttribute('aria-pressed', String(state.projectColors));
   $('calendarProjectColorsBtn').setAttribute('aria-label', state.projectColors ? 'Tắt màu theo dự án' : 'Bật màu theo dự án');
   $('calendarProjectColorsBtn').title = $('calendarProjectColorsBtn').getAttribute('aria-label');
-  $('calendarHelp').textContent = weekly ? 'Bấm chỗ trống để log đúng giờ · Kéo block đổi giờ, kéo cạnh dưới đổi thời lượng; mobile nhấn giữ để chỉnh sửa · Chạm block để xem chi tiết.' : 'Số giờ trong ô là tổng worklog đã ghi. Chọn ngày để xem chi tiết.';
+  $('calendarHelp').textContent = weekly ? 'Bấm chỗ trống để log đúng giờ · Kéo block đổi giờ, kéo cạnh dưới đổi thời lượng; mobile nhấn giữ để chỉnh sửa · Chạm block để xem chi tiết.' : 'Đủ giờ thường: ✓ · Chưa đủ: giờ đã log · OT hiển thị riêng. Chọn ngày để xem chi tiết.';
   if(window.QuickJiraBatch?.active) ['calendarPrevBtn','calendarNextBtn','calendarTodayBtn','calendarDate','calendarMonthBtn','calendarWeekBtn','calendarViewerBtn','calendarRefreshBtn','historyListViewBtn'].forEach(id=>{if($(id))$(id).disabled=true;});
   return { date, weekly };
 }
@@ -2174,6 +2179,7 @@ function renderWorklogCalendar() {
   const { date, weekly } = controls;
   if (weekly) {
     renderWeeklyCalendar(date);
+    if(state.historyLoading&&!state.historyLoaded)$('calendarWeekSummary').innerHTML='<span>Đang kiểm tra dữ liệu…</span>';
     $('calendarDayHeading').replaceChildren();
     $('calendarAgenda').replaceChildren();
   } else {
@@ -2206,37 +2212,34 @@ async function loadMonthDayOvertime({force=false}={}) {
   }
 }
 
-function renderMonthlyCalendar(date) {
-  const totals = new Map();
-  for (const item of state.historyItems) {
-    const current = totals.get(item.date) || { minutes: 0, count: 0 };
-    current.minutes += Number(item.minutes || 0);
-    current.count += 1;
-    totals.set(item.date, current);
-  }
-  $('calendarGrid').innerHTML = QuickJiraUi.monthCells(date).map(day => {
-    if (!day) return '<span class="calendar-blank" aria-hidden="true"></span>';
-    const total = totals.get(day);
-    const holidayName = QuickJiraWorkHolidays.name(day);
-    const label = `${historyDayLabel(day)}${holidayName ? ' · ' + holidayName : ''} · ${total ? `${formatHistoryTimeSpent(total.minutes)}, ${total.count} worklog` : 'Chưa có worklog'}`;
-    return `<button type="button" class="calendar-day${holidayName ? ' is-holiday' : ''}${total ? ' has-worklogs' : ''}${day === todayLocal() ? ' is-today' : ''}${day === date ? ' is-selected' : ''}" data-date="${day}" aria-pressed="${day === date}" aria-label="${escapeHtml(label)}"${day === todayLocal() ? ' aria-current="date"' : ''}><span class="calendar-day-number">${Number(day.slice(-2))}</span>${holidayName ? `<small class="calendar-holiday-name">${escapeHtml(holidayName)}</small>` : ''}<strong>${total ? escapeHtml(formatHistoryTimeSpent(total.minutes)) : '—'}</strong><small>${total ? `${total.count} log` : ''}</small></button>`;
-  }).join('');
-  $('calendarGrid').querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => {
-    $('historyDate').value = button.dataset.date;
-    closeCorrection({ immediate: true });
-    renderWorklogCalendar();
-    void loadMonthDayOvertime();
-    // Keep keyboard focus on the chosen day after replacing calendar buttons.
-    $('calendarGrid').querySelector(`[data-date="${button.dataset.date}"]`)?.focus({ preventScroll: true });
-  }));
+function calendarTarget(date){return QuickJiraWorkHolidays.isWorkingDay(date)?480:0;}
+function calendarMetricText(metric){
+ const f=QuickJiraCalendar.displayDuration;
+ return `${metric.complete?'<span class="month-complete" aria-label="Đủ giờ thường">✓</span>':metric.target===0&&metric.overtime&&!metric.regular?'':`<strong class="month-regular">${metric.regular?f(metric.regular):'—'}</strong>`}${metric.overtime?`<small class="month-ot">${metric.regular||metric.complete?'+':''}${f(metric.overtime)} OT</small>`:''}${metric.unknown?'<small class="month-unknown">Chưa rõ OT</small>':''}`;
 }
-
+function renderMonthlyCalendar(date) {
+ const f=QuickJiraCalendar.displayDuration,rows=QuickJiraMonth.index(state.historyItems,calendarTarget),range=QuickJiraUi.monthRange(date);
+ let target=0;for(let d=range.start;d<=range.end;d=QuickJiraUi.shiftDate(d,1))target+=calendarTarget(d);
+ const regular=[...rows.values()].reduce((n,x)=>n+x.regular,0),ot=[...rows.values()].reduce((n,x)=>n+x.overtime,0),unknown=[...rows.values()].some(x=>x.unknown);
+ $('calendarWeekSummary').innerHTML=state.historyLoading&&!state.historyLoaded?'<span>Đang kiểm tra dữ liệu…</span>':`<strong>Giờ thường ${f(regular)} <small>/ ${f(target)}</small></strong><span class="month-ot">OT ${f(ot)}</span>${unknown?'<span>Chưa xác định đủ OT</span>':''}`;
+ $('calendarGrid').innerHTML=QuickJiraUi.monthCells(date).map(day=>{
+  if(!day)return '<span class="calendar-blank" aria-hidden="true"></span>';
+  const m=rows.get(day)||QuickJiraMonth.day([],day,calendarTarget(day)),holiday=QuickJiraWorkHolidays.name(day),today=day===vietnamToday();
+  return `<button type="button" class="calendar-day${holiday?' is-holiday':''}${today?' is-today':''}${day===date?' is-selected':''}" data-date="${day}" aria-pressed="${day===date}"${today?' aria-current="date"':''} aria-label="${escapeHtml(historyDayLabel(day)+(holiday?' · '+holiday:'')+' · Giờ thường '+f(m.regular)+' · OT '+f(m.overtime)+(m.unknown?' · Chưa xác định đủ OT':''))}"><span class="calendar-day-number">${Number(day.slice(-2))}</span>${holiday?`<small class="calendar-holiday-name">${escapeHtml(holiday)}</small>`:''}<span class="month-cell-metrics">${calendarMetricText(m)}</span></button>`;
+ }).join('');
+ $('calendarGrid').onclick=event=>{
+  const button=event.target.closest('[data-date]');if(!button||state.historyLoading||!state.historyLoaded)return;
+  $('historyDate').value=button.dataset.date;closeCorrection({immediate:true});
+  $('calendarGrid').querySelectorAll('[data-date]').forEach(el=>{const selected=el.dataset.date===button.dataset.date;el.classList.toggle('is-selected',selected);el.setAttribute('aria-pressed',String(selected));});
+  renderCalendarAgenda(button.dataset.date);syncCalendarControls();openCalendarMonthSheet();
+ };
+}
 function renderCalendarAgenda(date) {
-  const items = state.historyItems.filter(item => item.date === date).sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key));
-  const minutes = items.reduce((sum, item) => sum + Number(item.minutes || 0), 0);
-  $('calendarDayHeading').innerHTML = `<strong>${escapeHtml(historyDayLabel(date))}${QuickJiraWorkHolidays.isHoliday(date) ? `<small class="calendar-holiday-name">${escapeHtml(QuickJiraWorkHolidays.name(date))}</small>` : ''}</strong><span>${items.length} worklog · ${escapeHtml(formatHistoryTimeSpent(minutes))}</span>`;
-  $('calendarAgenda').innerHTML = items.length ? items.map((item, index) => { const appearance = calendarAppearance(item), logState = calendarLogLabel(item); return `<button class="calendar-event${appearance.classes}" data-log-state="${logState.tone}" style="${appearance.style}" type="button" data-event-index="${index}" title="Xem và sửa ${escapeHtml(item.key)}${appearance.ot ? ' · OT' : ''}">${appearance.badge}<span class="calendar-event-time">${escapeHtml(item.start)}<small>${escapeHtml(item.end)}</small></span><span class="calendar-event-copy"><strong>${window.QuickJiraIssueIcons?.html(item)||''}${escapeHtml(item.key)} <em>${escapeHtml(formatHistoryTimeSpent(item.minutes))}</em> <em class="calendar-log-label">${escapeHtml(logState.label)}</em></strong><span>${escapeHtml(item.summary || item.description || 'Không có mô tả')}</span>${item.overtimeKnown===false?'<small class="calendar-ot-pending">OT: chưa xác nhận</small>':''}</span><span class="calendar-event-arrow" aria-hidden="true">›</span></button>`; }).join('') : '<p class="calendar-empty">Chưa có worklog trong ngày này.</p>';
-  $('calendarAgenda').querySelectorAll('[data-event-index]').forEach(button => button.addEventListener('click', () => openCorrection(items[Number(button.dataset.eventIndex)])));
+ const items=state.historyItems.filter(x=>x.date===date).sort((a,b)=>a.start.localeCompare(b.start)||a.key.localeCompare(b.key));
+ const m=QuickJiraMonth.day(items,date,calendarTarget(date)),f=QuickJiraCalendar.displayDuration,holiday=QuickJiraWorkHolidays.name(date);
+ $('calendarDayHeading').innerHTML=`<strong>${escapeHtml(historyDayLabel(date))}${holiday?`<small class="calendar-holiday-name">${escapeHtml(holiday)}</small>`:''}</strong><span>${f(m.regular)}${m.target?' / '+f(m.target):''} giờ thường · <b class="month-ot">OT ${f(m.overtime)}</b></span><small>${items.length} worklog${m.unknown?' · Chưa xác định đủ OT':m.target&&m.regular<m.target?' · Còn thiếu '+f(m.target-m.regular)+' thường':''}</small>`;
+ $('calendarAgenda').innerHTML=items.length?items.map((item,i)=>{const a=calendarAppearance(item);return `<button class="calendar-event${a.classes}" type="button" data-event-index="${i}" style="${a.style}"><span class="calendar-event-time">${escapeHtml(item.start)}<small>${escapeHtml(item.end)}</small></span><span class="calendar-event-copy"><strong>${window.QuickJiraIssueIcons?.html(item)||''}${escapeHtml(item.key)} <em>${f(item.minutes)}</em>${item.overtimeKnown===false?'<small>Chưa rõ OT</small>':a.ot?'<b class="month-ot-tag">OT</b>':''}</strong><span>${escapeHtml(item.summary||item.description||'Không có mô tả')}</span></span></button>`;}).join(''):'<p class="calendar-empty">Chưa có worklog trong ngày này.</p>';
+ $('calendarAgenda').onclick=e=>{const b=e.target.closest('[data-event-index]');if(b)calendarMonthOpenItem(items[Number(b.dataset.eventIndex)]);};
 }
 
 function renderWorklogHistory() {
@@ -2262,7 +2265,8 @@ function renderWorklogHistory() {
   syncCalendarZoom();
   if (calendar) syncCalendarControls();
   wrap.classList.toggle('hidden', calendar);
-  $('worklogCalendar').classList.toggle('hidden', !calendar || (state.historyLoading&&!retainGrid) || !state.historyLoaded || !!state.historyError);
+  $('worklogCalendar').classList.toggle('hidden', !calendar || !!state.historyError);
+  $('worklogCalendar').classList.toggle('calendar-is-loading',state.historyLoading&&!state.historyLoaded);
   $('historyListViewBtn').classList.toggle('is-active', !calendar);
   $('historyCalendarViewBtn').classList.toggle('is-active', calendar);
   $('historyListViewBtn').setAttribute('aria-pressed', String(!calendar));
@@ -2284,8 +2288,12 @@ function renderWorklogHistory() {
   if (state.historyError || (state.historyNotice && !state.historyLoading)) {
     const retry = document.createElement('button');
     retry.type = 'button'; retry.className = 'soft-btn history-retry-btn'; retry.textContent = 'Thử lại';
-    retry.addEventListener('click', () => loadWorklogHistory({ quiet: true, force: true }));
+    retry.addEventListener('click', () => loadWorklogHistory({ quiet: true, force: state.historyView!=='calendar' }));
     stateEl.append(retry);
+  }
+  if(calendar&&state.historyError&&state.historyFailedParts?.length){
+    const detail=document.createElement('details'),heading=document.createElement('summary');heading.textContent='Các ngày chưa tải được ('+state.historyFailedParts.length+')';detail.append(heading);
+    for(const part of state.historyFailedParts){const row=document.createElement('p');row.textContent=part.start.split('-').reverse().join('/')+' · '+part.error;detail.append(row);}stateEl.append(detail);
   }
   stateEl.classList.toggle('hidden', !message);
   stateEl.classList.toggle('is-warning', !!state.historyNotice && !state.historyError);
@@ -2294,6 +2302,7 @@ function renderWorklogHistory() {
   if(retainGrid){stateEl.classList.add('hidden');return;}
   if (state.historyLoading || state.historyError || !state.historyLoaded) {
     wrap.innerHTML = '';
+    if(calendar&&!state.historyError)renderWorklogCalendar();
     return;
   }
   const total = state.historyItems.reduce((sum, item) => sum + Number(item.minutes || 0), 0);
@@ -2332,6 +2341,7 @@ function renderWorklogHistory() {
 async function loadWorklogHistory({ quiet = false, force = false, preserveCorrection = false, calendarSaveReload = false } = {}) {
   if(window.QuickJiraBatch?.active){renderWorklogHistory();return;}
   if (!state.user || (state.calendarMovePending && !calendarSaveReload)) return;
+  if(state.historyView==='calendar')return loadCalendarExperience({force,preserveCorrection});
   if (!state.calendarMovePending) resetCalendarInteraction();
   const selectedDate = $('historyDate').value || todayLocal();
   if (!QuickJiraUi.validDate(selectedDate)) return showToast('Vui lòng chọn ngày hợp lệ.');
@@ -2399,6 +2409,7 @@ async function loadWorklogHistory({ quiet = false, force = false, preserveCorrec
 }
 
 function setHistoryView(view) {
+  view='calendar';
   if (view !== 'calendar') void exitCalendarFullscreen();
   $('historyOverlay').classList.remove('calendar-options-open');
   if (state.historyView === view && state.historyLoaded) return;

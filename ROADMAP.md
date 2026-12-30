@@ -2,6 +2,41 @@
 
 | Phiên bản | Mục tiêu | Chức năng/kỹ thuật | Điều kiện hoàn thành | Phụ thuộc/trạng thái |
 | --- | --- | --- | --- | --- |
+| V1.50.21 | Tự về mặc định, toggle chung | Lịch cá nhân và HuyVD | Ngoài lịch về mặc định | Đã bàn giao |
+| V1.50.22 | Lịch nhanh và rõ dữ liệu | Timesheet nhanh, fallback chia khoảng, cache/retry/stop, lưới tháng/OT/check tròn, nhãn ngày nghỉ sáng/chiều | Chỉ hiện đủ dữ liệu; PC/mobile; không khóa sót; không đổi giờ/ghi Jira | Hoàn thành source và kiểm thử local trên V1.50.21 |
+| V1.50.23 | Tra cứu worklog trong lịch | Đề xuất lọc từ khóa/dự án, giữ đúng tổng và kỳ | Chưa chốt | Đề xuất, chưa triển khai |
+
+# V1.50.22 — Reliable Calendar & Monthly Overview
+
+## Phạm vi hoàn thành
+
+- Ưu tiên timesheet đã kiểm tra định danh/ngày/giờ cho Lịch tuần và tháng, cả cá nhân và xem người khác. Không đọc lại từng task nếu nguồn nhanh đủ dữ liệu. Không tải trường Sub-task Type không cần thiết trong luồng lịch nhanh.
+- Nguồn nhanh không dùng được thì chia nhỏ khoảng đọc, tối đa hai yêu cầu lịch đồng thời. Khi Jira yêu cầu chia nhỏ, các phần con bỏ qua lần thử timesheet không khả dụng để tránh chờ lặp.
+- Bỏ giới hạn 500 task và giới hạn 2.000/3.500 task trong nhánh lịch mới. Đọc phân trang đầy đủ, kiểm tra tổng/trang lặp và định danh worklog. Các nhánh cũ ngoài lịch giữ giới hạn cũ.
+- Chỉ hiện worklog và tổng giờ chính thức khi tải đủ. Dữ liệu thiếu/lỗi không biến thành tổng đầy đủ. Giữ các phần thành công trong bộ nhớ để Thử lại chỉ đọc phần còn thiếu. Nút làm mới chủ động bỏ cache để đọc lại toàn bộ kỳ.
+- Cache trong phiên 60 giây, tách theo tài khoản/người xem/khoảng ngày/revision. Không lưu worklog mới vào storage lâu dài. Thay đổi worklog trong app làm đổi revision và vô hiệu cache cũ.
+- Giới hạn chờ mỗi yêu cầu lịch 25 giây và GET lịch công ty 8 giây. Có Ngưng tải, đóng lịch, đổi kỳ; yêu cầu cũ bị hủy và không ghi đè màn hình mới. Ngưng tải lịch chỉ hủy GET, không tác động dữ liệu Jira.
+- Loading có phần trăm chuyển động ước tính theo component progress dùng chung, tối đa 99% khi chưa đủ. Dòng trạng thái ghi số ngày đã kiểm tra thực tế. Chỉ 100% sau khi toàn bộ kỳ và lịch công ty đã xác nhận, tự ẩn sau 0,9 giây. Lỗi có ngày gặp lỗi và Thử lại, không chờ vô hạn.
+- Lịch tháng PC chia lưới và panel chi tiết ngày, mobile lưới 7 cột và bottom sheet. Dấu check trắng trong vòng tròn xanh khi đủ giờ thường theo lịch công ty; chưa đủ hiện số giờ thường; OT riêng màu vàng. OT không bù mục tiêu giờ thường. Ngày nghỉ chỉ có OT không hiện check. OT chưa xác nhận có nhãn riêng, không suy thành giờ thường.
+- Chọn ngày cập nhật chi tiết mà không dựng lại lưới tháng. Form sửa/xem worklog dùng luồng hiện có; đóng quay lại chi tiết ngày. Có nút Logwork cho ngày đang chọn khi xem lịch của mình.
+- Bỏ chế độ Danh sách độc lập khỏi giao diện Lịch, chỉ giữ Tuần/Tháng. Các phần tử tương thích nội bộ được giữ ẩn để không phá luồng phân bổ hiện có.
+- Lịch tuần thêm tên ngày lễ/nghỉ bù ở giữa buổi sáng và chiều, không thêm chữ “Nghỉ lễ”, nằm dưới worklog và không chặn pointer.
+- Hủy kéo/resize khi mất focus hoặc ẩn tab, giữ cleanup khi pointercancel. Giữ vị trí xem khi làm mới cùng kỳ. Không thay đổi thuật toán ghi logwork, lịch chủ đề, ảnh/video hoặc database.
+
+## Cập nhật từ V1.50.21
+
+Không cần chạy migration mới. Giữ env và Supabase đã cấu hình. Cập nhật toàn bộ source lên repo đang deploy, tải lại tab/PWA để nhận cache V1.50.22. Source tiếp nối V1.50.21 đã bàn giao, không lấy lại các bản đã rollback.
+
+- Cài dependency bằng `npm ci`.
+- Chạy `npm test` để kiểm tra hồi quy và kiểm tra lịch mới.
+- Có Playwright/Chromium thì chạy `QJL_CHROMIUM_PATH=/duong-dan/chromium npm run test:calendar-reliable` để kiểm tra giao diện.
+- Tốc độ thực tế phụ thuộc Jira, mạng, số worklog và quyền truy cập. Dữ liệu đầy đủ trong phạm vi quyền Jira; lỗi mạng/quyền cần khôi phục hoặc thử lại, không cam kết mọi truy vấn luôn thành công.
+- Đã kiểm thử local với Jira giả lập và PGlite. Chưa kiểm thử Jira/Supabase production, chưa push GitHub/deploy.
+
+# Roadmap hiện tại
+
+| Phiên bản | Mục tiêu | Chức năng/kỹ thuật | Điều kiện hoàn thành | Phụ thuộc/trạng thái |
+| --- | --- | --- | --- | --- |
 | V1.50.20 | Lịch cá nhân và áp dụng chung | Lưu riêng, override HuyVD | Tắt trả lại lịch cá nhân | Đã bàn giao |
 | V1.50.21 | Tự về mặc định và toggle đồng bộ | Bỏ fallback, dùng switch thông báo | Ngoài lịch không tự bật lễ khác do fallback, PC/mobile | Hoàn thành source, kiểm thử trên V1.50.20 |
 | V1.50.22 | Xem trước lịch hiệu lực | Đề xuất danh sách chủ đề sắp áp dụng và nguồn cá nhân/chung | Chưa chốt | Đề xuất, chưa triển khai |

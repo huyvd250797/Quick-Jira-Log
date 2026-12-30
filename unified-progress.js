@@ -1,17 +1,17 @@
 'use strict';
 // Visual estimates never replace authoritative progress or business totals.
 window.QuickJiraProgress=(()=>{
- const bindings=[['logProgressMeter','logProgressPercent'],['dataLoadingMeter','dataLoadingPercent'],['filterLoadMeter','filterLoadPercent'],['bulkPreviewMeter','bulkPreviewPercent'],['appUpdateMeter','appUpdatePercent']];
+ const bindings=[['logProgressMeter','logProgressPercent'],['dataLoadingMeter','dataLoadingPercent'],['filterLoadMeter','filterLoadPercent'],['bulkPreviewMeter','bulkPreviewPercent'],['appUpdateMeter','appUpdatePercent'],['calendarLoadMeter','calendarLoadPercent']];
  const values=new WeakMap();let last=0;
  function estimate(previous,actual,seconds){if(actual>=100)return 100;if(actual<0)return 0;return Math.min(99,Math.max(actual,previous)+(99-Math.max(actual,previous))*(1-Math.exp(-seconds/35)));}
  function paint(now){if(now-last>=100){const dt=Math.min(1,(now-last)/1000);last=now;
  for(const [id,label]of bindings){const meter=document.getElementById(id);if(!meter||!meter.getClientRects().length||meter.closest('[hidden],.hidden')){if(meter)values.delete(meter);continue;}
  const actual=Number(meter.getAttribute('aria-valuenow'))||0;
- const active=id==='logProgressMeter' ? (typeof state!=='undefined'&&state.logProgress?.active) : id==='appUpdateMeter' ? document.getElementById('appUpdateBtn')?.disabled : true;
+ const active=id==='calendarLoadMeter' ? (typeof state!=='undefined'&&state.historyLoading) : id==='logProgressMeter' ? (typeof state!=='undefined'&&state.logProgress?.active) : id==='appUpdateMeter' ? document.getElementById('appUpdateBtn')?.disabled : true;
  if(!active&&actual<100){meter.classList.remove('qjl-progress-running');values.delete(meter);continue;}
  const old=values.get(meter);const v=actual>=100?100:Math.min(id==='logProgressMeter'&&typeof state!=='undefined'&&!state.logProgress?.commitLocked&&actual<100?79:99,estimate(!old||actual<old.actual?actual:old.visual,actual,dt));values.set(meter,{actual,visual:v});
  meter.classList.toggle('qjl-progress-running',actual<100);meter.dataset.estimated=actual<100?'true':'false';
- const bar=meter.firstElementChild;if(bar)bar.style.width=v+'%';const text=document.getElementById(label);if(text)text.textContent=Math.floor(v)+'%';
+ const bar=meter.firstElementChild;if(bar)bar.style.width=v+'%';const text=document.getElementById(label);if(text)text.textContent=Math.floor(v)+'%'+(id==='calendarLoadMeter'&&actual<100?' ước tính':'');
  meter.setAttribute('aria-valuetext',actual>=100?'Hoàn tất':`Đang xử lý · khoảng ${Math.floor(v)}%`);
  }
  for(const track of document.querySelectorAll('[data-task-progress]')){

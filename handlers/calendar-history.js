@@ -16,19 +16,24 @@ async function safeKeys(read) {
 module.exports=async(req,res)=>{
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const session=getSession(req);if(!session)return sendJson(res,401,{ok:false,error:'Vui lòng đăng nhập Jira.'});
-  const monthOverview=req.query?.scope==='calendar-month';
+  const monthOverview=req.query?.scope==='calendar-month',calendarFast=req.query?.scope==='calendar-fast';
   const date=String(req.query?.date||''),endDate=String(req.query?.endDate||date);
   if(!validDate(date)||!validDate(endDate)||endDate<date||(Date.parse(endDate)-Date.parse(date))/86400000>30)return sendJson(res,400,{ok:false,error:'Khoảng ngày lịch không hợp lệ (tối đa 31 ngày).'});
   try {
     const target=await resolveCalendarUser(String(req.query?.userKey||''),session),sourceDetails={};
-    let discovery=await safeKeys(()=>discoverCalendarUserIssues(date,endDate,target,session));
+    if(calendarFast){
+      const fast=req.query?.legacy==='1'?null:await require('../lib/calendar-fast').read(date,endDate,target.name,session);
+      if(fast)return sendJson(res,200,{...fast,readOnly:true,viewedUser:publicUser(target),items:fast.items.map(x=>({...x,calendarReadOnly:true}))});
+      if((Date.parse(endDate)-Date.parse(date))/86400000>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
+    }
+    let discovery=await safeKeys(()=>discoverCalendarUserIssues(date,endDate,target,session,calendarFast?Infinity:2000));
     sourceDetails.authorDay={ok:discovery.ok};
-    if(!discovery.ok){discovery=await safeKeys(()=>searchIssuesWithWorklogDate(date,session,endDate));sourceDetails.fallback=true;}
+    if(!discovery.ok){discovery=await safeKeys(()=>searchIssuesWithWorklogDate(date,session,endDate,calendarFast?Infinity:3500));sourceDetails.fallback=true;}
     if(!discovery.ok)throw new JiraError('Không có quyền hoặc chưa đọc được lịch người dùng đã chọn trên Jira.',discovery.status===403?403:502);
-    const keys=[...new Set(discovery.keys)].slice(0,500),truncated=discovery.keys.length>500||!!discovery.truncated,skipped=[];
+    const keys=[...new Set(discovery.keys)].slice(0,calendarFast?Infinity:500),truncated=(!calendarFast&&discovery.keys.length>500)||!!discovery.truncated,skipped=[];
     const metadataPromise=getIssuesByKeys(keys,session,{extraFields:['issuetype']}).then(issues=>({issues})).catch(error=>{if(error.status===401)return {issues:[],fatal:error};return {issues:[],partial:true};});
     const results=await mapWithConcurrency(keys,12,async key=>{
-      try{return {key,worklogs:await getIssueWorklogs(key,session)};}
+      try{return {key,worklogs:await getIssueWorklogs(key,session,{strict:calendarFast})};}
       catch(error){if(error.status===401)throw error;skipped.push({key,status:error.status||0});return {key,worklogs:[]};}
     });
     const metadata=await metadataPromise;if(metadata.fatal)throw metadata.fatal;

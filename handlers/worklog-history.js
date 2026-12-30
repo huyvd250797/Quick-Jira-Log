@@ -56,6 +56,7 @@ module.exports = async function handler(req, res) {
   const endDate = String(req.query?.endDate || date).trim();
   const isRange = endDate !== date;
   const summaryScope = ['summary','summary-fast'].includes(req.query?.scope);
+  const calendarFast = req.query?.scope === 'calendar-fast';
   const monthOverview = req.query?.scope === 'calendar-month';
   const calendarPreflight = req.query?.scope === 'calendar-preflight';
   const requestedKey = String(req.query?.key || '').trim().toUpperCase();
@@ -70,7 +71,7 @@ module.exports = async function handler(req, res) {
   const perf = createPerf();
   try {
     const cacheKey = historyKey(session, date, requestedKey);
-    if (!force && !isRange && !summaryScope && !monthOverview && !calendarPreflight) {
+    if (!force && !isRange && !summaryScope && !monthOverview && !calendarPreflight && !calendarFast) {
       const cached = await perf.step('cacheRead', () => cacheGet(cacheKey));
       if (cached.hit) {
         const performance = perf.snapshot({ cacheHit: 1 });
@@ -81,9 +82,9 @@ module.exports = async function handler(req, res) {
 
     const me = session.me || await perf.step('myself', () => getMyself(session));
     // Fast annual pages use the same validated WorklogPRO reader as project stats.
-    if (req.query?.scope === 'summary-fast' && !requestedKey && me?.name) {
+    if ((req.query?.scope === 'summary-fast'||(calendarFast&&req.query?.legacy!=='1')) && !requestedKey && me?.name) {
       try {
-        const data = await require('../lib/stats-timesheet').page({from:date,to:endDate,author:me.name,project:'',all:false},session);
+        const data = await require('../lib/stats-timesheet').page({from:date,to:endDate,author:me.name,project:'',all:false,calendar:calendarFast},session);
         if(data.supported){
           const items=data.issues.flatMap(issue=>issue.worklogs.items.map(w=>{
             const parsed=parseJiraStartedAtWorkTimezone(w.start);
@@ -108,6 +109,7 @@ module.exports = async function handler(req, res) {
       }catch(error){if(error?.status===401)throw error;}
       // Unsupported, denied or malformed timesheets use the complete legacy reader.
     }
+    if(calendarFast&&dayDistance(date,endDate)>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
     const keySet = new Set();
     let source = 'direct-key';
     const sourceDetails = {};
@@ -118,8 +120,8 @@ module.exports = async function handler(req, res) {
       const today = vietnamToday();
       const recentDate = dayDistance(date, today) <= 1 || dayDistance(endDate, today) <= 1 || (date <= today && endDate >= today);
       const [authorDay, recentWorked] = await perf.step('discoverIssues', () => Promise.all([
-        safeKeys(() => searchIssuesWorkedOnDate(date, session, endDate)),
-        recentDate ? safeKeys(() => searchRecentlyWorkedIssues(session)) : Promise.resolve({ ok: true, keys: [], skipped: true })
+        safeKeys(() => searchIssuesWorkedOnDate(date, session, endDate,calendarFast?Infinity:2000)),
+        !calendarFast&&recentDate ? safeKeys(() => searchRecentlyWorkedIssues(session)) : Promise.resolve({ ok: true, keys: [], skipped: true })
       ]));
 
       for (const key of authorDay.keys || []) keySet.add(key);
@@ -130,7 +132,7 @@ module.exports = async function handler(req, res) {
       sourceDetails.recentWorked = { ok: recentWorked.ok, issues: recentWorked.keys.length, skipped: Boolean(recentWorked.skipped), error: recentWorked.error || null };
 
       if (!authorDay.ok) {
-        const anyDay = await perf.step('fallbackIssueScan', () => safeKeys(() => searchIssuesWithWorklogDate(date, session, endDate)));
+        const anyDay = await perf.step('fallbackIssueScan', () => safeKeys(() => searchIssuesWithWorklogDate(date, session, endDate,calendarFast?Infinity:3500)));
         sourceDetails.discoveryTruncated ||= !!anyDay.truncated;
         for (const key of anyDay.keys || []) keySet.add(key);
         sourceDetails.anyDay = { ok: anyDay.ok, issues: anyDay.keys.length, error: anyDay.error || null };
@@ -142,12 +144,12 @@ module.exports = async function handler(req, res) {
     if (!requestedKey && sourceDetails.authorDay?.ok === false && sourceDetails.anyDay?.ok === false) {
       throw new JiraError('Không thể tìm worklog trên Jira. Vui lòng tải lại hoặc tìm bằng KEY.', 502);
     }
-    const limit = summaryScope ? 2000 : 500;
+    const limit = calendarFast ? Infinity : summaryScope ? 2000 : 500;
     const truncated = keySet.size > limit || !!sourceDetails.discoveryTruncated;
     const keys = [...keySet].slice(0, limit);
     if (!keys.length) {
       const payload = { ok: true, date, endDate, items: [], skipped: [], truncated, issueCount: 0, source, sourceDetails };
-      if (!isRange && !summaryScope && !monthOverview && !calendarPreflight) await cacheSet(cacheKey, payload, HISTORY_CACHE_MS);
+      if (!isRange && !summaryScope && !monthOverview && !calendarPreflight && !calendarFast) await cacheSet(cacheKey, payload, HISTORY_CACHE_MS);
       const performance = perf.snapshot({ cacheHit: 0 });
       res.setHeader('Server-Timing', perf.serverTimingHeader({ cacheHit: 0 }));
       return sendJson(res, 200, { ...payload, cache: { hit: false }, performance });
@@ -167,7 +169,7 @@ module.exports = async function handler(req, res) {
     const skipped = [];
     const worklogResults = await perf.step('worklogs', () => mapWithConcurrency(keys, 12, async key => {
       try {
-        return { key, worklogs: await getIssueWorklogs(key, session) };
+        return { key, worklogs: await getIssueWorklogs(key, session,{strict:calendarFast}) };
       } catch (error) {
         if (error?.status === 401) throw error;
         skipped.push({ key, status: error?.status || 0 });
@@ -229,7 +231,7 @@ module.exports = async function handler(req, res) {
     items.sort((a, b) => b.date.localeCompare(a.date) || b.start.localeCompare(a.start) || a.key.localeCompare(b.key));
     const payload = { ok: true, date, endDate, items, skipped, truncated, issueCount: keys.length, source, sourceDetails };
     // Range results are client-cached only: existing per-day invalidation remains authoritative.
-    if (!isRange && !summaryScope && !monthOverview && !calendarPreflight) await perf.step('cacheWrite', () => cacheSet(cacheKey, payload, HISTORY_CACHE_MS));
+    if (!isRange && !summaryScope && !monthOverview && !calendarPreflight && !calendarFast) await perf.step('cacheWrite', () => cacheSet(cacheKey, payload, HISTORY_CACHE_MS));
     const performance = perf.snapshot({ cacheHit: 0 });
     res.setHeader('Server-Timing', perf.serverTimingHeader({ cacheHit: 0 }));
     return sendJson(res, 200, { ...payload, cache: { hit: false }, performance });
