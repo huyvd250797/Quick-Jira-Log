@@ -1,3 +1,12 @@
+# Xác minh V1.50.24
+
+- npm test toàn bộ hồi quy, bổ sung calendar-speed-tests.
+- Fixture nguồn chậm/nhanh xác nhận nguồn nhanh thắng, nguồn chậm bị hủy; nguồn ưu tiên trả nhanh không gọi nguồn còn lại, nguồn ưu tiên chậm được bổ sung nguồn khác sau 250ms; stop hủy cả hai.
+- Cache task kiểm tra cùng người đọc một lần, tài khoản khác không dùng chung, invalidate/force/revision đọc lại. Cache tháng -> tuần kiểm tra không thêm request.
+- Timesheet probe không hỗ trợ không khởi động legacy scan. Giữ kiểm tra 551 task và 2.501 task/phân trang, không cắt kết quả.
+- Browser 1440/390/320 kiểm tra loading ẩn lưới và tổng giờ, lịch tháng/OT/check tròn, chi tiết và form sửa, retry/stop/close, pointercancel và phản hồi muộn.
+- Media và migration giữ nguyên. Chưa kiểm thử production/thiết bị iPhone thật, chưa push/deploy. Không coi fixture là benchmark Jira thật.
+
 # Kiểm tra riêng lịch tuần V1.50.23
 
 - API tuần cho cả cá nhân/người khác bỏ qua timesheet probe và đọc trực tiếp đủ fixture 551 task.

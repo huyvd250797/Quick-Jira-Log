@@ -24,6 +24,7 @@ module.exports=async(req,res)=>{
     if(calendarFast){
       const fast=req.query?.legacy==='1'?null:await require('../lib/calendar-fast').read(date,endDate,target.name,session);
       if(fast)return sendJson(res,200,{...fast,readOnly:true,viewedUser:publicUser(target),items:fast.items.map(x=>({...x,calendarReadOnly:true}))});
+      if(req.query?.fastOnly==='1')return sendJson(res,409,{ok:false,error:'TIMESHEET_UNAVAILABLE'});
       if(req.query?.legacy!=='1'&&(Date.parse(endDate)-Date.parse(date))/86400000>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
     }
     let discovery=await safeKeys(()=>discoverCalendarUserIssues(date,endDate,target,session,calendarFast?Infinity:2000));
@@ -33,7 +34,7 @@ module.exports=async(req,res)=>{
     const keys=[...new Set(discovery.keys)].slice(0,calendarFast?Infinity:500),truncated=(!calendarFast&&discovery.keys.length>500)||!!discovery.truncated,skipped=[];
     const metadataPromise=getIssuesByKeys(keys,session,{extraFields:['issuetype']}).then(issues=>({issues})).catch(error=>{if(error.status===401)return {issues:[],fatal:error};return {issues:[],partial:true};});
     const results=await mapWithConcurrency(keys,12,async key=>{
-      try{return {key,worklogs:await getIssueWorklogs(key,session,{strict:calendarFast})};}
+      try{return {key,worklogs:await (calendarFast?require('../lib/calendar-read-cache').read(key,session,{revision:req.query?.revision,force:req.query?.force==='1'}):getIssueWorklogs(key,session))};}
       catch(error){if(error.status===401)throw error;skipped.push({key,status:error.status||0});return {key,worklogs:[]};}
     });
     const metadata=await metadataPromise;if(metadata.fatal)throw metadata.fatal;

@@ -1,3 +1,20 @@
+# V1.50.24 — Historical Calendar Query Acceleration
+
+- Tối ưu lịch tuần quá khứ và lịch tháng trên nền V1.50.23. Giữ điều kiện tải đủ mới hiện lưới và tổng giờ, giữ layout/check tròn/OT/ngày nghỉ.
+- Lần đầu thử hai nguồn đọc GET độc lập: Jira trực tiếp và timesheet. Mỗi nguồn phải vượt kiểm tra danh tính, ngày giờ, phân trang và metadata trước khi được dùng. Nguồn hoàn thành hợp lệ trước được chọn; hủy nguồn còn lại. Timesheet không dùng được trả ngay trạng thái riêng, không tự chạy thêm một bản quét Jira fallback trùng lặp.
+- Nhớ nguồn thắng theo tài khoản/người xem trong phiên tối đa 5 phút. Ưu tiên nguồn đó; nếu chưa xong sau 250ms thì thử thêm nguồn kia. Không buộc các tuần lịch sử khác chờ hết timeout chỉ vì nguồn vừa dùng trước đó chậm.
+- Số khoảng đọc đồng thời tối đa 2; mỗi khoảng có tối đa 2 nguồn khi cần so sánh hoặc nguồn ưu tiên chậm. Những lần nguồn ưu tiên trả nhanh chỉ phát sinh một yêu cầu. Chỉ GET, không tạo/sửa Jira trong quá trình này.
+- Cache lịch sử worklog theo task phía server 30 giây, tách bằng hash danh tính xác thực và revision. Gộp yêu cầu trùng đang chạy, giữ bản hoàn chỉnh để tránh đọc lại toàn bộ lịch sử task khi đổi tuần hoặc chia nhỏ khoảng. Cache nằm trong bộ nhớ của từng instance, tối đa 16MiB, bỏ qua lịch sử quá lớn. Không lưu Supabase hoặc ra đĩa.
+- Ghi Jira qua app xóa cache cùng danh tính; revision thay đổi tạo phạm vi mới. Làm mới bỏ qua cache. Thay đổi trực tiếp trên Jira có thể cần bấm làm mới để thấy ngay. Cache không thay thế kiểm tra phiên đăng nhập/quyền của endpoint.
+- Khi tháng đã tải đủ và còn cache 60 giây, tuần nằm trọn trong tháng được lọc từ kết quả đó, không gửi yêu cầu Jira mới. Không dùng dữ liệu của tài khoản/người xem khác hoặc revision cũ.
+- Giữ các phần hoàn thành khi thử lại, ngưng tải và bỏ phản hồi muộn. Không bỏ worklog/OT để đạt thời gian giả định.
+
+## Cập nhật từ V1.50.23
+
+Không cần chạy migration mới. Giữ env, cập nhật toàn bộ source và tải lại tab/PWA. Chạy `npm ci`, `npm test`; kiểm tra UI bằng `QJL_CHROMIUM_PATH=/duong-dan/chromium npm run test:calendar-reliable` khi có Playwright/Chromium.
+
+Đã kiểm thử cục bộ bằng Jira giả lập. Chưa đo trên tài khoản Jira production hoặc push/deploy. Các thời gian fixture chỉ xác minh lựa chọn nguồn và hủy nguồn chậm, không cam kết số giây tải thực tế. Jira hoặc cả hai nguồn lỗi vẫn báo lỗi/thử lại, không hiển thị kết quả thiếu như đã đầy đủ.
+
 # V1.50.23 — Calendar Loading Speed & Final Results
 
 - Trong lúc tải, ẩn hoàn toàn lưới tuần/tháng và tổng giờ. Chỉ hiển thị loading, ngữ cảnh kỳ đang chọn và các điều khiển đóng/ngưng/đổi kỳ. Tải đủ mới hiển thị dữ liệu. Lỗi hiển thị thông báo và Thử lại, không hiện lịch trống gây hiểu nhầm.

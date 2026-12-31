@@ -110,6 +110,7 @@ module.exports = async function handler(req, res) {
       // Unsupported, denied or malformed timesheets use the complete legacy reader.
     }
     if(calendarFast&&req.query?.legacy!=='1'&&dayDistance(date,endDate)>6)return sendJson(res,409,{ok:false,error:'CALENDAR_SPLIT'});
+    if(calendarFast&&req.query?.fastOnly==='1')return sendJson(res,409,{ok:false,error:'TIMESHEET_UNAVAILABLE'});
     const keySet = new Set();
     let source = 'direct-key';
     const sourceDetails = {};
@@ -169,7 +170,7 @@ module.exports = async function handler(req, res) {
     const skipped = [];
     const worklogResults = await perf.step('worklogs', () => mapWithConcurrency(keys, 12, async key => {
       try {
-        return { key, worklogs: await getIssueWorklogs(key, session,{strict:calendarFast}) };
+        return { key, worklogs: await (calendarFast?require('../lib/calendar-read-cache').read(key,session,{revision:req.query?.revision,force}):getIssueWorklogs(key,session)) };
       } catch (error) {
         if (error?.status === 401) throw error;
         skipped.push({ key, status: error?.status || 0 });

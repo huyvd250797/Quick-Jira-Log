@@ -13,7 +13,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{ser
    if(action==='worklog-history'){
     const a=u.searchParams.get('date'),b=u.searchParams.get('endDate')||a;
     if(u.searchParams.get('scope')==='calendar-fast'){
-     assert.equal(u.searchParams.get('legacy'),'1','Week and month must use direct reader');reads.push(a+'|'+b);
+     assert(u.searchParams.get('legacy')==='1'||u.searchParams.get('fastOnly')==='1');reads.push(a+'|'+b);
      if(hold)await new Promise(r=>setTimeout(r,400));
      if(split&&a!==b){await route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({ok:false,error:'CALENDAR_SPLIT'})});return;}
      if(fail&&a<= '2027-01-20'&&b>='2027-01-20'){await route.fulfill({status:504,contentType:'application/json',body:JSON.stringify({ok:false,error:'Fixture slow Jira'})});return;}
